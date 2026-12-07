@@ -9,9 +9,9 @@ before:
     - apt update
     - apt install -y pkg-config libudev-dev:amd64 libudev-dev:arm64
 builds:
-  - id: akash-linux-amd64
-    binary: akash
-    main: ./cmd/akash
+  - id: aura-linux-amd64
+    binary: aura
+    main: ./cmd/aura
     env:
       - CC=x86_64-linux-gnu-gcc
       - CXX=x86_64-linux-gnu-g++
@@ -30,9 +30,9 @@ builds:
       - -linkmode=external
       # yamllint disable-line rule:line-length
       - -extldflags "-L./.cache/lib -Wl,-z,muldefs -Wl,-z,noexecstack -lm -lrt -lc"
-  - id: akash-linux-arm64
-    binary: akash
-    main: ./cmd/akash
+  - id: aura-linux-arm64
+    binary: aura
+    main: ./cmd/aura
     goarch:
       - arm64
     goos:
@@ -53,7 +53,7 @@ builds:
       - -extldflags "-L./.cache/lib -Wl,-z,muldefs -Wl,-z,noexecstack -lm -lrt -lc"
 
 dockers:
-  - dockerfile: _build/akash.Dockerfile
+  - dockerfile: _build/aura.Dockerfile
     use: buildx
     goarch: amd64
     goos: linux
@@ -69,7 +69,7 @@ dockers:
       - --label=org.opencontainers.image.revision={{ .FullCommit }}
     image_templates:
       - '{{ .Env.DOCKER_IMAGE }}:latest-amd64'
-  - dockerfile: _build/akash.Dockerfile
+  - dockerfile: _build/aura.Dockerfile
     use: buildx
     goarch: arm64
     goos: linux

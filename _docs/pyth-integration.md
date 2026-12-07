@@ -506,7 +506,7 @@ docker-compose -f docker-compose.local.yml logs -f
 curl http://localhost:26657/status
 
 # 5. Query oracle price (after Hermes submits prices)
-docker exec akash-node akash query oracle prices --chain-id localakash
+docker exec akash-node aura query oracle prices --chain-id localakash
 ```
 
 ### Services
@@ -553,7 +553,7 @@ docker-compose -f docker-compose.yaml down -v
 ### Prerequisites
 
 **Tools Required:**
-- `akash` CLI (v0.36.0+)
+- `aura` CLI
 - `cargo` and Rust toolchain (for building contracts)
 - Access to governance key (for mainnet deployments)
 
@@ -578,7 +578,7 @@ The Wormhole contract must be deployed first as it has no dependencies.
 #### 1.1 Store Code Proposal
 
 ```bash
-akash tx gov submit-proposal wasm-store \
+aura tx gov submit-proposal wasm-store \
   contracts/wormhole/artifacts/wormhole.wasm \
   --title "Store Wormhole Contract" \
   --summary "Deploy Wormhole bridge contract for VAA verification. This contract enables cryptographic verification of cross-chain messages from the Pyth Network." \
@@ -594,7 +594,7 @@ akash tx gov submit-proposal wasm-store \
 #### 1.2 Vote on Proposal
 
 ```bash
-akash tx gov vote <proposal-id> yes \
+aura tx gov vote <proposal-id> yes \
   --from <your-key> \
   --chain-id akashnet-2
 ```
@@ -614,7 +614,7 @@ WORMHOLE_INIT='{
 }'
 
 # Submit instantiate proposal
-akash tx gov submit-proposal instantiate-contract <code-id> \
+aura tx gov submit-proposal instantiate-contract <code-id> \
   "$WORMHOLE_INIT" \
   --label "wormhole-v1" \
   --title "Instantiate Wormhole Contract" \
@@ -641,7 +641,7 @@ akash tx gov submit-proposal instantiate-contract <code-id> \
 #### 2.1 Store Code Proposal
 
 ```bash
-akash tx gov submit-proposal wasm-store \
+aura tx gov submit-proposal wasm-store \
   contracts/pyth/artifacts/pyth.wasm \
   --title "Store Pyth Contract" \
   --summary "Deploy Pyth contract to verify Pyth VAAs and relay prices to x/oracle module." \
@@ -668,7 +668,7 @@ ORACLE_INIT='{
   ]
 }'
 
-akash tx gov submit-proposal instantiate-contract <code-id> \
+aura tx gov submit-proposal instantiate-contract <code-id> \
   "$ORACLE_INIT" \
   --label "pyth-v1" \
   --title "Instantiate Pyth Contract" \
@@ -732,7 +732,7 @@ cat > oracle-params-proposal.json << 'EOF'
 EOF
 
 # Submit proposal
-akash tx gov submit-proposal oracle-params-proposal.json \
+aura tx gov submit-proposal oracle-params-proposal.json \
   --from <your-key> \
   --chain-id akashnet-2
 ```
@@ -806,7 +806,7 @@ cat > guardian-update-proposal.json << 'EOF'
 }
 EOF
 
-akash tx gov submit-proposal guardian-update-proposal.json \
+aura tx gov submit-proposal guardian-update-proposal.json \
   --from <your-key> \
   --chain-id akashnet-2
 ```
@@ -825,23 +825,23 @@ See the [Hermes Client](#hermes-client-price-relayer) section above for installa
 
 ```bash
 # Wormhole - Get guardian set info
-akash query wasm contract-state smart <wormhole-contract> \
+aura query wasm contract-state smart <wormhole-contract> \
   '{"guardian_set_info":{}}'
 
 # Pyth - Get config (includes wormhole_contract, data_sources)
-akash query wasm contract-state smart <pyth-contract> \
+aura query wasm contract-state smart <pyth-contract> \
   '{"get_config":{}}'
 
 # Pyth - Get latest price
-akash query wasm contract-state smart <pyth-contract> \
+aura query wasm contract-state smart <pyth-contract> \
   '{"get_price":{}}'
 
 # Pyth - Get price with metadata
-akash query wasm contract-state smart <pyth-contract> \
+aura query wasm contract-state smart <pyth-contract> \
   '{"get_price_feed":{}}'
 
 # Pyth - Get oracle params (uses custom Akash querier)
-akash query wasm contract-state smart <pyth-contract> \
+aura query wasm contract-state smart <pyth-contract> \
   '{"get_oracle_params":{}}'
 ```
 
@@ -849,26 +849,26 @@ akash query wasm contract-state smart <pyth-contract> \
 
 ```bash
 # Get oracle parameters
-akash query oracle params
+aura query oracle params
 
 # Get aggregated price (after prices are submitted)
-akash query oracle price uakt usd
+aura query oracle price uakt usd
 
 # Get all prices
-akash query oracle prices
+aura query oracle prices
 ```
 
 ### Health Checks
 
 ```bash
 # Check contract code info
-akash query wasm code <code-id>
+aura query wasm code <code-id>
 
 # Check contract info
-akash query wasm contract <contract-address>
+aura query wasm contract <contract-address>
 
 # List all contracts by code
-akash query wasm list-contract-by-code <code-id>
+aura query wasm list-contract-by-code <code-id>
 ```
 
 ### Hermes Client Monitoring

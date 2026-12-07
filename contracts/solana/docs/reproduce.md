@@ -166,14 +166,6 @@ cargo test --locked --manifest-path ../../.cache/solana/deps/ibc-contracts/Cargo
 
 ## 5. Existing-chain upgrade
 
-Use the registered node release handler and node's existing
-[upgrade harness](../../../tests/upgrade) with
-[`make/test-upgrade.mk`](../../../make/test-upgrade.mk). Load the normal node
-environment, select the reviewed `UPGRADE_FROM`, `UPGRADE_TO`, snapshot and
-`TEST_CONFIG`, then run `make test` from `tests/upgrade`. The existing
-`network-upgrade` CI job runs this harness too. It manages the old/new binaries,
-Cosmovisor and validator processes.
-
 The native [`x/sink/sink_upgrade_test.go`](../../../x/sink/sink_upgrade_test.go) covers
 Sink installation and state invariants against the registered handler. A
 populated-state upgrade and restart rehearsal remains required for release;

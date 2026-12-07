@@ -15,20 +15,20 @@ null  :=
 space := $(null) #
 comma := ,
 
-export AKASH_KEYRING_BACKEND    = test
-export AKASH_GAS_ADJUSTMENT     = 2
-export AKASH_CHAIN_ID           = local
-export AKASH_YES                = true
-export AKASH_GAS_PRICES         = 0.025uakt
-export AKASH_GAS                = auto
-export AKASH_NODE               = http://localhost:26657
+export AURA_KEYRING_BACKEND    = test
+export AURA_GAS_ADJUSTMENT     = 2
+export AURA_CHAIN_ID           = local
+export AURA_YES                = true
+export AURA_GAS_PRICES         = 0.025uakt
+export AURA_GAS                = auto
+export AURA_NODE               = http://localhost:26657
 
 AKASH_INIT                     := $(AKASH_RUN_DIR)/.akash-init
 
 MNEMONIC=wild random elephant refuse clock effort menu barely broccoli team mind magnet pretty fashion fame category turtle rug exclude card view civil purity powder
 export MNEMONIC
 
-KEY_OPTS     := --keyring-backend=$(AKASH_KEYRING_BACKEND)
+KEY_OPTS     := --keyring-backend=$(AURA_KEYRING_BACKEND)
 
 CHAIN_MIN_DEPOSIT        := 10000000000000
 CHAIN_ACCOUNT_DEPOSIT    := $(shell echo $$(($(CHAIN_MIN_DEPOSIT) * 10)))
@@ -51,10 +51,10 @@ init: bins akash-init
 $(AP_RUN_DIR):
 	mkdir -p $@
 
-$(AKASH_HOME):
+$(AURA_HOME):
 	mkdir -p $@
 
-$(AKASH_INIT): $(AKASH_HOME) node-init
+$(AKASH_INIT): $(AURA_HOME) node-init
 	touch $@
 
 .INTERMEDIATE: akash-init
@@ -70,36 +70,36 @@ node-init:
 #
 #.INTERMEDIATE: $(patsubst %,node-init-genesis-client-cert-%,$(CLIENT_CERTS))
 #node-init-genesis-client-cert-%:
-#	$(AKASH) tx cert generate client --from=$*
-#	$(AKASH) tx cert publish client --to-genesis=true --from=$*
+#	$(AURA) tx cert generate client --from=$*
+#	$(AURA) tx cert publish client --to-genesis=true --from=$*
 #
 #.INTERMEDIATE: $(patsubst %,node-init-genesis-server-cert-%,$(SERVER_CERTS))
 #node-init-genesis-server-cert-%:
-#	$(AKASH) tx cert generate server localhost akash-provider.localhost --from=$*
-#	$(AKASH) tx cert publish server --to-genesis=true --from=$*
+#	$(AURA) tx cert generate server localhost akash-provider.localhost --from=$*
+#	$(AURA) tx cert publish server --to-genesis=true --from=$*
 #
 #.INTERMEDIATE: node-init-genesis-accounts
 #node-init-genesis-accounts: $(patsubst %,node-init-genesis-account-%,$(GENESIS_ACCOUNTS))
-#	$(AKASH) genesis validate
+#	$(AURA) genesis validate
 #
 #.INTERMEDIATE: $(patsubst %,node-init-genesis-account-%,$(GENESIS_ACCOUNTS))
 #node-init-genesis-account-%:
-#	$(AKASH) genesis add-account \
-#		"$(shell $(AKASH) $(KEY_OPTS) keys show "$(@:node-init-genesis-account-%=%)" -a)" \
+#	$(AURA) genesis add-account \
+#		"$(shell $(AURA) $(KEY_OPTS) keys show "$(@:node-init-genesis-account-%=%)" -a)" \
 #		"$(CHAIN_MIN_DEPOSIT)$(CHAIN_TOKEN_DENOM)"
 
 .PHONY: node-run
 node-run:
 	docker compose up
-	#$(AKASH) start --trace=true
+	#$(AURA) start --trace=true
 
 .PHONY: node-status
 node-status:
-	$(AKASH) status
+	$(AURA) status
 
 .PHONY: rest-server-run
 rest-server-run:
-	$(AKASH) rest-server
+	$(AURA) rest-server
 
 .PHONY: clean
 clean: clean-$(AKASH_RUN_NAME)
@@ -107,4 +107,4 @@ clean: clean-$(AKASH_RUN_NAME)
 
 .PHONY: rosetta-run
 rosetta-run:
-	$(AKASH) rosetta --addr localhost:8080 --grpc localhost:9090 --network=$(AKASH_CHAIN_ID) --blockchain=akash
+	$(AURA) rosetta --addr localhost:8080 --grpc localhost:9090 --network=$(AURA_CHAIN_ID) --blockchain=akash

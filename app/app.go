@@ -73,11 +73,11 @@ import (
 )
 
 const (
-	AppName = "akash"
+	AppName = "aura"
 )
 
 var (
-	DefaultHome = os.ExpandEnv("$HOME/.akash")
+	DefaultHome = os.ExpandEnv("$HOME/.aura")
 
 	_ runtime.AppI            = (*AkashApp)(nil)
 	_ servertypes.Application = (*AkashApp)(nil)

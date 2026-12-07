@@ -31,7 +31,7 @@ Please include blockchain details if it applies, this section is not require
 
 # Akash version
 
-Please paste the output of the `akash version` command here. If you built from source,
+Please paste the output of the `aura version` command here. If you built from source,
 please include the branch & the commit SHA you compiled from.
 
 # Other information

@@ -43,7 +43,7 @@ Examples include:
 Example:
 	akash prepare-genesis mainnet akash-1
 	- Check input genesis:
-		file is at ~/.akash/config/genesis.json
+		file is at ~/.aura/config/genesis.json
 `,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {

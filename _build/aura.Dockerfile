@@ -1,5 +1,5 @@
 FROM ubuntu:noble
-LABEL "org.opencontainers.image.source"="https://github.com/akash-network/node"
+LABEL "org.opencontainers.image.source"="https://github.com/mirrorboards-aura/aura-node"
 
 RUN \
     apt update \
@@ -8,6 +8,6 @@ RUN \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/\* /tmp/\* /var/tmp/*
 
-COPY ./akash /bin/
+COPY ./aura /bin/
 
 EXPOSE 26656 26657 26658

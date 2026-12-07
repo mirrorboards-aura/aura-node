@@ -31,12 +31,12 @@ to update those values in the same proposal.
 
 ```bash
 # Submit the proposal
-akash tx gov submit-proposal update-feed-id.json \
+aura tx gov submit-proposal update-feed-id.json \
   --from <proposer-key> \
   --chain-id akashnet-2
 
 # Vote
-akash tx gov vote <proposal-id> yes --from <validator-key>
+aura tx gov vote <proposal-id> yes --from <validator-key>
 ```
 
 ## Updating Wormhole Guardian Set
@@ -48,7 +48,7 @@ addresses (action type 2).
 Any account can submit a valid governance VAA; no Akash governance proposal is required:
 
 ```bash
-akash tx wasm execute <wormhole-contract-address> \
+aura tx wasm execute <wormhole-contract-address> \
   '{"submit_vaa":{"vaa":"<base64-encoded-governance-vaa>"}}' \
   --from <any-key>
 ```

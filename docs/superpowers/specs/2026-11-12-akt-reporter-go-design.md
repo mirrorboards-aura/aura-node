@@ -17,7 +17,7 @@ The sink reporter moves from TypeScript to a Go binary, `akt-reporter`, built fr
 - Akash snapshots are cached per height and Solana block times per slot.
 - Messages are sent in batched, unordered Akash transactions. Each transaction's timeout comes from a fixed nonce slot of its messages, so the chain itself refuses a second execution of any vote, veto or refund.
 
-Configuration follows `cmd/akash`: cobra and viper, `--home`, a TOML file, `AKT_REPORTER_*` environment variables and flags. GoReleaser builds static binaries and a multi-arch distroless image whose default command starts the reporter.
+Configuration follows `cmd/aura`: cobra and viper, `--home`, a TOML file, `AKT_REPORTER_*` environment variables and flags. GoReleaser builds static binaries and a multi-arch distroless image whose default command starts the reporter.
 
 ## 2. Background
 
@@ -533,7 +533,7 @@ Cosmos-KMS (`github.com/cosmos/kms`) is the documented successor to tmkms. tmkms
 
 ### 8.1 Mechanics
 
-This follows `cmd/akash` and chain-sdk's `InterceptConfigsPreRunHandler`. It is re-implemented because that package needs CGO.
+This follows `cmd/aura` and chain-sdk's `InterceptConfigsPreRunHandler`. It is re-implemented because that package needs CGO.
 
 - **Home and file.** `--home`, also `AKT_REPORTER_HOME`, defaults to `$HOME/.akt-reporter`. `<home>/config/reporter.toml` is read when present.
 - **Flags and environment.** Every key is also a flag and an environment variable.

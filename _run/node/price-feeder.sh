@@ -10,10 +10,10 @@
 set -euo pipefail
 
 # Configuration
-AKASH_CHAIN_ID="${AKASH_CHAIN_ID:=local}"
-#AKASH_NODE="${AKASH_NODE:=https://testnetrpc.akashnet.net:443}"
-AKASH_KEYRING_BACKEND="${AKASH_KEYRING_BACKEND:=test}"
-AKASH_FROM="${AKASH_FROM:=hermes}"
+AURA_CHAIN_ID="${AURA_CHAIN_ID:=local}"
+#AURA_NODE="${AURA_NODE:=https://testnetrpc.akashnet.net:443}"
+AURA_KEYRING_BACKEND="${AURA_KEYRING_BACKEND:=test}"
+AURA_FROM="${AURA_FROM:=hermes}"
 UPDATE_INTERVAL=10  # seconds between updates
 
 # Pyth configuration
@@ -49,7 +49,7 @@ log() {
 check_dependencies() {
 	local missing=()
 
-	for cmd in akash curl jq bc; do
+	for cmd in aura curl jq bc; do
 		if ! command -v "$cmd" &> /dev/null; then
 			missing+=("$cmd")
 		fi
@@ -62,13 +62,13 @@ check_dependencies() {
 }
 
 check_key_exists() {
-	if ! akash keys show "$AKASH_FROM" &> /dev/null; then
-		log "ERROR" "Key '$AKASH_FROM' not found in keyring"
+	if ! aura keys show "$AURA_FROM" &> /dev/null; then
+		log "ERROR" "Key '$AURA_FROM' not found in keyring"
 		exit 1
 	fi
 
 	local address
-	address=$(akash keys show "$AKASH_FROM" -a)
+	address=$(aura keys show "$AURA_FROM" -a)
 	log "INFO" "Using feeder address: $address"
 }
 
@@ -76,8 +76,8 @@ check_balance() {
 	local address
 	local balance
 
-	address=$(akash keys show "$AKASH_FROM" -a )
-	balance=$(akash query bank balances "$address" -o json 2>/dev/null | jq -r '.balances[] | select(.denom=="akt") | .amount // "0"')
+	address=$(aura keys show "$AURA_FROM" -a )
+	balance=$(aura query bank balances "$address" -o json 2>/dev/null | jq -r '.balances[] | select(.denom=="akt") | .amount // "0"')
 
 	if [ -z "$balance" ] || [ "$balance" -lt 100000 ]; then
 		log "WARN" "Low balance: ${balance:-0}uakt (recommend >100000uakt for gas)"
@@ -120,7 +120,7 @@ fetch_pyth_price() {
 
 get_block_time() {
 	local block_time
-	block_time=$(curl -s --max-time 10 "${AKASH_NODE}/status" | jq -r '.result.sync_info.latest_block_time')
+	block_time=$(curl -s --max-time 10 "${AURA_NODE}/status" | jq -r '.result.sync_info.latest_block_time')
 
 	if [ -z "$block_time" ] || [ "$block_time" == "null" ]; then
 		log "ERROR" "Failed to fetch block time"
@@ -138,12 +138,12 @@ submit_price_to_oracle() {
 
 	# Submit transaction with price and timestamp
 	local tx_result
-	tx_result=$(akash tx oracle feed akt usd "$price" "$timestamp" \
+	tx_result=$(aura tx oracle feed akt usd "$price" "$timestamp" \
 		--gas auto \
 		--gas-adjustment 1.5 \
 		--gas-prices 0.025uakt \
 		--yes \
-		--from="${AKASH_FROM}" \
+		--from="${AURA_FROM}" \
 		-o json 2>&1)
 
 	local exit_code=$?
@@ -187,8 +187,8 @@ handle_shutdown() {
 
 main() {
 	log "INFO" "Starting Akash Price Feeder Service"
-	log "INFO" "Chain: $AKASH_CHAIN_ID"
-	log "INFO" "Node: $AKASH_NODE"
+	log "INFO" "Chain: $AURA_CHAIN_ID"
+	log "INFO" "Node: $AURA_NODE"
 	log "INFO" "Update interval: ${UPDATE_INTERVAL}s"
 
 	# Startup checks

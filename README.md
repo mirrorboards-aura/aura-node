@@ -34,7 +34,7 @@ The `main` branch contains new features and is under active development; the `ma
 
 Akash Suite is the reference implementation of the [Akash Protocol](https://ipfs.io/ipfs/QmdV52bF7j4utynJ6L11RgG93FuJiUmBH1i7pRD6NjUt6B). Akash is an actively-developed prototype currently focused on the distributed marketplace functionality.
 
-The Suite is composed of one binary, `akash`, which contains a ([tendermint](https://github.com/cometbft/cometbft)-powered) blockchain node that
+The Suite is composed of one binary, `aura`, which contains a ([tendermint](https://github.com/cometbft/cometbft)-powered) blockchain node that
 implements the decentralized exchange as well as client functionality to access the exchange and network data in general.
 
 ## Get Started with Akash
@@ -63,23 +63,16 @@ The easiest way to get started with Akash is by following the [Quick Start Guide
 
 # Installing
 
-The [latest](https://github.com/akash-network/node/releases/latest) binary release can be installed with [Homebrew](https://brew.sh/):
+The [latest](https://github.com/mirrorboards-aura/aura-node/releases/latest) binary release can be installed with [GoDownloader](https://github.com/goreleaser/godownloader):
 
 ```sh
-brew tap akash-network/tap
-brew install akash
+./install.sh
 ```
 
-Or [GoDownloader](https://github.com/goreleaser/godownloader):
+Or a specific version:
 
 ```sh
-curl -sSfL https://raw.githubusercontent.com/akash-network/node/main/install.sh | sh
-```
-
-Or install a specific version with [GoDownloader](https://github.com/goreleaser/godownloader)
-
-```sh
-curl -sSfL https://raw.githubusercontent.com/akash-network/node/main/install | sh -s -- v0.22.0
+./install.sh <version>
 ```
 
 ## Development environment
@@ -93,13 +86,13 @@ Akash build process and examples are heavily tied to Makefile.
 
 ## Building from Source
 
-Command below will compile akash executable and put it into `.cache/bin`
+Command below will compile the aura executable and put it into `.cache/bin`
 
 ```shell
-make akash # akash is set as default target thus `make` is equal to `make akash`
+make aura # aura is set as default target thus `make` is equal to `make aura`
 ```
 
-once binary compiled it exempts system-wide installed akash within akash repo
+once binary compiled it exempts system-wide installed aura within this repo
 
 ## Running
 

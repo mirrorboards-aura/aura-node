@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-if [[ -z "$AKASH_HOME" ]]; then
-	echo "AKASH_HOME is not set"
+if [[ -z "$AURA_HOME" ]]; then
+	echo "AURA_HOME is not set"
 	exit 1
 fi
 
@@ -27,7 +27,7 @@ PYTH_PRO_WASM="${CONTRACTS_DIR}/artifacts/pyth_pro.wasm"
 
 HERMES_MNEMONIC="wire museum tragic inmate final lady illegal father whisper margin sea cool soul half moon nut tissue strategy ladder come glory opera device elbow"
 
-GENESIS_PATH="$AKASH_HOME/config/genesis.json"
+GENESIS_PATH="$AURA_HOME/config/genesis.json"
 
 CHAIN_MIN_DEPOSIT=10000000000000
 CHAIN_ACCOUNT_DEPOSIT=$((CHAIN_MIN_DEPOSIT * 10))
@@ -102,29 +102,29 @@ configure_genesis() {
 init_node() {
 	log "Initializing Akash node..."
 
-	akash genesis init "node0"
+	aura genesis init "node0"
 
 	configure_genesis
 
 	for i in "${!ACCOUNTS[@]}"; do
-		echo "$MNEMONIC" | akash keys add "${ACCOUNTS[$i]}" --index "$i" --recover
-		akash genesis add-account "$(akash keys show "${ACCOUNTS[$i]}" -a)" "${CHAIN_ACCOUNT_DEPOSIT}${CHAIN_TOKEN_DENOM}"
+		echo "$MNEMONIC" | aura keys add "${ACCOUNTS[$i]}" --index "$i" --recover
+		aura genesis add-account "$(aura keys show "${ACCOUNTS[$i]}" -a)" "${CHAIN_ACCOUNT_DEPOSIT}${CHAIN_TOKEN_DENOM}"
 	done
 
-	echo "$HERMES_MNEMONIC" | akash keys add hermes --recover
-	akash genesis add-account "$(akash keys show hermes -a)" "${CHAIN_MIN_DEPOSIT}${CHAIN_TOKEN_DENOM}"
+	echo "$HERMES_MNEMONIC" | aura keys add hermes --recover
+	aura genesis add-account "$(aura keys show hermes -a)" "${CHAIN_MIN_DEPOSIT}${CHAIN_TOKEN_DENOM}"
 
-	akash genesis gentx validator "${CHAIN_VALIDATOR_DELEGATE}${CHAIN_TOKEN_DENOM}" --min-self-delegation=1 --gas=auto --gas-prices=0.025${CHAIN_TOKEN_DENOM}
+	aura genesis gentx validator "${CHAIN_VALIDATOR_DELEGATE}${CHAIN_TOKEN_DENOM}" --min-self-delegation=1 --gas=auto --gas-prices=0.025${CHAIN_TOKEN_DENOM}
 
-	akash genesis collect
-	akash genesis validate
+	aura genesis collect
+	aura genesis validate
 
 	log "Genesis initialized successfully"
 }
 
 start_node_background() {
 	log "Starting Akash node in background..."
-	akash start --home "$AKASH_HOME" --pruning=nothing &
+	aura start --home "$AURA_HOME" --pruning=nothing &
 	NODE_PID=$!
 	log "Node started with PID $NODE_PID"
 }
@@ -137,7 +137,7 @@ deploy_contracts() {
 
 	local admin_key=main
 	local admin_addr
-	admin_addr=$(akash keys show $admin_key -a)
+	admin_addr=$(aura keys show $admin_key -a)
 
 	# Check if contract files exist
 	if [ ! -f "$PYTH_VAA_WASM" ]; then
@@ -170,10 +170,10 @@ deploy_contracts() {
 
 	# Deploy Pyth VAA verifier contract
 	log "Storing Pyth VAA contract..."
-	akash tx wasm store "$PYTH_VAA_WASM" --from $admin_key
+	aura tx wasm store "$PYTH_VAA_WASM" --from $admin_key
 
 	local pyth_vaa_code_id
-	pyth_vaa_code_id=$(akash query wasm list-code -o json | jq -r '.code_infos[-1].code_id')
+	pyth_vaa_code_id=$(aura query wasm list-code -o json | jq -r '.code_infos[-1].code_id')
 	log "Pyth VAA code ID: $pyth_vaa_code_id"
 
 	local pyth_vaa_init_msg
@@ -191,21 +191,21 @@ EOF
 )
 
 	log "Instantiating Pyth VAA contract..."
-	akash tx wasm instantiate "$pyth_vaa_code_id" "$pyth_vaa_init_msg" \
+	aura tx wasm instantiate "$pyth_vaa_code_id" "$pyth_vaa_init_msg" \
 		--label "pyth_vaa" \
 		--admin "$admin_addr" \
 		--from $admin_key
 
 	local pyth_vaa_addr
-	pyth_vaa_addr=$(akash query wasm list-contract-by-code "$pyth_vaa_code_id" -o json | jq -r '.contracts[-1]')
+	pyth_vaa_addr=$(aura query wasm list-contract-by-code "$pyth_vaa_code_id" -o json | jq -r '.contracts[-1]')
 	log "Pyth VAA contract address: $pyth_vaa_addr"
 
 	# Deploy Pyth Pro price-feed contract
 	log "Storing Pyth Pro contract..."
-	akash tx wasm store "$PYTH_PRO_WASM" --from $admin_key
+	aura tx wasm store "$PYTH_PRO_WASM" --from $admin_key
 
 	local pyth_pro_code_id
-	pyth_pro_code_id=$(akash query wasm list-code -o json | jq -r '.code_infos[-1].code_id')
+	pyth_pro_code_id=$(aura query wasm list-code -o json | jq -r '.code_infos[-1].code_id')
 	log "Pyth Pro code ID: $pyth_pro_code_id"
 
 	local pyth_pro_init_msg
@@ -220,13 +220,13 @@ EOF
 )
 
 	log "Instantiating Pyth Pro contract..."
-	akash tx wasm instantiate "$pyth_pro_code_id" "$pyth_pro_init_msg" \
+	aura tx wasm instantiate "$pyth_pro_code_id" "$pyth_pro_init_msg" \
 		--label "pyth_pro" \
 		--admin "$admin_addr" \
 		--from $admin_key
 
 	local pyth_addr
-	pyth_addr=$(akash query wasm list-contract-by-code "$pyth_pro_code_id" -o json | jq -r '.contracts[-1]')
+	pyth_addr=$(aura query wasm list-contract-by-code "$pyth_pro_code_id" -o json | jq -r '.contracts[-1]')
 	log "Pyth Pro contract address: $pyth_addr"
 
 	# Register Pyth as authorized oracle source and fund BME vault via gov proposal
@@ -267,7 +267,7 @@ register_oracle_source() {
 			"@type": "/akash.bme.v1.MsgFundVault",
 			"authority": "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f",
 			"amount": {"denom": "${CHAIN_TOKEN_DENOM}", "amount": "1000000000000"},
-			"source": "$(akash keys show main -a)"
+			"source": "$(aura keys show main -a)"
 		}
 	],
 	"deposit": "10000000uakt",
@@ -278,13 +278,13 @@ EOF
 
 	# Submit proposal
 	log "Submitting oracle params proposal..."
-	akash tx gov submit-proposal /tmp/oracle-params.json --from main \
+	aura tx gov submit-proposal /tmp/oracle-params.json --from main \
 
 	sleep 3
 
 	# Vote yes on the proposal
 	log "Voting yes on proposal..."
-	akash tx gov vote 1 yes --from validator
+	aura tx gov vote 1 yes --from validator
 
 	# Wait for proposal to pass (30s voting period)
 	log "Waiting for governance proposal to pass..."
@@ -311,12 +311,12 @@ EOF
 
 main() {
 	log "=== Akash Local Node Initialization ==="
-	log "Chain ID: $AKASH_CHAIN_ID"
+	log "Chain ID: $AURA_CHAIN_ID"
 
 	# Check if already initialized and running
-	if [ -f "$AKASH_HOME/config/genesis.json" ] && [ -f "$AKASH_RUN_DIR/hermes.env" ]; then
+	if [ -f "$AURA_HOME/config/genesis.json" ] && [ -f "$AKASH_RUN_DIR/hermes.env" ]; then
 		log "Node already initialized, starting..."
-		exec akash start --home "$AKASH_HOME" --pruning=nothing
+		exec aura start --home "$AURA_HOME" --pruning=nothing
 	fi
 
 	# Initialize node

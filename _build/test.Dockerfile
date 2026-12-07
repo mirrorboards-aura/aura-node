@@ -25,7 +25,7 @@ RUN apk add --update ca-certificates
 WORKDIR /root
 
 # Copy over binaries from the build-env
-COPY --from=build-env /go/bin/akash /usr/bin/akash
+COPY --from=build-env /go/bin/aura /usr/bin/aura
 
 COPY ./_build/single-node.sh .
 

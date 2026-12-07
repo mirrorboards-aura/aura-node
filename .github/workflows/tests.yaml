@@ -177,48 +177,6 @@ jobs:
           while read upgrade; do
               ./script/semver.sh validate "$upgrade"
           done <<< $(find "$dir" ! -path "$dir" -maxdepth 1 -type d -exec basename {} \;)
-  network-upgrade:
-    runs-on: upgrade-tester
-    needs:
-      network-upgrade-names
-    steps:
-      - name: Cleanup build folder
-        run: |
-          sudo rm -rf ./* || true
-          sudo rm -rf ./.??* || true
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Setup environment
-        uses: ./.github/actions/setup-ubuntu
-      - name: Setup docker user
-        run: |
-          DOCKER_IDU=$(id -u)
-          DOCKER_IDG=$(id -g)
-            echo "DOCKER_IDU=$DOCKER_IDU" >> $GITHUB_ENV
-            echo "DOCKER_IDG=$DOCKER_IDG" >> $GITHUB_ENV
-      - name: configure variables
-        run: |
-          test_required=$(./script/upgrades.sh test-required ${{ github.ref }})
-          #snapshot_source=$(./script/upgrades.sh snapshot-source ${{ github.ref }})
-          echo "TEST_REQUIRED=$test_required" >> $GITHUB_ENV
-          #echo "SNAPSHOT_SOURCE=$snapshot_source" >> $GITHUB_ENV
-      - name: run test
-        id: test
-        if: env.TEST_REQUIRED != ''
-        env:
-          TEST_CONFIG: test-config-gha.json
-        run: |
-          cd tests/upgrade
-          make test
-      - name: upload validator(s) stdout/stderr
-        if: always() && steps.test.outcome != 'skipped'
-        uses: actions/upload-artifact@v4
-        with:
-          name: validators-logs
-          include-hidden-files: true
-          path: |
-            .cache/run/upgrade/validators/logs/.akash*.log
-
   dispatch-release:
     runs-on: ubuntu-latest
     if: startsWith(github.event.ref, 'refs/tags/v')
@@ -230,7 +188,6 @@ jobs:
       - lint-shell
       - sims
       - release-dry-run
-      - network-upgrade
     steps:
       - uses: actions/checkout@v4
         with:

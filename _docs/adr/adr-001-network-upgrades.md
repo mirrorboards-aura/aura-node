@@ -182,11 +182,3 @@ func migrateDeploymentGroup(fromBz []byte, cdc codec.BinaryCodec) codec.ProtoMar
 2. Once imported, the upgrade will register itself, and `App` will initialize it during startup
 3. To deregister obsolete upgrade simply remove respective import from [upgrades/upgrades.go](../../upgrades/upgrades.go)
 
-##### Testing software upgrade
-1. cd `tests/upgrade`
-2. Create test config `upgrade-<upgrade name>.json` (use `upgrade-v0.24.0.json` as reference)
-3. Run test
-   ```shell
-   UPGRADE_TO=<upgrade name> make test
-   ```
-4. To reset test `make test-reset`

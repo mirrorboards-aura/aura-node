@@ -29,7 +29,7 @@ SPACE := $(NULL)
 WHITESPACE := $(NULL) $(NULL)
 COMMA := ,
 
-BINS := $(AKASH)
+BINS := $(AURA)
 
 ifeq ($(GO111MODULE),off)
 else

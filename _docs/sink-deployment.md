@@ -1,7 +1,6 @@
 # Deploy Sink
 
 Upgrade Akash, deploy the Solana programs, then connect the relayer and reporters.
-For a disposable CLI test, use [local E2E](sink-local-e2e.md).
 
 ## Contents
 
@@ -21,9 +20,9 @@ From a clean Linux node checkout, load the normal direnv environment:
 direnv allow
 GOWORK=off make bins
 GOWORK=off make test-full
-go version -m .cache/bin/akash
-.cache/bin/akash version --long
-sha256sum .cache/bin/akash
+go version -m .cache/bin/aura
+.cache/bin/aura version --long
+sha256sum .cache/bin/aura
 export DEPLOY_RUN=$(mktemp -d "$PWD/.cache/sink-deploy-XXXXXX")
 ```
 
@@ -45,19 +44,19 @@ and archive hashes.
    and the release challenge.
 2. Back up the database and old binary. At one height, capture supply, escrow,
    Sink balance, module versions and epochs. Never run two signers with the same key.
-3. Stage the candidate at `$DAEMON_HOME/cosmovisor/upgrades/v2.2.0/bin/akash`
+3. Stage the candidate at `$DAEMON_HOME/cosmovisor/upgrades/v2.2.0/bin/aura`
    on each validator. Keep the old binary running until the upgrade height.
 4. Set `RPC`, `CHAIN_ID` and `GOV_PROPOSER`. Query governance below, then set
    `GOV_DEPOSIT` and an `UPGRADE_HEIGHT` that leaves enough time for voting.
 
 ```bash
-akash query gov params --node "$RPC" --output json
+aura query gov params --node "$RPC" --output json
 ```
 
 Set the deposit and target height from that query, then generate the proposal:
 
 ```bash
-GOV_AUTHORITY=$(akash query module-name-to-address gov)
+GOV_AUTHORITY=$(aura query module-name-to-address gov)
 jq -n --arg authority "$GOV_AUTHORITY" --arg height "$UPGRADE_HEIGHT" \
   --arg deposit "$GOV_DEPOSIT" '{
   messages: [{"@type":"/cosmos.upgrade.v1beta1.MsgSoftwareUpgrade",
@@ -70,7 +69,7 @@ jq -n --arg authority "$GOV_AUTHORITY" --arg height "$UPGRADE_HEIGHT" \
 Review the proposal, then submit it:
 
 ```bash
-akash tx gov submit-proposal "$DEPLOY_RUN/upgrade-proposal.json" --from "$GOV_PROPOSER" \
+aura tx gov submit-proposal "$DEPLOY_RUN/upgrade-proposal.json" --from "$GOV_PROPOSER" \
   --chain-id "$CHAIN_ID" --node "$RPC" --gas auto --gas-adjustment 1.5 \
   --gas-prices 0.025uakt
 ```
@@ -82,9 +81,9 @@ running executable hash and full commit; git-describe is not the upgrade name.
 Set `API` to the upgraded node's REST URL and check Sink:
 
 ```bash
-akash query sink params --node "$RPC" --output json
-akash query sink reporters 0 --node "$RPC" --output json
-akash query sink state --node "$RPC" --output json
+aura query sink params --node "$RPC" --output json
+aura query sink reporters 0 --node "$RPC" --output json
+aura query sink state --node "$RPC" --output json
 curl -fsS "$API/cosmos/upgrade/v1beta1/module_versions" | jq .
 ```
 
@@ -115,7 +114,7 @@ resolved native deposits without a reviewed migration.
 Fetch the complete params:
 
 ```bash
-akash query sink params --node "$RPC" --output json |
+aura query sink params --node "$RPC" --output json |
   jq .params > "$DEPLOY_RUN/params.json"
 ```
 
@@ -125,7 +124,7 @@ guardian, and set both `enabled` and `refunds_enabled` to true. Preserve
 unrelated fields, then generate the unsigned message:
 
 ```bash
-akash tx sink update-params "$DEPLOY_RUN/params.json" --generate-only \
+aura tx sink update-params "$DEPLOY_RUN/params.json" --generate-only \
   --from "$GOV_PROPOSER" --chain-id "$CHAIN_ID" --node "$RPC" \
   --gas 200000 --output json > "$DEPLOY_RUN/params-tx.json"
 ```
@@ -154,12 +153,12 @@ both chains' caps to their launch values.
 Set `SOLANA_RECIPIENT` and `SENDER_KEY` for a funded canary account:
 
 ```bash
-akash tx sink deposit "$SOLANA_RECIPIENT" 1000000uakt \
+aura tx sink deposit "$SOLANA_RECIPIENT" 1000000uakt \
   --from "$SENDER_KEY" --chain-id "$CHAIN_ID" --node "$RPC" \
   --gas auto --gas-adjustment 1.5 --gas-prices 0.025uakt
 # After inclusion, take owner/height/sequence from EventTransferCreated.
-akash query sink transfer "$TRANSFER_ID" --node "$RPC" --output json
-akash query sink state --node "$RPC" --output json
+aura query sink transfer "$TRANSFER_ID" --node "$RPC" --output json
+aura query sink state --node "$RPC" --output json
 ```
 
 Check the finalized Solana transaction, recipient balance, native report quorum

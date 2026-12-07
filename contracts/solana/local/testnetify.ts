@@ -14,7 +14,7 @@ import { start, stop, processes, running, ready } from "./stack";
 import {
   ROOT,
   PROFILE,
-  AKASH,
+  AURA,
   AKASH_HOME,
   AKASH_RPC,
   AKASH_RPC_PORT,
@@ -41,7 +41,7 @@ export function comet(index = 0) {
   return Comet38Client.create(new HttpClient(validatorRpc(index), 15_000));
 }
 const cli = (home: string, args: string[]) =>
-  exec(AKASH, [...args, "--home", home], { maxBuffer: 4 * 1024 * 1024 });
+  exec(AURA, [...args, "--home", home], { maxBuffer: 4 * 1024 * 1024 });
 
 async function configure(home: string, index: number, peers: string) {
   const configPath = join(home, "config/config.toml");
@@ -85,7 +85,7 @@ export async function startValidator(index: number) {
   const home = validatorHome(index);
   await start(
     validatorName(index),
-    AKASH,
+    AURA,
     [
       "start",
       "--home",
@@ -215,7 +215,7 @@ export async function startNetwork() {
       });
       await start(
         "testnetify",
-        AKASH,
+        AURA,
         [
           "testnetify",
           "--home",

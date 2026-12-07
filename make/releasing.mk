@@ -5,11 +5,11 @@ GORELEASER_IMAGE         := ghcr.io/goreleaser/goreleaser-cross:$(GOTOOLCHAIN_SE
 GORELEASER_RELEASE       ?= false
 GORELEASER_MOUNT_CONFIG  ?= false
 GORELEASER_SKIP          := $(subst $(COMMA),$(SPACE),$(GORELEASER_SKIP))
-RELEASE_DOCKER_IMAGE     ?= ghcr.io/akash-network/node
+RELEASE_DOCKER_IMAGE     ?= ghcr.io/mirrorboards-aura/aura-node
 #GORELEASER_MOD_MOUNT     ?= $(shell git config --get remote.origin.url | sed -r 's/.*(\@|\/\/)(.*)(\:|\/)([^:\/]*)\/([^\/\.]*)\.git/\2\/\4\/\5/' | tr -d '\n')
 GORELEASER_MOD_MOUNT     ?= $(shell cat $(ROOT_DIR)/.github/repo | tr -d '\n')
 
-RELEASE_DOCKER_IMAGE     ?= ghcr.io/akash-network/node
+RELEASE_DOCKER_IMAGE     ?= ghcr.io/mirrorboards-aura/aura-node
 
 GORELEASER_GOWORK        := $(GOWORK)
 
@@ -26,27 +26,27 @@ ifeq ($(GORELEASER_MOUNT_CONFIG),true)
 endif
 
 .PHONY: bins
-bins: $(AKASH)
+bins: $(AURA)
 
 .PHONY: build
 build: wasmvm-libs
 	$(GO_BUILD) -a $(BUILD_FLAGS) ./...
 
-.PHONY: $(AKASH)
-$(AKASH): wasmvm-libs
-	$(GO_BUILD) -v $(BUILD_FLAGS) -o $@ ./cmd/akash
+.PHONY: $(AURA)
+$(AURA): wasmvm-libs
+	$(GO_BUILD) -v $(BUILD_FLAGS) -o $@ ./cmd/aura
 
-.PHONY: akash
-akash: $(AKASH)
+.PHONY: aura
+aura: $(AURA)
 
-.PHONY: akash_docgen
-akash_docgen: $(AKASH_DEVCACHE)
-	$(GO_BUILD) $(BUILD_FLAGS) -o $(AKASH_DEVCACHE_BIN)/akash_docgen ./docgen
+.PHONY: aura_docgen
+aura_docgen: $(AKASH_DEVCACHE)
+	$(GO_BUILD) $(BUILD_FLAGS) -o $(AKASH_DEVCACHE_BIN)/aura_docgen ./docgen
 
 .PHONY: install
 install: wasmvm-libs
-	@echo installing akash
-	$(GO) install $(BUILD_FLAGS) ./cmd/akash
+	@echo installing aura
+	$(GO) install $(BUILD_FLAGS) ./cmd/aura
 
 .PHONY: image-minikube
 image-minikube:
@@ -87,10 +87,6 @@ goreleaser: wasmvm-libs build-contracts
 		-f "$(GORELEASER_CONFIG)" \
 		release \
 		$(GORELEASER_ARGS)
-
-.PHONY: test-bins
-test-bins: GORELEASER_CONFIG=.goreleaser-test-bins.yaml
-test-bins: goreleaser
 
 .PHONY: docker-image
 docker-image: GORELEASER_CONFIG=.goreleaser-docker.yaml

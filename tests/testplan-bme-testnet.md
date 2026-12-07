@@ -21,7 +21,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
 - [ ] Testnet node running with BME module enabled
 - [ ] Oracle module configured with AKT and ACT price feeds
 - [ ] Test accounts with sufficient AKT balance
-- [ ] Access to CLI (`akash`) or REST/gRPC endpoints
+- [ ] Access to CLI (`aura`) or REST/gRPC endpoints
 - [ ] Price feeder running and submitting prices
 
 ### Required Configuration
@@ -45,7 +45,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
 **Steps**:
 1. Query BME parameters via CLI:
    ```bash
-   akash query bme params --output json
+   aura query bme params --output json
    ```
 2. Query via REST:
    ```bash
@@ -66,7 +66,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
 **Steps**:
 1. Query vault state via CLI:
    ```bash
-   akash query bme vault-state --output json
+   aura query bme vault-state --output json
    ```
 2. Query via REST:
    ```bash
@@ -88,7 +88,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
 **Steps**:
 1. Query collateral ratio via CLI:
    ```bash
-   akash query bme collateral-ratio --output json
+   aura query bme collateral-ratio --output json
    ```
 2. Query via REST:
    ```bash
@@ -109,7 +109,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
 **Steps**:
 1. Query circuit breaker status via CLI:
    ```bash
-   akash query bme circuit-breaker-status --output json
+   aura query bme circuit-breaker-status --output json
    ```
 2. Query via REST:
    ```bash
@@ -133,11 +133,11 @@ This testplan covers the BME module functionality for testnet validation. The BM
 **Steps**:
 1. Query AKT price:
    ```bash
-   akash query oracle price uakt --output json
+   aura query oracle price uakt --output json
    ```
 2. Query ACT price:
    ```bash
-   akash query oracle price uact --output json
+   aura query oracle price uact --output json
    ```
 
 **Expected Results**:
@@ -179,7 +179,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
 2. Record initial account balances
 3. Create a deployment with AKT deposit:
    ```bash
-   akash tx deployment create deployment.yaml --from $ACCOUNT --deposit 100000uakt
+   aura tx deployment create deployment.yaml --from $ACCOUNT --deposit 100000uakt
    ```
 4. Query vault state after deposit
 5. Verify ACT was minted
@@ -228,7 +228,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
 2. Record owner AKT balance
 3. Close deployment:
    ```bash
-   akash tx deployment close --dseq $DSEQ --from $ACCOUNT
+   aura tx deployment close --dseq $DSEQ --from $ACCOUNT
    ```
 4. Query vault state after close
 5. Verify owner received AKT refund
@@ -452,16 +452,16 @@ During testnet testing, monitor:
 
 ```bash
 # Query BME parameters
-akash query bme params
+aura query bme params
 
 # Query vault state
-akash query bme vault-state
+aura query bme vault-state
 
 # Query collateral ratio
-akash query bme collateral-ratio
+aura query bme collateral-ratio
 
 # Query circuit breaker status
-akash query bme circuit-breaker-status
+aura query bme circuit-breaker-status
 ```
 
 ### REST Endpoints

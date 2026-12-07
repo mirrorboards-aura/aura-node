@@ -1,5 +1,5 @@
 KEY_NAME    ?= main
-KEY_ADDRESS ?= $(shell $(AKASH) $(KEY_OPTS) keys show "$(KEY_NAME)" -a)
+KEY_ADDRESS ?= $(shell $(AURA) $(KEY_OPTS) keys show "$(KEY_NAME)" -a)
 
 SDL_PATH ?= deployment.yaml
 
@@ -12,37 +12,37 @@ LEASE_SERVICES ?= web
 
 .PHONY: multisig-send
 multisig-send:
-	$(AKASH) tx send \
-		"$(shell $(AKASH) $(KEY_OPTS) keys show "$(MULTISIG_KEY)" -a)" \
-		"$(shell $(AKASH) $(KEY_OPTS) keys show "$(KEY_NAME)"     -a)" \
+	$(AURA) tx send \
+		"$(shell $(AURA) $(KEY_OPTS) keys show "$(MULTISIG_KEY)" -a)" \
+		"$(shell $(AURA) $(KEY_OPTS) keys show "$(KEY_NAME)"     -a)" \
 		1000000uakt \
 		--generate-only \
-		> "$(AKASH_HOME)/multisig-tx.json"
-	$(AKASH) tx sign \
-		"$(AKASH_HOME)/multisig-tx.json" \
-		--multisig "$(shell $(AKASH) $(KEY_OPTS) keys show "$(MULTISIG_KEY)" -a)" \
+		> "$(AURA_HOME)/multisig-tx.json"
+	$(AURA) tx sign \
+		"$(AURA_HOME)/multisig-tx.json" \
+		--multisig "$(shell $(AURA) $(KEY_OPTS) keys show "$(MULTISIG_KEY)" -a)" \
 		--from "main" \
-		> "$(AKASH_HOME)/multisig-sig-main.json"
-	$(AKASH) tx sign \
-		"$(AKASH_HOME)/multisig-tx.json" \
-		--multisig "$(shell $(AKASH) $(KEY_OPTS) keys show "$(MULTISIG_KEY)" -a)" \
+		> "$(AURA_HOME)/multisig-sig-main.json"
+	$(AURA) tx sign \
+		"$(AURA_HOME)/multisig-tx.json" \
+		--multisig "$(shell $(AURA) $(KEY_OPTS) keys show "$(MULTISIG_KEY)" -a)" \
 		--from "other" \
-		> "$(AKASH_HOME)/multisig-sig-other.json"
-	$(AKASH) tx multisign \
-		"$(AKASH_HOME)/multisig-tx.json" \
+		> "$(AURA_HOME)/multisig-sig-other.json"
+	$(AURA) tx multisign \
+		"$(AURA_HOME)/multisig-tx.json" \
 		"$(MULTISIG_KEY)" \
-		"$(AKASH_HOME)/multisig-sig-main.json" \
-		"$(AKASH_HOME)/multisig-sig-other.json" \
-		> "$(AKASH_HOME)/multisig-final.json"
-	$(AKASH) $(CHAIN_OPTS) tx broadcast "$(AKASH_HOME)/multisig-final.json"
+		"$(AURA_HOME)/multisig-sig-main.json" \
+		"$(AURA_HOME)/multisig-sig-other.json" \
+		> "$(AURA_HOME)/multisig-final.json"
+	$(AURA) $(CHAIN_OPTS) tx broadcast "$(AURA_HOME)/multisig-final.json"
 
 .PHONY: provider-create
 provider-create:
-	$(AKASH) tx provider create "$(PROVIDER_CONFIG_PATH)" --from "$(PROVIDER_KEY_NAME)"
+	$(AURA) tx provider create "$(PROVIDER_CONFIG_PATH)" --from "$(PROVIDER_KEY_NAME)"
 
 .PHONY: provider-update
 provider-update:
-	$(AKASH) tx provider update "$(PROVIDER_CONFIG_PATH)" --from "$(PROVIDER_KEY_NAME)"
+	$(AURA) tx provider update "$(PROVIDER_CONFIG_PATH)" --from "$(PROVIDER_KEY_NAME)"
 
 .PHONY: provider-status
 provider-status:
@@ -86,32 +86,32 @@ get-manifest:
 
 .PHONY: deployment-create
 deployment-create:
-	$(AKASH) tx deployment create "$(SDL_PATH)" \
+	$(AURA) tx deployment create "$(SDL_PATH)" \
 		--dseq "$(DSEQ)" \
 		--from "$(KEY_NAME)"
 
 .PHONY: deployment-deposit
 deployment-deposit:
-	$(AKASH) tx escrow deposit deployment "$(PRICE)" \
+	$(AURA) tx escrow deposit deployment "$(PRICE)" \
 		--dseq "$(DSEQ)" \
 		--from "$(KEY_NAME)"
 
 .PHONY: deployment-update
 deployment-update:
-	$(AKASH) tx deployment update "$(SDL_PATH)" \
+	$(AURA) tx deployment update "$(SDL_PATH)" \
 		--dseq "$(DSEQ)" \
 		--from "$(KEY_NAME)"
 
 .PHONY: deployment-close
 deployment-close:
-	$(AKASH) tx deployment close \
+	$(AURA) tx deployment close \
 		--owner "$(MAIN_ADDR)" \
 		--dseq "$(DSEQ)"       \
 		--from "$(KEY_NAME)"
 
 .PHONY: group-close
 group-close:
-	$(AKASH) tx deployment group close \
+	$(AURA) tx deployment group close \
 		--owner "$(KEY_ADDRESS)"       \
 		--dseq  "$(DSEQ)"              \
 		--gseq  "$(GSEQ)"              \
@@ -119,7 +119,7 @@ group-close:
 
 .PHONY: group-pause
 group-pause:
-	$(AKASH) tx deployment group pause \
+	$(AURA) tx deployment group pause \
 		--owner "$(KEY_ADDRESS)"       \
 		--dseq  "$(DSEQ)"              \
 		--gseq  "$(GSEQ)"              \
@@ -127,7 +127,7 @@ group-pause:
 
 .PHONY: group-start
 group-start:
-	$(AKASH) tx deployment group start \
+	$(AURA) tx deployment group start \
 		--owner "$(KEY_ADDRESS)"       \
 		--dseq  "$(DSEQ)"              \
 		--gseq  "$(GSEQ)"              \
@@ -135,7 +135,7 @@ group-start:
 
 .PHONY: bid-create
 bid-create:
-	$(AKASH) tx market bid create \
+	$(AURA) tx market bid create \
 		--owner "$(KEY_ADDRESS)"       \
 		--dseq  "$(DSEQ)"              \
 		--gseq  "$(GSEQ)"              \
@@ -145,7 +145,7 @@ bid-create:
 
 .PHONY: bid-close
 bid-close:
-	$(AKASH) tx market bid close \
+	$(AURA) tx market bid close \
 		--owner "$(KEY_ADDRESS)"       \
 		--dseq  "$(DSEQ)"              \
 		--gseq  "$(GSEQ)"              \
@@ -154,7 +154,7 @@ bid-close:
 
 .PHONY: lease-create
 lease-create:
-	$(AKASH) tx market lease create \
+	$(AURA) tx market lease create \
 		--owner "$(KEY_ADDRESS)"         \
 		--dseq  "$(DSEQ)"                \
 		--gseq  "$(GSEQ)"                \
@@ -164,7 +164,7 @@ lease-create:
 
 .PHONY: lease-withdraw
 lease-withdraw:
-	$(AKASH) tx market lease withdraw \
+	$(AURA) tx market lease withdraw \
 		--owner "$(KEY_ADDRESS)"         \
 		--dseq  "$(DSEQ)"                \
 		--gseq  "$(GSEQ)"                \
@@ -174,7 +174,7 @@ lease-withdraw:
 
 .PHONY: lease-close
 lease-close:
-	$(AKASH) tx market lease close \
+	$(AURA) tx market lease close \
 		--owner "$(KEY_ADDRESS)"         \
 		--dseq  "$(DSEQ)"                \
 		--gseq  "$(GSEQ)"                \
@@ -187,30 +187,30 @@ query-accounts: $(patsubst %, query-account-%,$(GENESIS_ACCOUNTS))
 
 .PHONY: query-account-%
 query-account-%:
-	$(AKASH) query bank balances "$(shell $(AKASH) $(KEY_OPTS) keys show -a "$(@:query-account-%=%)")"
-	$(AKASH) query account       "$(shell $(AKASH) $(KEY_OPTS) keys show -a "$(@:query-account-%=%)")"
+	$(AURA) query bank balances "$(shell $(AURA) $(KEY_OPTS) keys show -a "$(@:query-account-%=%)")"
+	$(AURA) query account       "$(shell $(AURA) $(KEY_OPTS) keys show -a "$(@:query-account-%=%)")"
 
 .PHONY: query-provider
 query-provider:
-	$(AKASH) query provider get "$(PROVIDER_ADDRESS)"
+	$(AURA) query provider get "$(PROVIDER_ADDRESS)"
 
 .PHONY: query-providers
 query-providers:
-	$(AKASH) query provider list
+	$(AURA) query provider list
 
 .PHONY: query-deployment
 query-deployment:
-	$(AKASH) query deployment get \
+	$(AURA) query deployment get \
 		--owner "$(KEY_ADDRESS)" \
 		--dseq  "$(DSEQ)"
 
 .PHONY: query-deployments
 query-deployments:
-	$(AKASH) query deployment list
+	$(AURA) query deployment list
 
 .PHONY: query-order
 query-order:
-	$(AKASH) query market order get \
+	$(AURA) query market order get \
 		--owner "$(KEY_ADDRESS)" \
 		--dseq  "$(DSEQ)"        \
 		--gseq  "$(GSEQ)"        \
@@ -218,11 +218,11 @@ query-order:
 
 .PHONY: query-orders
 query-orders:
-	$(AKASH) query market order list
+	$(AURA) query market order list
 
 .PHONY: query-bid
 query-bid:
-	$(AKASH) query market bid get \
+	$(AURA) query market bid get \
 		--owner     "$(KEY_ADDRESS)" \
 		--dseq      "$(DSEQ)"        \
 		--gseq      "$(GSEQ)"        \
@@ -231,11 +231,11 @@ query-bid:
 
 .PHONY: query-bids
 query-bids:
-	$(AKASH) query market bid list
+	$(AURA) query market bid list
 
 .PHONY: query-lease
 query-lease:
-	$(AKASH) query market lease get \
+	$(AURA) query market lease get \
 		--owner     "$(KEY_ADDRESS)" \
 		--dseq      "$(DSEQ)"        \
 		--gseq      "$(GSEQ)"        \
@@ -244,7 +244,7 @@ query-lease:
 
 .PHONY: query-leases
 query-leases:
-	$(AKASH) query market lease list
+	$(AURA) query market lease list
 
 .PHONY: akash-node-ready
 akash-node-ready: SHELL=$(BASH_PATH)
@@ -253,7 +253,7 @@ akash-node-ready:
 		max_retry=15; \
 		counter=0; \
 		while [[ $$counter -lt $$max_retry ]]; do \
-			read block < <(curl -s $(AKASH_NODE)/status | jq -r '.result.sync_info.latest_block_height' 2> /dev/null); \
+			read block < <(curl -s $(AURA_NODE)/status | jq -r '.result.sync_info.latest_block_height' 2> /dev/null); \
 			if [[ $$? -ne 0 || $$block -lt 1 ]]; then \
 				echo "unable to get node status. sleep for 1s"; \
 				((counter++)); \

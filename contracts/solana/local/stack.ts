@@ -19,7 +19,7 @@ import {
   REPO,
   DEPS,
   TARGET,
-  AKASH,
+  AURA,
   AKASH_HOME,
   CHAIN,
   AKASH_RPC,
@@ -140,7 +140,7 @@ export async function ready(name: string, check: () => Promise<unknown>) {
 
 export async function init() {
   await mkdir(ROOT, { recursive: true, mode: 0o700 });
-  assert.ok(existsSync(AKASH), `Missing ${AKASH}; run npm run setup first`);
+  assert.ok(existsSync(AURA), `Missing ${AURA}; run npm run setup first`);
   if (!existsSync(join(ROOT, "solana-keypair.json")))
     await save(
       join(ROOT, "solana-keypair.json"),
@@ -161,7 +161,7 @@ export async function init() {
   }
   if (existsSync(join(ROOT, "initialized.json"))) return;
   const cli = (args: string[]) =>
-    exec(AKASH, [...args, "--home", AKASH_HOME], {
+    exec(AURA, [...args, "--home", AKASH_HOME], {
       maxBuffer: 4 * 1024 * 1024,
     });
   const genesisPath = join(AKASH_HOME, "config/genesis.json");
@@ -317,7 +317,7 @@ export async function up(signal?: AbortSignal) {
   } else
     await start(
       "akash",
-      AKASH,
+      AURA,
       [
         "start",
         "--home",

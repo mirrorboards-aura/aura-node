@@ -10,9 +10,9 @@ before:
     - apt update
     - apt install -y pkg-config libudev-dev:amd64 libudev-dev:arm64
 builds:
-  - id: akash-darwin-amd64
-    binary: akash
-    main: ./cmd/akash
+  - id: aura-darwin-amd64
+    binary: aura
+    main: ./cmd/aura
     goarch:
       - amd64
     goos:
@@ -30,9 +30,9 @@ builds:
       - -s -w
       - -linkmode=external
       - -extldflags "-L./.cache/lib"
-  - id: akash-darwin-arm64
-    binary: akash
-    main: ./cmd/akash
+  - id: aura-darwin-arm64
+    binary: aura
+    main: ./cmd/aura
     goarch:
       - arm64
     goos:
@@ -50,9 +50,9 @@ builds:
       - -s -w
       - -linkmode=external
       - -extldflags "-L./.cache/lib"
-  - id: akash-linux-amd64
-    binary: akash
-    main: ./cmd/akash
+  - id: aura-linux-amd64
+    binary: aura
+    main: ./cmd/aura
     env:
       - CC=x86_64-linux-gnu-gcc
       - CXX=x86_64-linux-gnu-g++
@@ -71,9 +71,9 @@ builds:
       - -linkmode=external
       # yamllint disable-line rule:line-length
       - -extldflags "-L./.cache/lib -Wl,-z,muldefs -Wl,-z,noexecstack -lm -lrt -lc"
-  - id: akash-linux-arm64
-    binary: akash
-    main: ./cmd/akash
+  - id: aura-linux-arm64
+    binary: aura
+    main: ./cmd/aura
     goarch:
       - arm64
     goos:
@@ -93,19 +93,19 @@ builds:
       # yamllint disable-line rule:line-length
       - -extldflags "-L./.cache/lib -Wl,-z,muldefs -Wl,-z,noexecstack -lm -lrt -lc"
 universal_binaries:
-  - id: akash-darwin-universal
+  - id: aura-darwin-universal
     ids:
-      - akash-darwin-amd64
-      - akash-darwin-arm64
+      - aura-darwin-amd64
+      - aura-darwin-arm64
     replace: true
-    name_template: "akash"
+    name_template: "aura"
 archives:
   - id: w/version
     ids:
-      - akash-darwin-universal
-      - akash-linux-amd64
-      - akash-linux-arm64
-    name_template: "akash_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+      - aura-darwin-universal
+      - aura-linux-amd64
+      - aura-linux-arm64
+    name_template: "aura_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     wrap_in_directory: false
     formats:
       - zip
@@ -113,10 +113,10 @@ archives:
       - none*
   - id: wo/version
     ids:
-      - akash-darwin-universal
-      - akash-linux-amd64
-      - akash-linux-arm64
-    name_template: "akash_{{ .Os }}_{{ .Arch }}"
+      - aura-darwin-universal
+      - aura-linux-amd64
+      - aura-linux-arm64
+    name_template: "aura_{{ .Os }}_{{ .Arch }}"
     wrap_in_directory: false
     formats:
       - zip
@@ -135,10 +135,10 @@ archives:
 checksum:
   # You can change the name of the checksums file.
   # Default is `{{ .ProjectName }}_{{ .Version }}_checksums.txt`.
-  name_template: "akash_{{ .Version }}_checksums.txt"
+  name_template: "aura_{{ .Version }}_checksums.txt"
 
 dockers:
-  - dockerfile: _build/akash.Dockerfile
+  - dockerfile: _build/aura.Dockerfile
     use: buildx
     goarch: amd64
     goos: linux
@@ -157,7 +157,7 @@ dockers:
       - '{{ .Env.DOCKER_IMAGE }}:{{ replace .Version "+" "-" }}-amd64'
       # yamllint disable-line rule:line-length
       - '{{ .Env.DOCKER_IMAGE }}:{{if eq .Env.STABLE "true"}}stable{{else}}latest{{end}}-amd64'
-  - dockerfile: _build/akash.Dockerfile
+  - dockerfile: _build/aura.Dockerfile
     use: buildx
     goarch: arm64
     goos: linux
@@ -195,7 +195,7 @@ nfpms:
     vendor: "Akash Network"
     homepage: "https://akash.network"
     maintainer: "Akash Network <hello@akash.network>"
-    file_name_template: "akash_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    file_name_template: "aura_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     formats:
       - deb
       - rpm
@@ -204,7 +204,7 @@ nfpms:
     vendor: "Akash Network"
     homepage: "https://akash.network"
     maintainer: "Akash Network <hello@akash.network>"
-    file_name_template: "akash_{{ .Os }}_{{ .Arch }}"
+    file_name_template: "aura_{{ .Os }}_{{ .Arch }}"
     formats:
       - deb
       - rpm
@@ -212,8 +212,8 @@ nfpms:
 
 release:
   github:
-    owner: akash-network
-    name: node
+    owner: mirrorboards-aura
+    name: aura-node
   prerelease: auto
   mode: replace
   draft: false

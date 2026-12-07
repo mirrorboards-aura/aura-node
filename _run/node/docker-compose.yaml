@@ -23,11 +23,11 @@
 ---
 services:
   validator:
-    image: ${AKASH_NODE_IMAGE:-ghcr.io/akash-network/node:latest-arm64}
+    image: ${AURA_NODE_IMAGE:-ghcr.io/mirrorboards-aura/aura-node:latest-arm64}
     container_name: validator
     hostname: validator
     environment:
-      - AKASH_RPC_LADDR=tcp://0.0.0.0:26657
+      - AURA_RPC_LADDR=tcp://0.0.0.0:26657
     ports:
       - "26656:26656"  # P2P
       - "26657:26657"  # RPC
@@ -35,7 +35,7 @@ services:
       - "9090:9090"    # gRPC
       - "1317:1317"    # REST API
     volumes:
-      - ${AKASH_HOME}/:/root/.akash
+      - ${AURA_HOME}/:/root/.aura
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:26657/status"]
       interval: 5s
@@ -51,9 +51,9 @@ services:
         max-size: "50m"
         max-file: "5"
     command:
-      - akash
+      - aura
       - start
-      - --home=/root/.akash
+      - --home=/root/.aura
 
   # =============================================================================
   # Hermes Price Relayer

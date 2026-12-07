@@ -199,7 +199,7 @@ func ReadWasmLimits(opts servertypes.AppOptions) (WasmLimits, error) {
 }
 
 // AddWasmLimitsFlags registers one start flag per limit. Environment variables
-// (AKASH_WASM_LIMITS_<KEY>) are bound automatically by the CLI config handler.
+// (AURA_WASM_LIMITS_<KEY>) are bound automatically by the CLI config handler.
 func AddWasmLimitsFlags(cmd *cobra.Command) {
 	defaults := DefaultWasmLimits()
 

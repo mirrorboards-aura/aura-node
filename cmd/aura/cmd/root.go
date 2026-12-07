@@ -20,25 +20,24 @@ import (
 	"pkg.akt.dev/go/sdkutil"
 
 	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/cmd/akash/cmd/testnetify"
+	"pkg.akt.dev/node/v2/cmd/aura/cmd/testnetify"
 )
 
-// NewRootCmd creates a new root command for akash. It is called once in the
+// NewRootCmd creates a new root command for aura. It is called once in the
 // main function.
 func NewRootCmd() (*cobra.Command, sdkutil.EncodingConfig) {
 	encodingConfig := sdkutil.MakeEncodingConfig()
 	app.ModuleBasics().RegisterInterfaces(encodingConfig.InterfaceRegistry)
 
 	rootCmd := &cobra.Command{
-		Use:   "akash",
-		Short: "Akash Blockchain Application",
-		Long: `Akash CLI Utility.
+		Use:   "aura",
+		Short: "Aura Blockchain Application",
+		Long: `Aura CLI Utility.
 
-Akash is a peer-to-peer marketplace for computing resources and
-a deployment platform for heavily distributed applications.
-Find out more at https://akash.network`,
+Aura is a fork of Akash, a peer-to-peer marketplace for computing
+resources and a deployment platform for heavily distributed applications.`,
 		SilenceUsage:      true,
-		PersistentPreRunE: cli.GetPersistentPreRunE(encodingConfig, []string{"AKASH"}, cli.DefaultHome, cli.WithPreRunAppConfig(InitAppConfig())),
+		PersistentPreRunE: cli.GetPersistentPreRunE(encodingConfig, []string{"AURA"}, app.DefaultHome, cli.WithPreRunAppConfig(InitAppConfig())),
 	}
 
 	initRootCmd(rootCmd, encodingConfig)
@@ -48,6 +47,9 @@ Find out more at https://akash.network`,
 
 // Execute executes the root command.
 func Execute(rootCmd *cobra.Command, envPrefix string) error {
+	// chain-sdk sets the default of the --home flag from cli.DefaultHome, which is ~/.akash.
+	cli.DefaultHome = app.DefaultHome
+
 	// Create and set a client.Context on the command's Context. During the pre-run
 	// of the root command, a default initialized client.Context is provided to
 	// seed child command execution with values such as AccountRetriever, Keyring,
