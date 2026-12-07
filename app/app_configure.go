@@ -24,6 +24,8 @@ import (
 
 	audittypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
 
+	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
+	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
 	"github.com/mirrorboards-aura/aura-node/x/cert"
@@ -52,6 +54,7 @@ func auraModuleBasics() []module.AppModuleBasic {
 		bme.AppModuleBasic{},
 		sink.AppModuleBasic{},
 		hold.AppModuleBasic{},
+		identity.AppModuleBasic{},
 	}
 }
 
@@ -94,5 +97,8 @@ func orderInitGenesis(_ []string) []string {
 		wasmtypes.ModuleName,
 		sink.ModuleName,
 		hold.ModuleName,
+		// After bank: InitGenesis checks that the module account balance equals
+		// the sum of the deposits.
+		identitytypes.ModuleName,
 	}
 }

@@ -78,6 +78,8 @@ import (
 
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
+	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
+	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
 	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 	bmekeeper "github.com/mirrorboards-aura/aura-node/x/bme/keeper"
 	ckeeper "github.com/mirrorboards-aura/aura-node/x/cert/keeper"
@@ -135,6 +137,7 @@ type AppKeepers struct {
 		Provider   pkeeper.IKeeper
 		Sink       sinkkeeper.Keeper
 		Hold       holdkeeper.Keeper
+		Identity   *identitykeeper.Keeper
 		Wasm       wkeeper.Keeper
 	}
 
@@ -529,6 +532,8 @@ func (app *App) InitNormalKeepers(
 	// accounts. Payouts from module accounts always go through.
 	app.Keepers.Cosmos.Bank.AppendSendRestriction(app.Keepers.Aura.Bme.SendRestriction)
 
+	app.Keepers.Aura.Identity = newIdentityKeeper(app, cdc, authority.String())
+
 	app.Keepers.Aura.Wasm = wkeeper.NewKeeper(
 		cdc,
 		app.keys[wtypes.StoreKey],
@@ -678,6 +683,7 @@ func kvStoreKeys() []string {
 		bmetypes.StoreKey,
 		sinktypes.StoreKey,
 		hold.StoreKey,
+		identitytypes.StoreKey,
 	}
 
 	return keys

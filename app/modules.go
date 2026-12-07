@@ -34,6 +34,7 @@ import (
 
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
+	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
 	"github.com/mirrorboards-aura/aura-node/x/cert"
@@ -219,6 +220,11 @@ func appModules(
 			app.cdc,
 			app.Keepers.Aura.Hold,
 		),
+		identity.NewAppModule(
+			app.Keepers.Aura.Identity,
+			app.Keepers.Cosmos.Acct,
+			app.Keepers.Cosmos.Bank,
+		),
 		wasm.NewAppModule(
 			app.cdc,
 			app.Keepers.Cosmos.Wasm,
@@ -380,6 +386,13 @@ func appSimModules(
 		hold.NewAppModule(
 			app.cdc,
 			app.Keepers.Aura.Hold,
+		),
+		// After bank: identity's simulated genesis funds the identity module
+		// account in bank's genesis.
+		identity.NewAppModule(
+			app.Keepers.Aura.Identity,
+			app.Keepers.Cosmos.Acct,
+			app.Keepers.Cosmos.Bank,
 		),
 	}
 }
