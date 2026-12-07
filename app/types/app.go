@@ -512,14 +512,22 @@ func (app *App) InitNormalKeepers(
 		app.Keepers.Cosmos.Acct,
 		app.Keepers.Cosmos.Bank,
 		app.Keepers.Cosmos.Distr,
-		app.Keepers.Cosmos.Staking,
 		authority.String(),
 	)
 
-	// Redirect distribution payouts to pending wallets into the hold module
-	// account. The bank keepers given to staking and distribution share this
-	// restriction chain.
+	// Keep transfers out of frozen wallets: distribution payouts to them are
+	// redirected into the hold module account, other module payouts (except
+	// IBC transfer's) are delivered, and any other transfer is rejected. The
+	// bank keepers given to staking and distribution share this restriction
+	// chain.
 	app.Keepers.Cosmos.Bank.AppendSendRestriction(app.Keepers.Akash.Hold.SendRestriction)
+
+	// While ACT sends are disabled, accounts may send ACT only to the
+	// addresses in bme's act_dest param, escrow and bme by default. Bank
+	// checks the send-enabled flag only in MsgSend and MsgMultiSend, so
+	// distribution deposits and fees would otherwise carry ACT between
+	// accounts. Payouts from module accounts always go through.
+	app.Keepers.Cosmos.Bank.AppendSendRestriction(app.Keepers.Akash.Bme.SendRestriction)
 
 	app.Keepers.Akash.Wasm = wkeeper.NewKeeper(
 		cdc,
