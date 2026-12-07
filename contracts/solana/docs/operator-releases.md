@@ -99,7 +99,7 @@ identities. Then import the signing key into the home (see
 mounted read-write, so they run outside Compose:
 
 ```bash
-IMAGE=ghcr.io/akash-network/akt-reporter:$VERSION
+IMAGE=ghcr.io/mirrorboards-aura/akt-reporter:$VERSION
 docker run --rm -i -v "$REPORTER_HOME":/home/akt-reporter "$IMAGE" \
   keys import-hex reporter < reporter.key
 ```
@@ -174,7 +174,7 @@ Use an existing key as described below, or generate a new one:
 ```bash
 docker run --rm --user 10001:10001 \
   --mount type=bind,src=/etc/akt-relayer,dst=/keys \
-  ghcr.io/akash-network/akt-relayer:$VERSION keys create --out /keys/payer-keypair.json
+  ghcr.io/mirrorboards-aura/akt-relayer:$VERSION keys create --out /keys/payer-keypair.json
 ```
 
 Creation refuses to overwrite a file and prints only the public address.
@@ -312,7 +312,7 @@ Merging the PR does not publish images. Tag and release each service separately.
 verifies that the tag names a commit on `main` with no published release, runs the
 reporter tests, builds a GoReleaser snapshot and smoke-tests the image, then
 publishes the archives and checksums, the Compose file and examples, and the
-multi-arch image `ghcr.io/akash-network/akt-reporter:VERSION`. A real `kms` binary
+multi-arch image `ghcr.io/mirrorboards-aura/akt-reporter:VERSION`. A real `kms` binary
 must pass the remote-signer gate, and the performance benchmarks must pass.
 Reporter releases never become node's latest release. Tag the reviewed commit:
 
@@ -359,7 +359,7 @@ git push origin relayer/v0.1.0
 Pushing the tag automatically starts the workflow. It verifies that the commit
 is on `main`, prepares the [pinned SDK](sdk-integration.md), runs the checks
 above, then publishes the download, Compose files and
-`ghcr.io/akash-network/akt-relayer:VERSION` image. The relayer package includes the
+`ghcr.io/mirrorboards-aura/akt-relayer:VERSION` image. The relayer package includes the
 Rust header encoder. No manual workflow inputs are needed. Operator releases
 never become node's latest release. A tag ending in `-rc.1` produces a
 prerelease.

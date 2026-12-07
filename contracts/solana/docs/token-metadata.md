@@ -20,7 +20,7 @@ Use [`metadata/akt.json`](../metadata/akt.json) for mainnet:
 - Symbol: **akt**
 - Decimals: **6**, set on the mint
 - Description: **AKT, the native token of Aura Network, on Solana.**
-- Website: **https://akash.network/**
+- Website: **https://aura.mirrorboards.io/**
 
 The image is the existing Cosmos AKT logo from the
 [Cosmos chain registry](https://github.com/cosmos/chain-registry/blob/f98e34339a1d30b4a2734b78d6dfcbba9cb02f8e/aura/images/akt.png),

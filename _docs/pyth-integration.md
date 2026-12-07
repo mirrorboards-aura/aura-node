@@ -293,7 +293,7 @@ The upgraded Hermes client reads Aura-specific settings from `HC_*` environment 
 
 | Variable                       | Required | Default                              | Description                                      |
 |--------------------------------|----------|--------------------------------------|--------------------------------------------------|
-| `HC_RPC_ENDPOINT`              | Yes      | `https://rpc.akashnet.net:443`       | Aura RPC endpoint                               |
+| `HC_RPC_ENDPOINT`              | Yes      | `https://rpc.aura.mirrorboards.io:443`       | Aura RPC endpoint                               |
 | `HC_CONTRACT_ADDRESS`          | Yes      | —                                    | `pyth-pro` contract address                      |
 | `HC_WALLET_SECRET`             | Yes      | —                                    | Signing key, formatted as `mnemonic:<words>` or `privateKey:<hex>` |
 | `HC_HERMES_ENDPOINT`           | Yes      | —                                    | Pyth Hermes API base URL. Set to `https://pyth.dourolabs.app/hermes` for upgraded PNAU updates |
@@ -333,26 +333,26 @@ Multi-architecture Docker images (`linux/amd64`, `linux/arm64`) are available fr
 
 ```bash
 # Pull the latest image
-docker pull ghcr.io/akash-network/hermes:latest
+docker pull ghcr.io/mirrorboards-aura/hermes:latest
 
 # Run with environment variables
 docker run -d \
   --name hermes-client \
-  -e HC_RPC_ENDPOINT=https://rpc.akashnet.net:443 \
+  -e HC_RPC_ENDPOINT=https://rpc.aura.mirrorboards.io:443 \
   -e HC_CONTRACT_ADDRESS=aura1... \
   -e "HC_WALLET_SECRET=mnemonic:your twelve word mnemonic here" \
   -e HC_HERMES_ENDPOINT=https://pyth.dourolabs.app/hermes \
   -e HC_HERMES_API_KEY="$PYTH_HERMES_API_KEY" \
   -e HC_PRICE_FETCHING_METHOD=polling \
   --restart unless-stopped \
-  ghcr.io/akash-network/hermes:latest node dist/cli.js daemon
+  ghcr.io/mirrorboards-aura/hermes:latest node dist/cli.js daemon
 
 # Or use an env file
 docker run -d \
   --name hermes-client \
   --env-file .env \
   --restart unless-stopped \
-  ghcr.io/akash-network/hermes:latest node dist/cli.js daemon
+  ghcr.io/mirrorboards-aura/hermes:latest node dist/cli.js daemon
 
 # View logs
 docker logs -f hermes-client
@@ -370,7 +370,7 @@ Create a `docker-compose.yaml`:
 ```yaml
 services:
   hermes-client:
-    image: ghcr.io/akash-network/hermes:latest
+    image: ghcr.io/mirrorboards-aura/hermes:latest
     container_name: hermes-client
     restart: unless-stopped
     env_file:

@@ -35,7 +35,7 @@ func UpgradeInfoFromTag(ctx context.Context, tag string, pretty bool) (string, e
 
 	gh := github.NewClient(tc)
 
-	rel, resp, err := gh.Repositories.GetReleaseByTag(ctx, "akash-network", "node", tag)
+	rel, resp, err := gh.Repositories.GetReleaseByTag(ctx, "mirrorboards-aura", "aura-node", tag)
 	if err != nil {
 		return "", err
 	}
@@ -53,7 +53,7 @@ func UpgradeInfoFromTag(ctx context.Context, tag string, pretty bool) (string, e
 		}
 	}
 
-	body, _, err := gh.Repositories.DownloadReleaseAsset(ctx, "akash-network", "node", checksumsID, http.DefaultClient)
+	body, _, err := gh.Repositories.DownloadReleaseAsset(ctx, "mirrorboards-aura", "aura-node", checksumsID, http.DefaultClient)
 	if err != nil {
 		return "", err
 	}
@@ -65,7 +65,7 @@ func UpgradeInfoFromTag(ctx context.Context, tag string, pretty bool) (string, e
 		Binaries: make(map[string]string),
 	}
 
-	urlBase := fmt.Sprintf("https://github.com/akash-network/node/releases/download/%s", tag)
+	urlBase := fmt.Sprintf("https://github.com/mirrorboards-aura/aura-node/releases/download/%s", tag)
 	scanner := bufio.NewScanner(body)
 	for scanner.Scan() {
 		tuple := strings.Split(scanner.Text(), "  ")

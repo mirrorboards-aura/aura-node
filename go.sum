@@ -1965,8 +1965,8 @@ github.com/minio/asm2plan9s v0.0.0-20200509001527-cdd76441f9d8/go.mod h1:mC1jAcs
 github.com/minio/c2goasm v0.0.0-20190812172519-36a3d3bbc4f3/go.mod h1:RagcQ7I8IeTMnF8JTXieKnO4Z6JCsikNEzj0DwauVzE=
 github.com/minio/highwayhash v1.0.4 h1:asJizugGgchQod2ja9NJlGOWq4s7KsAWr5XUc9Clgl4=
 github.com/minio/highwayhash v1.0.4/go.mod h1:GGYsuwP/fPD6Y9hMiXuapVvlIUEhFhMTh0rxU3ik1LQ=
-github.com/mirrorboards-aura/aura-chain-sdk/go v0.6.1 h1:4nyL5/T7wLQSXWgwPBRego9sZgZQcjyOTeQFv/SxtCE=
-github.com/mirrorboards-aura/aura-chain-sdk/go v0.6.1/go.mod h1:3hc580MpgX1LTDtbJVSX7OuLmT0n7dyxMSQOH+J6LFM=
+github.com/mirrorboards-aura/aura-chain-sdk/go v0.7.0 h1:k7/q+moMwfikIxcxlI9UfViuAOaimnxK5BOkbNgvQGU=
+github.com/mirrorboards-aura/aura-chain-sdk/go v0.7.0/go.mod h1:3hc580MpgX1LTDtbJVSX7OuLmT0n7dyxMSQOH+J6LFM=
 github.com/mirrorboards-aura/aura-chain-sdk/go/cli v0.4.1 h1:6+gvTt6zhCHQrOeiTIKj67WvJTizLFwNA/Pi6dDW0/Y=
 github.com/mirrorboards-aura/aura-chain-sdk/go/cli v0.4.1/go.mod h1:9XSpc+ZuZr5kYLkIooxB8XwbeerqUjFzXem/oj6XryY=
 github.com/mirrorboards-aura/aura-chain-sdk/go/sdl v0.4.6 h1:SuWCKNAW8iyBRRtZINstEXushbV8+sqta4SlcFm1ImE=

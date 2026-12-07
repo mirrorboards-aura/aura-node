@@ -5,7 +5,7 @@
 | Status        | Draft for review                                                                               |
 | Date          | 2026-11-12                                                                                     |
 | Scope         | The sink reporter (`contracts/solana/reporter`)                                                |
-| Replaces      | The TypeScript reporter release: `reporter/v0.1.x` tags, `ghcr.io/akash-network/akt-reporter` |
+| Replaces      | The TypeScript reporter release: `reporter/v0.1.x` tags, `ghcr.io/mirrorboards-aura/akt-reporter` |
 | First release | `reporter/v0.2.0`                                                                              |
 
 ## 1. Summary
@@ -676,7 +676,7 @@ When `metrics.listen` is set, `/metrics` serves:
   - ldflags: `-s -w`, plus the cosmos-sdk `version.Name`, `version.AppName`, `version.Version` and `version.Commit`.
 - **Archives:** `akt-reporter_{{ .Version }}_{{ .Os }}_{{ .Arch }}.tar.gz`, containing the binary, `LICENSE` and `reporter.example.toml`. Checksums go in `akt-reporter_{{ .Version }}_checksums.txt`.
 - **Images (`dockers_v2`):**
-  - image `{{ envOrDefault "REPORTER_IMAGE" "ghcr.io/akash-network/akt-reporter" }}`;
+  - image `{{ envOrDefault "REPORTER_IMAGE" "ghcr.io/mirrorboards-aura/akt-reporter" }}`;
   - tags `{{ .Version }}`, plus `latest` for releases without a prerelease suffix;
   - platforms `linux/amd64` and `linux/arm64`;
   - OCI labels and annotations for title, description, source, revision, version and creation time.

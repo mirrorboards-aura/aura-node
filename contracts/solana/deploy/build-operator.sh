@@ -39,11 +39,11 @@ if [[ "$role" == relayer ]]; then
 fi
 install -m 755 "$solana_repo/deploy/operator.sh" "$package/bin/akt-$role"
 cp -R "_run/akt-$role" "$package/deploy"
-sed -i "s|^OPERATOR_IMAGE=.*|OPERATOR_IMAGE=ghcr.io/akash-network/akt-$role:$version|" "$package/deploy/.env.example"
+sed -i "s|^OPERATOR_IMAGE=.*|OPERATOR_IMAGE=ghcr.io/mirrorboards-aura/akt-$role:$version|" "$package/deploy/.env.example"
 cp contracts/solana/docs/operator-releases.md "$package/README.md"
 cp contracts/solana/docs/operator-configuration.md "$package/"
 for doc in sdk-integration operators reporter; do
-  sed -i "s|($doc.md|(https://github.com/akash-network/node/blob/$commit/contracts/solana/docs/$doc.md|g" \
+  sed -i "s|($doc.md|(https://github.com/mirrorboards-aura/aura-node/blob/$commit/contracts/solana/docs/$doc.md|g" \
     "$package/README.md" "$package/operator-configuration.md"
 done
 {

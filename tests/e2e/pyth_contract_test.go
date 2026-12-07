@@ -584,7 +584,7 @@ func findWasmPath(contractDir, wasmFile string) string {
 	// Also try using GOPATH
 	gopath := os.Getenv("GOPATH")
 	if gopath != "" {
-		paths = append(paths, filepath.Join(gopath, "src/github.com/akash-network/node/contracts", contractDir, "artifacts", wasmFile))
+		paths = append(paths, filepath.Join(gopath, "src/github.com/mirrorboards-aura/aura-node/contracts", contractDir, "artifacts", wasmFile))
 	}
 
 	for _, p := range paths {

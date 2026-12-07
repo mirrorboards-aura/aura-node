@@ -114,9 +114,9 @@ The key must be secp256k1 and must derive `reporter`; otherwise startup fails wi
 ```bash
 sudo install -d -o 10001 -g 10001 -m 0700 /etc/akt-reporter
 docker run --rm -i -v /etc/akt-reporter:/home/akt-reporter \
-  ghcr.io/akash-network/akt-reporter:0.2.0 keys import-hex reporter < reporter.key
+  ghcr.io/mirrorboards-aura/akt-reporter:0.2.0 keys import-hex reporter < reporter.key
 docker run --rm -v /etc/akt-reporter:/home/akt-reporter \
-  ghcr.io/akash-network/akt-reporter:0.2.0 keys show reporter --address
+  ghcr.io/mirrorboards-aura/akt-reporter:0.2.0 keys show reporter --address
 ```
 
 Compare the printed address with `reporter`. The file for `import-hex` holds exactly 64 hex characters, as the TypeScript key file did. See [existing wallets](operator-releases.md#existing-wallets) to export a key from an Aura CLI keyring.

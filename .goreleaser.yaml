@@ -193,8 +193,8 @@ docker_manifests:
 nfpms:
   - id: w/version
     vendor: "Aura Network"
-    homepage: "https://akash.network"
-    maintainer: "Aura Network <hello@akash.network>"
+    homepage: "https://aura.mirrorboards.io"
+    maintainer: "Aura Network <hello@aura.mirrorboards.io>"
     file_name_template: "aura_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     formats:
       - deb
@@ -202,8 +202,8 @@ nfpms:
     license: Apache 2.0
   - id: wo/version
     vendor: "Aura Network"
-    homepage: "https://akash.network"
-    maintainer: "Aura Network <hello@akash.network>"
+    homepage: "https://aura.mirrorboards.io"
+    maintainer: "Aura Network <hello@aura.mirrorboards.io>"
     file_name_template: "aura_{{ .Os }}_{{ .Arch }}"
     formats:
       - deb

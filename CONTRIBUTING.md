@@ -6,7 +6,7 @@ Guidelines for contributing.
 
 ### How can I get involved?
 
-The [Discourse forum](https://forum.akash.network/) is the best place to keep up to date with the project and to get help contributing. Here we exchange ideas, ask questions and chat about Aura.
+The [Discourse forum](https://forum.aura.mirrorboards.io/) is the best place to keep up to date with the project and to get help contributing. Here we exchange ideas, ask questions and chat about Aura.
 
 There are a number of areas where contributions can be accepted:
 
@@ -20,7 +20,7 @@ There are a number of areas where contributions can be accepted:
 * Manage, triage and research Issues and Pull Requests
 * Engage with the growing community by providing technical support on Slack/GitHub
 * Create docs, guides and write blogs
-* Speak at meet-ups, conferences or by helping folks with Aura [on the Discourse forum](https://forum.akash.network/)
+* Speak at meet-ups, conferences or by helping folks with Aura [on the Discourse forum](https://forum.aura.mirrorboards.io/)
 
 This is just a short list of ideas, if you have other ideas for contributing please make a suggestion.
 
@@ -77,7 +77,7 @@ at the very beginning of the test, and it will fail the test if it detects gorou
 
 #### I have a question, a suggestion or need help
 
-If you have a simple question you can [join the Aura community](https://akash.network/community) and ask there, but please bear in mind that contributors may live in a different timezone or be working to a different timeline to you. If you have an urgent request then let them know about this.
+If you have a simple question you can [join the Aura community](https://aura.mirrorboards.io/community) and ask there, but please bear in mind that contributors may live in a different timezone or be working to a different timeline to you. If you have an urgent request then let them know about this.
 
 If you have a deeply technical request or need help debugging your application then you should prepare a simple, public GitHub repository with the minimum amount of code required to reproduce the issue.
 
@@ -151,7 +151,7 @@ How are credentials managed for quay.io and the Docker Hub? These credentials ar
 
 Aura Network is an independent open-source project which was created by the Overclock Labs, Inc in 2017. The project is maintained and developed by a number of regular volunteers and a wider community of open-source developers.
 
-Overclock Labs hosts and sponsors the development and maintenance of Aura Network. Overclock Labs provides professional services, consultation and support. Contact us at [akash.network/contact](https://akash.network/contact) to find out more.
+Overclock Labs hosts and sponsors the development and maintenance of Aura Network. Overclock Labs provides professional services, consultation and support. Contact us at [aura.mirrorboards.io/contact](https://aura.mirrorboards.io/contact) to find out more.
 
 Aura Network &trade; is a registered trademark of Overclock Labs.
 
@@ -243,7 +243,7 @@ If you would like invites, sign-up to Slack and pick "Yes" to Community Events a
 
 ## Branding guidelines
 
-For press, branding, logos and marks see the [Aura Network website](https://akash.network/brand).
+For press, branding, logos and marks see the [Aura Network website](https://aura.mirrorboards.io/brand).
 
 ## Community
 
@@ -253,7 +253,7 @@ This project is written in Golang but many of the community contributions so far
 
 There is a forum which you are welcome to join to discuss Aura Network, Kubernetes, Serverless, FaaS, Blockchain.
 
-[Join discourse here](https://forum.akash.network/)
+[Join discourse here](https://forum.aura.mirrorboards.io/)
 
 [Join Discord here](https://discord.com/invite/DxftX67)
 

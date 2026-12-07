@@ -1,7 +1,7 @@
 # Migrate from the TypeScript reporter
 
 `akt-reporter` replaces the TypeScript reporter (`reporter/v0.1.x`, the
-`ghcr.io/akash-network/akt-reporter` image of those releases) from `reporter/v0.2.0`.
+`ghcr.io/mirrorboards-aura/akt-reporter` image of those releases) from `reporter/v0.2.0`.
 It makes the same decisions and runs the same evidence checks. It reads and writes
 differently: native configuration uses a TOML file, environment variables and flags,
 and native mode batches unordered transactions. The event and alert schema is unchanged.

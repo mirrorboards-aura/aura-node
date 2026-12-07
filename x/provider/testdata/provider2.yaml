@@ -1,4 +1,4 @@
-host: https://akash.network
+host: https://aura.mirrorboards.io
 attributes:
   - key: region
     value: sfo

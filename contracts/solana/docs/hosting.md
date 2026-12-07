@@ -157,7 +157,7 @@ this section.
 
 | Need    | Value                                                                                                                                                                                                                     |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime | The static `akt-reporter` binary or the `ghcr.io/akash-network/akt-reporter` image; see [operator releases](operator-releases.md)                                                                                         |
+| Runtime | The static `akt-reporter` binary or the `ghcr.io/mirrorboards-aura/akt-reporter` image; see [operator releases](operator-releases.md)                                                                                         |
 | Config  | `reporter.toml` in the reporter home, plus `AKT_REPORTER_*` variables and flags; see the [configuration reference](operator-configuration.md#reporter-configuration)                                                      |
 | Inputs  | Its own Aura node with gRPC enabled and a transaction index, where `node` and `grpc-addr` reach the same node ([node requirements](reporter.md#aura-node)), and its own Solana RPC node                                 |
 | Key     | A keyring key (`test` or `file` backend) or a Cosmos-KMS signer ([key custody](reporter.md#key-custody))                                                                                                                  |

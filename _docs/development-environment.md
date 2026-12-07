@@ -122,7 +122,7 @@ This project was created and is maintained by [Aura Network](https://github.com/
 2. To release with custom docker image names prepend release command with `RELEASE_DOCKER_IMAGE` variable
 
    ```shell
-   RELEASE_DOCKER_IMAGE=ghcr.io/akash-network/node make release
+   RELEASE_DOCKER_IMAGE=ghcr.io/mirrorboards-aura/aura-node make release
    ```
 
 3. To build just docker images one case use following command. 
@@ -131,5 +131,5 @@ This project was created and is maintained by [Aura Network](https://github.com/
    ```
    or one with custom registry
    ```shell
-   RELEASE_DOCKER_IMAGE=ghcr.io/akash-network/node make docker-image
+   RELEASE_DOCKER_IMAGE=ghcr.io/mirrorboards-aura/aura-node make docker-image
    ```

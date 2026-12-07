@@ -37,7 +37,7 @@ dockers_v2:
   - id: akt-reporter
     dockerfile: _build/akt-reporter.Dockerfile
     images:
-      - '{{ envOrDefault "REPORTER_IMAGE" "ghcr.io/akash-network/akt-reporter" }}'
+      - '{{ envOrDefault "REPORTER_IMAGE" "ghcr.io/mirrorboards-aura/akt-reporter" }}'
     tags:
       - "{{ .Version }}"
       - "{{ if not .Prerelease }}latest{{ end }}"

@@ -59,7 +59,7 @@ services:
   # Hermes Price Relayer
   # =============================================================================
   hermes-client:
-    image: ${HERMES_IMAGE:-ghcr.io/akash-network/hermes:latest}
+    image: ${HERMES_IMAGE:-ghcr.io/mirrorboards-aura/hermes:latest}
     container_name: hermes-client
     hostname: hermes-client
     environment:

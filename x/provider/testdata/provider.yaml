@@ -1,4 +1,4 @@
-host: https://test.provider.akash.network
+host: https://test.provider.aura.mirrorboards.io
 attributes:
   - key: region
     value: sfo

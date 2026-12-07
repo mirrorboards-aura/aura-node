@@ -1,5 +1,5 @@
 This is the requirements for reporting a bug on the Aura project. If you need general
-help, please make a post on [our Discourse](https://forum.akash.network).
+help, please make a post on [our Discourse](https://forum.aura.mirrorboards.io).
 
 Please provide as much information as possible. Please do not post screenshots of terminal
 sessions. Instead, copy & paste the terminal session text into the report

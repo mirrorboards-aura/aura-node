@@ -11,7 +11,7 @@ set -euo pipefail
 
 # Configuration
 AURA_CHAIN_ID="${AURA_CHAIN_ID:=local}"
-#AURA_NODE="${AURA_NODE:=https://testnetrpc.akashnet.net:443}"
+#AURA_NODE="${AURA_NODE:=https://testnetrpc.aura.mirrorboards.io:443}"
 AURA_KEYRING_BACKEND="${AURA_KEYRING_BACKEND:=test}"
 AURA_FROM="${AURA_FROM:=hermes}"
 UPDATE_INTERVAL=10  # seconds between updates
