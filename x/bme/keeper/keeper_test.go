@@ -9,7 +9,7 @@ import (
 
 	"cosmossdk.io/collections"
 
-	types "pkg.akt.dev/go/node/bme/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
 )
 
 func defaultTestParams() types.Params {

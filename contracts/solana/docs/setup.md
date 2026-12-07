@@ -4,8 +4,8 @@ This page prepares a development workspace and test networks. Production
 operators should start with [production deployment](production-deployment.md)
 and [service installation](deploy-services.md).
 
-This workspace is `contracts/solana` in the [Akash node repository](https://github.com/akash-network/node).
-Akash uses its existing root Makefile, direnv environment and `go.mod` pins.
+This workspace is `contracts/solana` in the [Aura node repository](https://github.com/akash-network/node).
+Aura uses its existing root Makefile, direnv environment and `go.mod` pins.
 Solana programs use Anchor and Cargo. The verifier is a pinned commit of
 [akash-network/ibc-contracts](https://github.com/akash-network/ibc-contracts/tree/0da3165d8428a1b7792cc17551ecd1d3985761e6).
 
@@ -65,8 +65,8 @@ npm run setup
 
 `setup` runs `npm ci`, `make bins`, the pinned IBC builds, the AKT Anchor build,
 the header encoder build and TypeScript checking. It does not rewrite SDK
-packages, Go dependency files or build tags. The normal binary is `$AKASH`
-(default `node/.cache/bin/akash`). `test:sink` honors the same Go workspace
+packages, Go dependency files or build tags. The normal binary is `$AURA`
+(default `node/.cache/bin/aura`). `test:sink` honors the same Go workspace
 selection as ordinary Go commands and never discovers a cached modfile.
 
 ### Local SDK development
@@ -95,9 +95,9 @@ path. From the node root, after `npm run setup`:
 
 ```bash
 mkdir -p .cache/solana/bin
-make bins AKASH="$PWD/.cache/solana/bin/akash-sinkdev" \
+make bins AURA="$PWD/.cache/solana/bin/aura-sinkdev" \
   BUILD_TAGS='osusergo netgo ledger muslc gcc sinkdev'
-export AKASH="$PWD/.cache/solana/bin/akash-sinkdev"
+export AURA="$PWD/.cache/solana/bin/aura-sinkdev"
 cd contracts/solana
 export AKT_LOCAL_RUN=dev
 npm run testnet:up
@@ -105,7 +105,7 @@ npm run testnet:demo
 npm run testnet:verify
 ```
 
-Restore `AKASH` and `AKT_LOCAL_RUN` in a new shell before resuming this testnet.
+Restore `AURA` and `AKT_LOCAL_RUN` in a new shell before resuming this testnet.
 Production and mainnet-fork qualification use the ordinary build without
 `sinkdev`. An accelerated test run does not qualify that build.
 
@@ -113,8 +113,8 @@ Production and mainnet-fork qualification use the ordinary build without
 
 | Path                              | Contents                                                         |
 | --------------------------------- | ---------------------------------------------------------------- |
-| `.cache/bin/akash`                | Normal Akash Makefile output                                     |
-| `.cache/solana/bin/akash-sinkdev` | Explicit accelerated-testnet build                               |
+| `.cache/bin/aura`                | Normal Aura Makefile output                                     |
+| `.cache/solana/bin/aura-sinkdev` | Explicit accelerated-testnet build                               |
 | `.cache/solana/chain-sdk.tgz`     | Reviewed TypeScript package, locked by npm integrity             |
 | `.cache/solana/deps/`             | Pinned IBC checkout, its Anchor output and Metaplex test program |
 | `.cache/solana/target/`           | AKT Cargo/Anchor output and header encoder                       |
@@ -130,10 +130,10 @@ a different revision or dirty checkout. Do not remove ledgers or keys as a build
 repair.
 
 `NODE_SINK_DIR=/absolute/path/to/node` selects another node source for fixture
-tests. Load that checkout's normal build environment and set `AKASH` to its
+tests. Load that checkout's normal build environment and set `AURA` to its
 Makefile output for runtime commands.
 
-The demo deposits 10 AKT and confirms its mint, then deposits 3 AKT to an invalid recipient and waits for a void/refund. A fresh successful run leaves 1,000,010 AKT on Solana and the same amount escrowed on Akash. Later runs add transfers. Health checks read finalized state and reconcile supply, escrow and independently indexed burns.
+The demo deposits 10 AKT and confirms its mint, then deposits 3 AKT to an invalid recipient and waits for a void/refund. A fresh successful run leaves 1,000,010 AKT on Solana and the same amount escrowed on Aura. Later runs add transfers. Health checks read finalized state and reconcile supply, escrow and independently indexed burns.
 
 ```bash
 tail -f ../../.cache/solana/run/testnetify-stack-v2-dev/relayer.log

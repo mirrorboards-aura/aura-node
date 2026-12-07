@@ -16,10 +16,10 @@ import (
 	commitment "github.com/cosmos/ibc-go/v10/modules/core/23-commitment/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/app"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	"github.com/mirrorboards-aura/aura-node/app"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 func TestSinkRejectedGenesisLeavesNoModuleAccount(t *testing.T) {
@@ -33,7 +33,7 @@ func TestSinkRejectedGenesisLeavesNoModuleAccount(t *testing.T) {
 	before := sinkUpgradeStores(t, h, ctx)
 	events := ctx.EventManager().Events()
 
-	err := h.a.Keepers.Akash.Sink.InitGenesis(ctx, types.DefaultGenesis())
+	err := h.a.Keepers.Aura.Sink.InitGenesis(ctx, types.DefaultGenesis())
 	require.ErrorIs(t, err, types.ErrBalanceMismatch)
 	require.Nil(t, ak.GetAccount(ctx, sinkkeeper.Address()))
 	require.Equal(t, before, sinkUpgradeStores(t, h, ctx), "no store writes, including auth's account number")
@@ -105,7 +105,7 @@ func TestSinkFullAppGenesisBankRestoration(t *testing.T) {
 	res := h.refund(t, 2)
 	require.Zero(t, res.Code, res.Log)
 	h.quorum(t, 3, types.OutcomeVoided)
-	require.NoError(t, h.a.Keepers.Akash.Sink.VetoVoid(h.ctx(), &types.MsgVetoVoid{
+	require.NoError(t, h.a.Keepers.Aura.Sink.VetoVoid(h.ctx(), &types.MsgVetoVoid{
 		Signer: h.reporterAddress(0),
 		ID:     h.id(3),
 		Reason: "recovery hold",
@@ -129,10 +129,10 @@ func TestSinkFullAppGenesisBankRestoration(t *testing.T) {
 	require.Equal(t, types.ErrAccountDailyAmountExceeded.ABCICode(), res.Code)
 	res = h.refund(t, 5)
 	require.Equal(t, types.ErrRefundCapReached.ABCICode(), res.Code)
-	before, err := h.a.Keepers.Akash.Sink.ExportGenesis(h.ctx())
+	before, err := h.a.Keepers.Aura.Sink.ExportGenesis(h.ctx())
 	require.NoError(t, err)
 	escrow := h.a.Keepers.Cosmos.Bank.GetAllBalances(h.ctx(), sinkkeeper.Address())
-	epochsBefore, err := h.a.Keepers.Akash.Epochs.ExportGenesis(h.ctx())
+	epochsBefore, err := h.a.Keepers.Aura.Epochs.ExportGenesis(h.ctx())
 	require.NoError(t, err)
 	stateBefore := h.state()
 	key, err := sinkkeeper.TransferKey(h.id(1))
@@ -161,20 +161,20 @@ func TestSinkFullAppGenesisBankRestoration(t *testing.T) {
 	restored := app.Setup(app.WithHome(home), app.WithCheckTx(true))
 	t.Cleanup(func() { require.NoError(t, restored.Close()) })
 	_, err = restored.InitChain(&abci.RequestInitChain{
-		ChainId:       "akash-1",
+		ChainId:       "aura-1",
 		Time:          h.now,
 		InitialHeight: exported.Height,
 		AppStateBytes: exported.AppState,
 	})
 	require.NoError(t, err)
 	ctx := restored.NewContext(false)
-	after, err := restored.Keepers.Akash.Sink.ExportGenesis(ctx)
+	after, err := restored.Keepers.Aura.Sink.ExportGenesis(ctx)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
-	epochsAfter, err := restored.Keepers.Akash.Epochs.ExportGenesis(ctx)
+	epochsAfter, err := restored.Keepers.Aura.Epochs.ExportGenesis(ctx)
 	require.NoError(t, err)
 	require.Equal(t, epochsBefore, epochsAfter)
-	stateAfter, err := restored.Keepers.Akash.Sink.NewQuerier().State(ctx, nil)
+	stateAfter, err := restored.Keepers.Aura.Sink.NewQuerier().State(ctx, nil)
 	require.NoError(t, err)
 	require.Equal(t, stateBefore, stateAfter)
 	require.Equal(t, record, ctx.KVStore(restored.GetKey(types.StoreKey)).Get(key))
@@ -200,7 +200,7 @@ func TestSinkFullAppGenesisBankRestoration(t *testing.T) {
 	require.Equal(t, uint64(1), id.Sequence)
 	res = clone.refund(t, 5)
 	require.Zero(t, res.Code, res.Log)
-	require.NoError(t, restored.Keepers.Akash.Sink.CheckBalance(clone.ctx()))
+	require.NoError(t, restored.Keepers.Aura.Sink.CheckBalance(clone.ctx()))
 	proofReply, err = restored.Query(context.Background(), &abci.RequestQuery{
 		Path:   "/store/sink/key",
 		Data:   key,

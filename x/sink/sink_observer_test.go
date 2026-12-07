@@ -6,12 +6,12 @@ import (
 	"os"
 	"testing"
 
-	"pkg.akt.dev/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 // Optional cross-runtime test. SINK_REPORTER_FIXTURE names a JSON file with
@@ -38,7 +38,7 @@ func TestSinkAcceptsSolanaObserverReports(t *testing.T) {
 	h := setupTestSuite(t, nil)
 	res := h.deliver(t, "", h.deposit(123456789))
 	require.Zero(t, res.Code, res.Log)
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	locked := h.a.Keepers.Cosmos.Bank.GetBalance(h.ctx(), sinkkeeper.Address(), sdkutil.DenomUakt)
 
 	for _, raw := range fixture.Transactions {

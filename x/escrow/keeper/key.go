@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"fmt"
 
-	escrowid "pkg.akt.dev/go/node/escrow/id/v1"
-	emodule "pkg.akt.dev/go/node/escrow/module"
-	etypes "pkg.akt.dev/go/node/escrow/types/v1"
-	"pkg.akt.dev/go/node/escrow/v1beta3"
+	escrowid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
+	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1beta3"
 )
 
 const (

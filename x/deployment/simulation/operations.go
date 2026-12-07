@@ -14,15 +14,15 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/cosmos/cosmos-sdk/x/simulation"
 
-	"pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	deposit "pkg.akt.dev/go/node/types/deposit/v1"
-	"pkg.akt.dev/go/sdkutil"
-	sdlv1 "pkg.akt.dev/go/sdl"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
+	sdlv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/sdl"
 
-	appparams "pkg.akt.dev/node/v2/app/params"
-	testsim "pkg.akt.dev/node/v2/testutil/sim"
-	"pkg.akt.dev/node/v2/x/deployment/keeper"
+	appparams "github.com/mirrorboards-aura/aura-node/app/params"
+	testsim "github.com/mirrorboards-aura/aura-node/testutil/sim"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper"
 )
 
 // Simulation operation weights constants

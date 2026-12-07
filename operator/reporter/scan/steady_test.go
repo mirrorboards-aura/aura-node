@@ -17,8 +17,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
 )
 
 // The steady-100k benchmark of spec §11.4.
@@ -28,7 +28,7 @@ const (
 	steadyHeapMax  = 512 << 20
 	heapMetric     = "/memory/classes/heap/objects:bytes"
 	heapSampling   = 100 * time.Millisecond
-	reportOutcome  = "/akash.sink.v1.MsgReportOutcome"
+	reportOutcome  = "/aura.sink.v1.MsgReportOutcome"
 )
 
 // TestSteady100k runs one preview pass over the 100,000 open transfers of spec §11.4 and gates its time, its peak heap
@@ -98,7 +98,7 @@ func serveSteady(tb testing.TB) previewNode {
 	require.NoError(tb, err, "build simnode: %s", out)
 
 	cmd := exec.Command(bin, "serve", "--scenario", steadyScenario, //nolint:gosec // the binary built above
-		"--akash-latency", "2ms", "--solana-latency", "5ms", "--block-fetch-latency", "200ms")
+		"--aura-latency", "2ms", "--solana-latency", "5ms", "--block-fetch-latency", "200ms")
 	cmd.Stderr = os.Stderr
 	// simnode serves until its stdin closes, so it must stay open.
 	stdin, err := cmd.StdinPipe()

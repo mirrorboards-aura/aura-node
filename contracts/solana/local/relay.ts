@@ -1,7 +1,7 @@
 import {
   Sink_Status as Status,
   type TransferState,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { AnchorProvider, BN, Program, Wallet, web3 } from "@coral-xyz/anchor";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
@@ -22,7 +22,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import idl from "../../../.cache/solana/target/idl/akt.json";
 import type { Akt } from "../../../.cache/solana/target/types/akt";
-import { AkashClient } from "../reporter/akash";
+import { AuraClient } from "../reporter/aura";
 import { decodeRecord } from "../reporter/solana";
 import { parseSinkId, type SinkId } from "../shared/id";
 import {
@@ -106,9 +106,9 @@ import {
   type TransactionResult,
 } from "./transactions";
 
-type AkashNode = Pick<
+type AuraNode = Pick<
   RelayConfig,
-  "akashRpc" | "akashChainId" | "headerEncoder" | "maxHeaderSignatures"
+  "auraRpc" | "auraChainId" | "headerEncoder" | "maxHeaderSignatures"
 >;
 
 function decimal(value: unknown) {
@@ -118,19 +118,19 @@ function decimal(value: unknown) {
   );
   return BigInt(value);
 }
-async function rpc(node: AkashNode, method: string, params: object) {
-  const reply = await fetch(node.akashRpc, {
+async function rpc(node: AuraNode, method: string, params: object) {
+  const reply = await fetch(node.auraRpc, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     signal: AbortSignal.timeout(15_000),
   });
-  assert.ok(reply.ok, `Akash RPC HTTP ${reply.status}`);
+  assert.ok(reply.ok, `Aura RPC HTTP ${reply.status}`);
   const body = object(await reply.json());
-  assert.ok(!body.error, `Akash RPC ${method} failed`);
+  assert.ok(!body.error, `Aura RPC ${method} failed`);
   return object(body.result);
 }
-async function validators(node: AkashNode, height: number) {
+async function validators(node: AuraNode, height: number) {
   const values: unknown[] = [];
   for (let page = 1; page <= 10; page++) {
     const result = await rpc(node, "validators", {
@@ -146,14 +146,14 @@ async function validators(node: AkashNode, height: number) {
   throw new Error("validator pagination exceeded local bound");
 }
 async function headerPacket(
-  node: AkashNode,
+  node: AuraNode,
   trusted: number,
   target: number,
   revision: number,
   trustLevel?: { numerator: bigint; denominator: bigint },
 ) {
   const commit = await rpc(node, "commit", { height: String(target) });
-  assert.equal(commit.canonical, true, "noncanonical Akash commit");
+  assert.equal(commit.canonical, true, "noncanonical Aura commit");
   const signedHeader = object(commit.signed_header);
   const signed = object(signedHeader.commit);
   const input = {
@@ -210,7 +210,7 @@ async function headerPacket(
     child.stdin.end(JSON.stringify(input));
   });
   const packet = object(JSON.parse(raw));
-  assert.equal(packet.chainId, node.akashChainId);
+  assert.equal(packet.chainId, node.auraChainId);
   const consensus = object(packet.consensus);
   assert.equal(decimal(consensus.height), BigInt(target));
   assert.ok(Array.isArray(packet.signatures));
@@ -245,7 +245,7 @@ export async function relayContext(options?: {
 }) {
   const settings = options?.config ?? localRelayConfig(process.env);
   const wallet = options?.wallet ?? (await provider());
-  const chainId = settings.akashChainId;
+  const chainId = settings.auraChainId;
   const programId = settings.programId;
   const genesis = await wallet.connection.getGenesisHash();
   if (settings.solanaGenesisHash !== undefined)
@@ -258,8 +258,8 @@ export async function relayContext(options?: {
     { ...idl, address: programId.toBase58() },
     wallet,
   );
-  const akash = new AkashClient(
-    settings.akashRpc,
+  const aura = new AuraClient(
+    settings.auraRpc,
     chainId,
     settings.maxAgeSeconds,
   );
@@ -423,10 +423,10 @@ export async function relayContext(options?: {
         .rpc();
     }
     if (!(await client.account.clientState.fetchNullable(clientState))) {
-      let state = await akash.state();
+      let state = await aura.state();
       while (state.height < 4) {
         await sleep(500);
-        state = await akash.state();
+        state = await aura.state();
       }
       // Comet stores the canonical commit once the following block arrives.
       const checkpointHeight = state.height - 1;
@@ -1014,8 +1014,8 @@ export async function relayContext(options?: {
         }
         const job = await readProofJob(id);
         if (job) {
-          const state = await akash.state();
-          const transfer = await akash.transfer(id, state.height);
+          const state = await aura.state();
+          const transfer = await aura.transfer(id, state.height);
           const expected = transfer.settlement?.voidAuthorization
             ? authorizedSettlement(transfer, BigInt(state.height))
             : { key: transferKey(id), value: encodeRecord(transfer.data) };
@@ -1057,7 +1057,7 @@ export async function relayContext(options?: {
     }
     if ((await readLedger()).exhausted(id, settings.maxLamportsPerTransfer))
       return "skipped";
-    const transfer = await akash.transfer(id, height - 1);
+    const transfer = await aura.transfer(id, height - 1);
     const record = decodeRecord(transfer);
     const authorization = transfer.settlement?.voidAuthorization;
     const key = Buffer.from(
@@ -1065,7 +1065,7 @@ export async function relayContext(options?: {
         ? authorizedSettlement(transfer, BigInt(height - 1)).key
         : transferKey(id),
     );
-    const reply = await akash.comet.abciQuery({
+    const reply = await aura.comet.abciQuery({
       path: "/store/sink/key",
       data: key,
       height: height - 1,
@@ -1088,10 +1088,10 @@ export async function relayContext(options?: {
       "record proof differs from snapshot",
     );
     const proof = encodeMembershipProof({ key, value, ops: reply.proof.ops });
-    // Last Akash read before paying: a void order or refund since planning
+    // Last Aura read before paying: a void order or refund since planning
     // means minting would leave the refund as unbacked supply.
-    const latest = await akash.state();
-    const now = await akash.transfer(id, latest.height);
+    const latest = await aura.state();
+    const now = await aura.transfer(id, latest.height);
     assert.ok(now.settlement, "missing sink settlement");
     const changed = finalCheck(transfer, now);
     if (changed) {
@@ -1099,8 +1099,8 @@ export async function relayContext(options?: {
         event: "relay-final-check",
         id: id.toString(),
         reason: changed,
-        akashStatus: Status[now.status],
-        akashHeight: latest.height,
+        auraStatus: Status[now.status],
+        auraHeight: latest.height,
         action: "skipped",
       });
       return "skipped";
@@ -1122,8 +1122,8 @@ export async function relayContext(options?: {
       }),
     );
     // Upload can span many blocks. Repeat the state and outcome guard immediately before resolution.
-    const finalState = await akash.state();
-    const finalTransfer = await akash.transfer(id, finalState.height);
+    const finalState = await aura.state();
+    const finalTransfer = await aura.transfer(id, finalState.height);
     if (finalCheck(transfer, finalTransfer)) {
       await closeProofBuffer(id);
       return "skipped";
@@ -1227,7 +1227,7 @@ export async function relayContext(options?: {
     settings.stateDir,
     `relay-discovery-v3-${genesis}-${programId}.json`,
   );
-  async function unresolved(state: Awaited<ReturnType<typeof akash.state>>) {
+  async function unresolved(state: Awaited<ReturnType<typeof aura.state>>) {
     const saved = await optionalJson(discoveryPath);
     let cursor: DiscoveryCursor | undefined;
     if (saved !== undefined) {
@@ -1255,7 +1255,7 @@ export async function relayContext(options?: {
         };
     }
     const entries = new Map(
-      (await openTransfers(akash, state.height)).map((entry) => [
+      (await openTransfers(aura, state.height)).map((entry) => [
         entry.id,
         entry.transfer,
       ]),
@@ -1265,11 +1265,11 @@ export async function relayContext(options?: {
       if (!entry.completed) unfinished.add(id);
     for (const id of unfinished)
       if (!entries.has(id))
-        entries.set(id, await akash.transfer(id, state.height));
+        entries.set(id, await aura.transfer(id, state.height));
     let discovered = true;
     try {
       for (;;) {
-        const page = await discoverTransfers(akash, state.height, cursor);
+        const page = await discoverTransfers(aura, state.height, cursor);
         for (const entry of page.entries) entries.set(entry.id, entry.transfer);
         cursor = page.cursor;
         if (!page.hasMore) break;
@@ -1306,11 +1306,11 @@ export async function relayContext(options?: {
     latest: number,
     known?: TransferState,
   ) {
-    const transfer = known ?? (await akash.transfer(id, height));
+    const transfer = known ?? (await aura.transfer(id, height));
     const record = decodeRecord(transfer);
     assert.ok(
       record.height < BigInt(Number.MAX_SAFE_INTEGER),
-      "Akash RPC cannot represent this height exactly",
+      "Aura RPC cannot represent this height exactly",
     );
     const created = Number(record.height);
     assert.ok(transfer.settlement, "missing sink settlement");
@@ -1318,7 +1318,7 @@ export async function relayContext(options?: {
       id,
       record,
       authorization: transfer.settlement.voidAuthorization,
-      akash: transfer.status,
+      aura: transfer.status,
       unbacked: unbackedMint(transfer),
     };
     // Header H proves state committed at H - 1.
@@ -1327,7 +1327,7 @@ export async function relayContext(options?: {
     let minimum = created + 1;
     if (saved) {
       const key = Buffer.from(saved.key, "hex");
-      const checkpoint = await akash.comet.abciQuery({
+      const checkpoint = await aura.comet.abciQuery({
         path: "/store/sink/key",
         data: key,
         height: saved.proofHeight - 1,
@@ -1365,7 +1365,7 @@ export async function relayContext(options?: {
         candidate < minimum
       )
         continue;
-      const snapshot = await akash.transfer(id, candidate - 1);
+      const snapshot = await aura.transfer(id, candidate - 1);
       if (
         snapshot.settlement?.voidAuthorization &&
         !finalCheck(snapshot, transfer)
@@ -1556,7 +1556,7 @@ export async function relayContext(options?: {
       await reclaimLookups(wallet, headerDirectory);
       throw error;
     }
-    const state = await akash.state();
+    const state = await aura.state();
     const { pending, known } = await unresolved(state);
     const ledger = await readLedger();
     const trusted = await lc.client.account.clientState.fetch(lc.clientState);
@@ -1573,12 +1573,12 @@ export async function relayContext(options?: {
       try {
         const entry = await plan(id, state.height, current, known.get(id));
         if (entry.unbacked) {
-          // Never mint over an Akash void or refund. Pay nothing; alert.
+          // Never mint over an Aura void or refund. Pay nothing; alert.
           if (unbacked.due(id, Date.now()))
             alert({
               event: "relay-unbacked-settlement",
               id: id.toString(),
-              akashStatus: Status[entry.akash],
+              auraStatus: Status[entry.aura],
               reason: entry.unbacked,
               action: "skipped",
             });
@@ -1664,14 +1664,14 @@ export async function relayContext(options?: {
     resetBudget,
     lightClient: follow,
     settings,
-    akash,
+    aura,
     wallet,
     // The last client followed; the local ID before the first pass.
     get client() {
       return followed?.client ?? clientProgram(wallet, CLIENT_ID);
     },
     program,
-    close: () => akash.close(),
+    close: () => aura.close(),
   };
 }
 
@@ -1739,15 +1739,15 @@ export async function runRelayer(args = process.argv.slice(2)) {
       const lc = await context.lightClient();
       const before = await lc.client.account.clientState.fetch(lc.clientState);
       const trusted = before.latestHeight.revisionHeight.toNumber();
-      let target = (await context.akash.state()).height - 1;
+      let target = (await context.aura.state()).height - 1;
       const deadline = Date.now() + 30_000;
       while (target <= trusted) {
         assert.ok(
           Date.now() < deadline,
-          "Akash did not produce a newer canonical header",
+          "Aura did not produce a newer canonical header",
         );
         await sleep(500);
-        target = (await context.akash.state()).height - 1;
+        target = (await context.aura.state()).height - 1;
       }
       await assert.rejects(
         () => context.update(target, true),
@@ -1778,7 +1778,7 @@ export async function runRelayer(args = process.argv.slice(2)) {
         event: "relay-start",
         payer: context.wallet.publicKey.toBase58(),
         programId: context.settings.programId.toBase58(),
-        akashChainId: context.settings.akashChainId,
+        auraChainId: context.settings.auraChainId,
         lightClientPin: context.settings.lightClientProgram?.toBase58(),
         maxLamportsPerTransfer: context.settings.maxLamportsPerTransfer,
         stateDir: context.settings.stateDir,

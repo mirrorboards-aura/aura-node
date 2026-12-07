@@ -9,7 +9,7 @@ import {
 import { VoteOption } from "cosmjs-types/cosmos/gov/v1/gov";
 import { cosmosSigner, fee, sleep } from "./common";
 export const governanceAddress = toBech32(
-  "akash",
+  "aura",
   createHash("sha256").update("gov").digest().subarray(0, 20),
 );
 export async function govern(

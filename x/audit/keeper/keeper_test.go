@@ -18,10 +18,10 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	testutilmod "github.com/cosmos/cosmos-sdk/types/module/testutil"
 
-	types "pkg.akt.dev/go/node/audit/v1"
-	"pkg.akt.dev/go/testutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	"pkg.akt.dev/node/v2/x/audit/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 )
 
 func TestProviderCreate(t *testing.T) {

@@ -15,9 +15,9 @@ import (
 	commitment "github.com/cosmos/ibc-go/v10/modules/core/23-commitment/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 func TestSinkCanonicalSettlementMembershipProofs(t *testing.T) {

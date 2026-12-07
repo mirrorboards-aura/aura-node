@@ -8,11 +8,11 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/go/node/escrow/module"
-	etypes "pkg.akt.dev/go/node/escrow/types/v1"
-	"pkg.akt.dev/go/testutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	"pkg.akt.dev/node/v2/testutil/state"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
 )
 
 func TestSameHeightSettlement(t *testing.T) {

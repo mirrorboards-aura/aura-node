@@ -11,9 +11,9 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 const errCanonical = "ID must be canonical owner/positive-int64-height/positive-uint64-sequence"
@@ -32,7 +32,7 @@ func ownerOf(t *testing.T, size int, fill byte) (string, []byte) {
 
 	raw := bytes.Repeat([]byte{fill}, size)
 
-	return owner(t, "akash", raw), raw
+	return owner(t, "aura", raw), raw
 }
 
 func TestParse(t *testing.T) {
@@ -57,7 +57,7 @@ func TestParse(t *testing.T) {
 	t.Run("invalid", func(t *testing.T) {
 		upper := strings.ToUpper(addr)
 		cosmos := owner(t, "cosmos", raw)
-		empty := owner(t, "akash", nil)
+		empty := owner(t, "aura", nil)
 
 		for name, text := range map[string]string{
 			"leading zero height":   addr + "/01/1",
@@ -70,7 +70,7 @@ func TestParse(t *testing.T) {
 			"uppercase owner":       upper + "/1/1",
 			"cosmos prefix":         cosmos + "/1/1",
 			"empty owner bytes":     empty + "/1/1",
-			"256 byte owner":        owner(t, "akash", bytes.Repeat([]byte{0x01}, 256)) + "/1/1",
+			"256 byte owner":        owner(t, "aura", bytes.Repeat([]byte{0x01}, 256)) + "/1/1",
 			"missing component":     addr + "/1",
 			"extra component":       addr + "/1/1/1",
 			"not bech32":            "not-an-address/1/1",

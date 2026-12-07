@@ -24,12 +24,12 @@ import (
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	htypes "pkg.akt.dev/go/node/hold/v1"
-	"pkg.akt.dev/go/sdkutil"
+	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/testutil/state"
-	holdkeeper "pkg.akt.dev/node/v2/x/hold/keeper"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	holdkeeper "github.com/mirrorboards-aura/aura-node/x/hold/keeper"
 )
 
 // unbondingSuite drives the real staking module against the app's own hold,
@@ -37,7 +37,7 @@ import (
 // EndBlocker and then hold's on one context, as the module manager does.
 type unbondingSuite struct {
 	t    *testing.T
-	a    *app.AkashApp
+	a    *app.AuraApp
 	ctx  sdk.Context
 	msgs stakingtypes.MsgServer
 
@@ -304,7 +304,7 @@ func (s *unbondingSuite) undelegate(del sdk.AccAddress, val sdk.ValAddress, uakt
 func (s *unbondingSuite) list(wallets ...sdk.AccAddress) {
 	s.t.Helper()
 
-	require.NoError(s.t, s.a.Keepers.Akash.Hold.FreezeWallets(s.ctx, wallets))
+	require.NoError(s.t, s.a.Keepers.Aura.Hold.FreezeWallets(s.ctx, wallets))
 }
 
 // endBlock runs the next block at time at with no BeginBlock and no
@@ -350,7 +350,7 @@ func (s *unbondingSuite) block(at time.Time, begin func(sdk.Context) error, txs 
 	staking := s.a.Keepers.Cosmos.Staking
 	_, err := staking.EndBlocker(s.ctx)
 	require.NoError(s.t, err)
-	require.NoError(s.t, s.a.Keepers.Akash.Hold.EndBlocker(s.ctx))
+	require.NoError(s.t, s.a.Keepers.Aura.Hold.EndBlocker(s.ctx))
 
 	sent := make(map[string]int64)
 	require.NoError(s.t, staking.IterateLastValidatorPowers(s.ctx, func(val sdk.ValAddress, power int64) bool {
@@ -390,7 +390,7 @@ func (s *unbondingSuite) allCoins(addr sdk.AccAddress) sdk.Coins {
 func (s *unbondingSuite) held(wallet sdk.AccAddress) sdk.Coins {
 	s.t.Helper()
 
-	held, err := s.a.Keepers.Akash.Hold.GetBalance(s.ctx, wallet)
+	held, err := s.a.Keepers.Aura.Hold.GetBalance(s.ctx, wallet)
 	require.NoError(s.t, err)
 
 	return held
@@ -399,7 +399,7 @@ func (s *unbondingSuite) held(wallet sdk.AccAddress) sdk.Coins {
 func (s *unbondingSuite) pending(wallet sdk.AccAddress) bool {
 	s.t.Helper()
 
-	frozen, err := s.a.Keepers.Akash.Hold.IsFrozen(s.ctx, wallet)
+	frozen, err := s.a.Keepers.Aura.Hold.IsFrozen(s.ctx, wallet)
 	require.NoError(s.t, err)
 
 	return frozen

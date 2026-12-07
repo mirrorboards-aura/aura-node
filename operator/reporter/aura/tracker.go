@@ -1,4 +1,4 @@
-package akash
+package aura
 
 import (
 	"context"
@@ -14,24 +14,24 @@ import (
 	"golang.org/x/sync/singleflight"
 	"google.golang.org/grpc"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 // maxClockSkew is how far ahead of the local clock a block time may be.
 const maxClockSkew = 10 * time.Second
 
-// The tracker's texts, verbatim from contracts/solana/reporter/akash.ts.
+// The tracker's texts, verbatim from contracts/solana/reporter/aura.ts.
 var (
-	errWrongChain       = errors.New("wrong Akash chain")                           //nolint:staticcheck // verbatim TS text
-	errSyncing          = errors.New("Akash node is syncing")                       //nolint:staticcheck // verbatim TS text
-	errStaleNode        = errors.New("stale Akash node")                            //nolint:staticcheck // verbatim TS text
-	errNoCommittedState = errors.New("Akash node has no queryable committed state") //nolint:staticcheck // verbatim TS text
-	errBlockHeight      = errors.New("Akash block height mismatch")                 //nolint:staticcheck // verbatim TS text
-	errWrongBlockChain  = errors.New("wrong Akash block chain")                     //nolint:staticcheck // verbatim TS text
-	errStaleCommitted   = errors.New("stale Akash committed state")                 //nolint:staticcheck // verbatim TS text
-	errQueryHeight      = errors.New("Akash query height mismatch")                 //nolint:staticcheck // verbatim TS text
+	errWrongChain       = errors.New("wrong Aura chain")                           //nolint:staticcheck // verbatim TS text
+	errSyncing          = errors.New("Aura node is syncing")                       //nolint:staticcheck // verbatim TS text
+	errStaleNode        = errors.New("stale Aura node")                            //nolint:staticcheck // verbatim TS text
+	errNoCommittedState = errors.New("Aura node has no queryable committed state") //nolint:staticcheck // verbatim TS text
+	errBlockHeight      = errors.New("Aura block height mismatch")                 //nolint:staticcheck // verbatim TS text
+	errWrongBlockChain  = errors.New("wrong Aura block chain")                     //nolint:staticcheck // verbatim TS text
+	errStaleCommitted   = errors.New("stale Aura committed state")                 //nolint:staticcheck // verbatim TS text
+	errQueryHeight      = errors.New("Aura query height mismatch")                 //nolint:staticcheck // verbatim TS text
 	errNoPolicy         = errors.New("missing current reporter policy")
 	errMissingState     = errors.New("missing sink state")
 	errEpoch            = errors.New("invalid quota epoch")
@@ -124,7 +124,7 @@ func (c *Client) status(ctx context.Context) (st *ctypes.ResultStatus, err error
 	return st, err
 }
 
-// refresh takes a snapshot as AkashClient.state() does (spec §5.3).
+// refresh takes a snapshot as AuraClient.state() does (spec §5.3).
 func (c *Client) refresh(ctx context.Context) (*State, error) {
 	st, err := c.status(ctx)
 	if err != nil {

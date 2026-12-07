@@ -13,15 +13,15 @@ import {
   MsgReportOutcome,
   MsgVetoVoid,
   MsgFinalizeRefund,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { decodeRecord, type Observed } from "./solana";
 import { coinAmount } from "../shared/proof";
 import { sinkIdParts, type SinkId } from "../shared/id";
 
 export type Message =
-  | { typeUrl: "/akash.sink.v1.MsgReportOutcome"; value: MsgReportOutcome }
-  | { typeUrl: "/akash.sink.v1.MsgVetoVoid"; value: MsgVetoVoid }
-  | { typeUrl: "/akash.sink.v1.MsgFinalizeRefund"; value: MsgFinalizeRefund };
+  | { typeUrl: "/aura.sink.v1.MsgReportOutcome"; value: MsgReportOutcome }
+  | { typeUrl: "/aura.sink.v1.MsgVetoVoid"; value: MsgVetoVoid }
+  | { typeUrl: "/aura.sink.v1.MsgFinalizeRefund"; value: MsgFinalizeRefund };
 export interface Snapshot {
   params: Params;
   totals: Totals;
@@ -83,7 +83,7 @@ export function minimumSlot(transfer: TransferState, slotLimit?: bigint) {
   }, 0n);
 }
 
-// How a finalized Solana outcome relates to the Akash settlement and its
+// How a finalized Solana outcome relates to the Aura settlement and its
 // reported observations.
 export function compareOutcome(transfer: TransferState, outcome: Outcome) {
   const settlement = transfer.settlement;
@@ -159,7 +159,7 @@ export function planOutcome(
     );
     if (slotLimit !== undefined && minimumSlot(transfer) > slotLimit)
       result.alerts.push(
-        "Akash reports a Solana slot beyond any plausible finalized slot",
+        "Aura reports a Solana slot beyond any plausible finalized slot",
       );
     if (
       (transfer.status !== Status.STATUS_TRANSFER_PENDING &&
@@ -167,7 +167,7 @@ export function planOutcome(
       reportedObservations(transfer).length > 0
     ) {
       result.alerts.push(
-        "Akash reports an outcome without a finalized Solana status",
+        "Aura reports an outcome without a finalized Solana status",
       );
       if (
         transfer.status === Status.STATUS_REFUND_PENDING &&
@@ -175,7 +175,7 @@ export function planOutcome(
         time < challengeEnd
       ) {
         result.messages.push({
-          typeUrl: "/akash.sink.v1.MsgVetoVoid",
+          typeUrl: "/aura.sink.v1.MsgVetoVoid",
           value: MsgVetoVoid.fromPartial({
             signer: reporter,
             id: sinkIdParts(record.id),
@@ -196,7 +196,7 @@ export function planOutcome(
   const mint = observation.outcome === Outcome.OUTCOME_MINTED;
   const { contradicts } = compareOutcome(transfer, observation.outcome);
   if (contradicts)
-    result.alerts.push("Akash settlement contradicts finalized Solana outcome");
+    result.alerts.push("Aura settlement contradicts finalized Solana outcome");
   if (settlement.hold !== Hold.HOLD_NONE)
     result.alerts.push("Transfer requires governance review");
   const currentPolicy = settlement.policy.version === policy.version;
@@ -220,7 +220,7 @@ export function planOutcome(
     (refresh || (!alreadyReported && (contradicts || active)))
   ) {
     result.messages.push({
-      typeUrl: "/akash.sink.v1.MsgReportOutcome",
+      typeUrl: "/aura.sink.v1.MsgReportOutcome",
       value: MsgReportOutcome.fromPartial({
         reporter,
         id: sinkIdParts(record.id),
@@ -246,7 +246,7 @@ export function planOutcome(
     snapshot.refundHead === record.id
   ) {
     result.messages.push({
-      typeUrl: "/akash.sink.v1.MsgFinalizeRefund",
+      typeUrl: "/aura.sink.v1.MsgFinalizeRefund",
       value: MsgFinalizeRefund.fromPartial({
         executor: reporter,
         id: sinkIdParts(record.id),

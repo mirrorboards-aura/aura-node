@@ -10,7 +10,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/gogoproto/proto"
 
-	types "pkg.akt.dev/go/node/oracle/v2"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
 )
 
 // BeginBlocker checks if prices are being updated and sources do not deviate from each other

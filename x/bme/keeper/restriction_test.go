@@ -18,11 +18,11 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/bme/v1"
-	emodule "pkg.akt.dev/go/node/escrow/module"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	bmeimports "pkg.akt.dev/node/v2/x/bme/imports"
+	bmeimports "github.com/mirrorboards-aura/aura-node/x/bme/imports"
 )
 
 // fakeAccounts returns the accounts set stores and counts its lookups. Each
@@ -99,7 +99,7 @@ func newRestrictionEnv(t *testing.T) *restrictionEnv {
 	return env
 }
 
-// bech32 encodes addr with akash's account prefix, as act_dest lists it.
+// bech32 encodes addr with aura's account prefix, as act_dest lists it.
 func bech32(addr sdk.AccAddress) string {
 	return sdk.MustBech32ifyAddressBytes(sdkutil.Bech32PrefixAccAddr, addr)
 }

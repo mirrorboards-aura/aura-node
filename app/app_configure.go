@@ -22,23 +22,23 @@ import (
 	transfertypes "github.com/cosmos/ibc-go/v10/modules/apps/transfer/types"
 	ibchost "github.com/cosmos/ibc-go/v10/modules/core/exported"
 
-	audittypes "pkg.akt.dev/go/node/audit/v1"
+	audittypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
 
-	"pkg.akt.dev/node/v2/x/audit"
-	"pkg.akt.dev/node/v2/x/bme"
-	"pkg.akt.dev/node/v2/x/cert"
-	"pkg.akt.dev/node/v2/x/deployment"
-	"pkg.akt.dev/node/v2/x/epochs"
-	"pkg.akt.dev/node/v2/x/escrow"
-	"pkg.akt.dev/node/v2/x/hold"
-	"pkg.akt.dev/node/v2/x/market"
-	"pkg.akt.dev/node/v2/x/oracle"
-	"pkg.akt.dev/node/v2/x/provider"
-	"pkg.akt.dev/node/v2/x/sink"
-	awasm "pkg.akt.dev/node/v2/x/wasm"
+	"github.com/mirrorboards-aura/aura-node/x/audit"
+	"github.com/mirrorboards-aura/aura-node/x/bme"
+	"github.com/mirrorboards-aura/aura-node/x/cert"
+	"github.com/mirrorboards-aura/aura-node/x/deployment"
+	"github.com/mirrorboards-aura/aura-node/x/epochs"
+	"github.com/mirrorboards-aura/aura-node/x/escrow"
+	"github.com/mirrorboards-aura/aura-node/x/hold"
+	"github.com/mirrorboards-aura/aura-node/x/market"
+	"github.com/mirrorboards-aura/aura-node/x/oracle"
+	"github.com/mirrorboards-aura/aura-node/x/provider"
+	"github.com/mirrorboards-aura/aura-node/x/sink"
+	awasm "github.com/mirrorboards-aura/aura-node/x/wasm"
 )
 
-func akashModuleBasics() []module.AppModuleBasic {
+func auraModuleBasics() []module.AppModuleBasic {
 	return []module.AppModuleBasic{
 		epochs.AppModuleBasic{},
 		escrow.AppModuleBasic{},

@@ -61,43 +61,43 @@ import (
 	ibckeeper "github.com/cosmos/ibc-go/v10/modules/core/keeper"
 	ibctm "github.com/cosmos/ibc-go/v10/modules/light-clients/07-tendermint"
 
-	atypes "pkg.akt.dev/go/node/audit/v1"
-	bmetypes "pkg.akt.dev/go/node/bme/v1"
-	ctypes "pkg.akt.dev/go/node/cert/v1"
-	dtypes "pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta3"
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	etypes "pkg.akt.dev/go/node/escrow/module"
-	htypes "pkg.akt.dev/go/node/hold/v1"
-	mtypes "pkg.akt.dev/go/node/market/v1"
-	mvbeta "pkg.akt.dev/go/node/market/v1beta5"
-	otypes "pkg.akt.dev/go/node/oracle/v2"
-	ptypes "pkg.akt.dev/go/node/provider/v1beta4"
-	wtypes "pkg.akt.dev/go/node/wasm/v1"
-	"pkg.akt.dev/go/sdkutil"
+	atypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
+	bmetypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	ctypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
+	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta3"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	otypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
+	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
+	wtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/wasm/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	akeeper "pkg.akt.dev/node/v2/x/audit/keeper"
-	bmekeeper "pkg.akt.dev/node/v2/x/bme/keeper"
-	ckeeper "pkg.akt.dev/node/v2/x/cert/keeper"
-	dkeeper "pkg.akt.dev/node/v2/x/deployment/keeper"
-	epochskeeper "pkg.akt.dev/node/v2/x/epochs/keeper"
-	ekeeper "pkg.akt.dev/node/v2/x/escrow/keeper"
-	"pkg.akt.dev/node/v2/x/hold"
-	holdkeeper "pkg.akt.dev/node/v2/x/hold/keeper"
-	mhooks "pkg.akt.dev/node/v2/x/market/hooks"
-	mkeeper "pkg.akt.dev/node/v2/x/market/keeper"
-	okeeper "pkg.akt.dev/node/v2/x/oracle/keeper"
-	pkeeper "pkg.akt.dev/node/v2/x/provider/keeper"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
-	awasm "pkg.akt.dev/node/v2/x/wasm"
-	wasmbindings "pkg.akt.dev/node/v2/x/wasm/bindings"
-	wkeeper "pkg.akt.dev/node/v2/x/wasm/keeper"
+	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
+	bmekeeper "github.com/mirrorboards-aura/aura-node/x/bme/keeper"
+	ckeeper "github.com/mirrorboards-aura/aura-node/x/cert/keeper"
+	dkeeper "github.com/mirrorboards-aura/aura-node/x/deployment/keeper"
+	epochskeeper "github.com/mirrorboards-aura/aura-node/x/epochs/keeper"
+	ekeeper "github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/hold"
+	holdkeeper "github.com/mirrorboards-aura/aura-node/x/hold/keeper"
+	mhooks "github.com/mirrorboards-aura/aura-node/x/market/hooks"
+	mkeeper "github.com/mirrorboards-aura/aura-node/x/market/keeper"
+	okeeper "github.com/mirrorboards-aura/aura-node/x/oracle/keeper"
+	pkeeper "github.com/mirrorboards-aura/aura-node/x/provider/keeper"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
+	awasm "github.com/mirrorboards-aura/aura-node/x/wasm"
+	wasmbindings "github.com/mirrorboards-aura/aura-node/x/wasm/bindings"
+	wkeeper "github.com/mirrorboards-aura/aura-node/x/wasm/keeper"
 )
 
 const (
-	AccountAddressPrefix = "akash"
+	AccountAddressPrefix = "aura"
 )
 
 var ErrEmptyFieldName = errors.New("empty field name")
@@ -123,7 +123,7 @@ type AppKeepers struct {
 		Wasm            *wasmkeeper.Keeper
 	}
 
-	Akash struct {
+	Aura struct {
 		Audit      akeeper.Keeper
 		Bme        bmekeeper.Keeper
 		Cert       ckeeper.Keeper
@@ -299,18 +299,18 @@ func (app *App) InitNormalKeepers(
 		app.Log,
 	)
 
-	app.Keepers.Akash.Epochs = epochskeeper.NewKeeper(
+	app.Keepers.Aura.Epochs = epochskeeper.NewKeeper(
 		cdc,
 		runtime.NewKVStoreService(app.keys[epochstypes.StoreKey]),
 	)
 
-	app.Keepers.Akash.Sink = sinkkeeper.NewKeeper(
+	app.Keepers.Aura.Sink = sinkkeeper.NewKeeper(
 		cdc,
 		app.keys[sinktypes.StoreKey],
 		app.tkeys[sinktypes.TStoreKey],
 		app.Keepers.Cosmos.Acct,
 		app.Keepers.Cosmos.Bank,
-		app.Keepers.Akash.Epochs,
+		app.Keepers.Aura.Epochs,
 		authority.String())
 
 	app.Keepers.Cosmos.Crisis = crisiskeeper.NewKeeper( //nolint: staticcheck
@@ -444,14 +444,14 @@ func (app *App) InitNormalKeepers(
 
 	clientKeeper.AddRoute(ibctm.ModuleName, &app.Keepers.Modules.TMLight)
 
-	app.Keepers.Akash.Oracle = okeeper.NewKeeper(
+	app.Keepers.Aura.Oracle = okeeper.NewKeeper(
 		cdc,
 		app.keys[otypes.StoreKey],
 		app.tkeys[otypes.TStoreKey],
 		authority.String(),
 	)
 
-	app.Keepers.Akash.Bme = bmekeeper.NewKeeper(
+	app.Keepers.Aura.Bme = bmekeeper.NewKeeper(
 		cdc,
 		app.keys[bmetypes.StoreKey],
 		app.tkeys[bmetypes.TStoreKey],
@@ -459,53 +459,53 @@ func (app *App) InitNormalKeepers(
 		authority.String(),
 		app.Keepers.Cosmos.Acct,
 		app.Keepers.Cosmos.Bank,
-		app.Keepers.Akash.Oracle,
+		app.Keepers.Aura.Oracle,
 	)
 
-	app.Keepers.Akash.Escrow = ekeeper.NewKeeper(
+	app.Keepers.Aura.Escrow = ekeeper.NewKeeper(
 		cdc,
 		app.keys[etypes.StoreKey],
 		app.AC,
 		app.Keepers.Cosmos.Bank,
 		app.Keepers.Cosmos.Authz,
-		app.Keepers.Akash.Oracle,
-		app.Keepers.Akash.Bme,
+		app.Keepers.Aura.Oracle,
+		app.Keepers.Aura.Bme,
 	)
 
-	app.Keepers.Akash.Market = mkeeper.NewKeeper(
+	app.Keepers.Aura.Market = mkeeper.NewKeeper(
 		cdc,
 		app.keys[mtypes.StoreKey],
-		app.Keepers.Akash.Escrow,
+		app.Keepers.Aura.Escrow,
 		authority.String(),
 	)
 
-	app.Keepers.Akash.Deployment = dkeeper.NewKeeper(
+	app.Keepers.Aura.Deployment = dkeeper.NewKeeper(
 		cdc,
 		app.keys[dtypes.StoreKey],
-		app.Keepers.Akash.Escrow,
-		app.Keepers.Akash.Oracle,
-		app.Keepers.Akash.Market,
+		app.Keepers.Aura.Escrow,
+		app.Keepers.Aura.Oracle,
+		app.Keepers.Aura.Market,
 		app.Keepers.Cosmos.Authz,
 		app.Keepers.Cosmos.Bank,
 		authority.String(),
 	)
 
-	app.Keepers.Akash.Provider = pkeeper.NewKeeper(
+	app.Keepers.Aura.Provider = pkeeper.NewKeeper(
 		cdc,
 		app.keys[ptypes.StoreKey],
 	)
 
-	app.Keepers.Akash.Audit = akeeper.NewKeeper(
+	app.Keepers.Aura.Audit = akeeper.NewKeeper(
 		cdc,
 		app.keys[atypes.StoreKey],
 	)
 
-	app.Keepers.Akash.Cert = ckeeper.NewKeeper(
+	app.Keepers.Aura.Cert = ckeeper.NewKeeper(
 		cdc,
 		app.keys[ctypes.StoreKey],
 	)
 
-	app.Keepers.Akash.Hold = holdkeeper.NewKeeper(
+	app.Keepers.Aura.Hold = holdkeeper.NewKeeper(
 		cdc,
 		app.keys[htypes.StoreKey],
 		app.tkeys[htypes.TStoreKey],
@@ -520,16 +520,16 @@ func (app *App) InitNormalKeepers(
 	// IBC transfer's) are delivered, and any other transfer is rejected. The
 	// bank keepers given to staking and distribution share this restriction
 	// chain.
-	app.Keepers.Cosmos.Bank.AppendSendRestriction(app.Keepers.Akash.Hold.SendRestriction)
+	app.Keepers.Cosmos.Bank.AppendSendRestriction(app.Keepers.Aura.Hold.SendRestriction)
 
 	// While ACT sends are disabled, accounts may send ACT only to the
 	// addresses in bme's act_dest param, escrow and bme by default. Bank
 	// checks the send-enabled flag only in MsgSend and MsgMultiSend, so
 	// distribution deposits and fees would otherwise carry ACT between
 	// accounts. Payouts from module accounts always go through.
-	app.Keepers.Cosmos.Bank.AppendSendRestriction(app.Keepers.Akash.Bme.SendRestriction)
+	app.Keepers.Cosmos.Bank.AppendSendRestriction(app.Keepers.Aura.Bme.SendRestriction)
 
-	app.Keepers.Akash.Wasm = wkeeper.NewKeeper(
+	app.Keepers.Aura.Wasm = wkeeper.NewKeeper(
 		cdc,
 		app.keys[wtypes.StoreKey],
 		authority.String(),
@@ -538,13 +538,13 @@ func (app *App) InitNormalKeepers(
 	wOpts := make([]wasmkeeper.Option, 0, len(wasmOpts)+2)
 
 	wOpts = append(wOpts, wasmkeeper.WithMessageHandlerDecorator(
-		app.Keepers.Akash.Wasm.NewMsgFilterDecorator(),
+		app.Keepers.Aura.Wasm.NewMsgFilterDecorator(),
 	))
 
-	// Add custom query plugin for Akash-specific queries from CosmWasm contracts.
-	// This enables contracts to query oracle module parameters using AkashQuery::OracleParams.
+	// Add custom query plugin for Aura-specific queries from CosmWasm contracts.
+	// This enables contracts to query oracle module parameters using AuraQuery::OracleParams.
 	wOpts = append(wOpts, wasmkeeper.WithQueryPlugins(&wasmkeeper.QueryPlugins{
-		Custom: wasmbindings.CustomQuerier(app.Keepers.Akash.Oracle),
+		Custom: wasmbindings.CustomQuerier(app.Keepers.Aura.Oracle),
 	}))
 
 	wOpts = append(wOpts, wasmOpts...)
@@ -552,7 +552,7 @@ func (app *App) InitNormalKeepers(
 	// The last arguments can contain custom message handlers and custom query handlers
 	// if we want to allow any custom callbacks
 	wasmCapabilities := wasmkeeper.BuiltInCapabilities()
-	wasmCapabilities = append(wasmCapabilities, "akash")
+	wasmCapabilities = append(wasmCapabilities, "aura")
 
 	wasmKeeper := wasmkeeper.NewKeeper(
 		cdc,
@@ -611,15 +611,15 @@ func (app *App) SetupHooks() {
 	)
 
 	hook := mhooks.New(
-		app.Keepers.Akash.Deployment,
-		app.Keepers.Akash.Market,
+		app.Keepers.Aura.Deployment,
+		app.Keepers.Aura.Market,
 	)
 
-	app.Keepers.Akash.Escrow.AddOnAccountClosedHook(hook.OnEscrowAccountClosed)
-	app.Keepers.Akash.Escrow.AddOnPaymentClosedHook(hook.OnEscrowPaymentClosed)
+	app.Keepers.Aura.Escrow.AddOnAccountClosedHook(hook.OnEscrowAccountClosed)
+	app.Keepers.Aura.Escrow.AddOnPaymentClosedHook(hook.OnEscrowPaymentClosed)
 
-	app.Keepers.Akash.Epochs.SetHooks(epochstypes.NewMultiEpochHooks(
-		okeeper.EpochHooksFor(app.Keepers.Akash.Oracle),
+	app.Keepers.Aura.Epochs.SetHooks(epochstypes.NewMultiEpochHooks(
+		okeeper.EpochHooksFor(app.Keepers.Aura.Oracle),
 	))
 }
 
@@ -640,7 +640,7 @@ func initParamsKeeper(appCodec codec.BinaryCodec, legacyAmino *codec.LegacyAmino
 	paramsKeeper.Subspace(ibctransfertypes.ModuleName).WithKeyTable(ibctransfertypes.ParamKeyTable())
 	paramsKeeper.Subspace(ibcexported.ModuleName).WithKeyTable(ibctable)
 
-	// akash params subspaces
+	// aura params subspaces
 	paramsKeeper.Subspace(dtypes.ModuleName).WithKeyTable(dvbeta.ParamKeyTable())
 	paramsKeeper.Subspace(mtypes.ModuleName).WithKeyTable(mvbeta.ParamKeyTable())
 

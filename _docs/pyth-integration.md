@@ -1,6 +1,6 @@
-# Pyth Network Integration on Akash
+# Pyth Network Integration on Aura
 
-This guide explains how Akash Network integrates with Pyth Network to provide decentralized, trustworthy price feeds (e.g., AKT/USD) for on-chain use.
+This guide explains how Aura Network integrates with Pyth Network to provide decentralized, trustworthy price feeds (e.g., AKT/USD) for on-chain use.
 
 ## Table of Contents
 
@@ -20,7 +20,7 @@ This guide explains how Akash Network integrates with Pyth Network to provide de
 
 ### What is this integration for?
 
-Akash Network needs reliable price data (AKT/USD) for [BME](https://github.com/akash-network/AEP/tree/main/spec/aep-76). This integration brings prices from Pyth Network a decentralized oracle network — onto Akash in a cryptographically verifiable way.
+Aura Network needs reliable price data (AKT/USD) for [BME](https://github.com/akash-network/AEP/tree/main/spec/aep-76). This integration brings prices from Pyth Network a decentralized oracle network — onto Aura in a cryptographically verifiable way.
 
 ### Why Pyth Network?
 
@@ -65,7 +65,7 @@ A **VAA** is a signed message from Wormhole's Guardian network that proves data 
    - Original message/data (price information)
    - Guardian signatures
    - Metadata (source chain, sequence number, timestamp)
-5. On Akash, the Wormhole contract **verifies the VAA signatures** before accepting price data
+5. On Aura, the Wormhole contract **verifies the VAA signatures** before accepting price data
 
 Without VAA verification, anyone could submit fake prices. The guardian network provides decentralized trust.
 
@@ -77,11 +77,11 @@ Without VAA verification, anyone could submit fake prices. The guardian network 
 
 **TWAP** is a pricing algorithm that calculates the average price over a specific time period, weighting each price by how long it was valid. This smooths out short-term volatility and manipulation attempts.
 
-Akash's x/oracle module calculates TWAP from submitted price updates.
+Aura's x/oracle module calculates TWAP from submitted price updates.
 
 ### CosmWasm
 
-[CosmWasm](https://cosmwasm.com/) is a smart contract platform for Cosmos SDK chains. Akash uses CosmWasm to deploy the Wormhole and Pyth contracts.
+[CosmWasm](https://cosmwasm.com/) is a smart contract platform for Cosmos SDK chains. Aura uses CosmWasm to deploy the Wormhole and Pyth contracts.
 
 **Key terms:**
 - **WASM (WebAssembly)**: Binary format for compiled smart contracts
@@ -111,7 +111,7 @@ Akash's x/oracle module calculates TWAP from submitted price updates.
                     execute: update_price_feed(vaa)
                                 ▼
 ┌──────────────────────────────────────────────────────────────┐
-│                Akash Network (On-chain / CosmWasm)           │
+│                Aura Network (On-chain / CosmWasm)           │
 │                                                              │
 │  ┌────────────────────────────┐                              │
 │  │     Wormhole Contract      │◄─── WASM Contract #1         │
@@ -144,7 +144,7 @@ Akash's x/oracle module calculates TWAP from submitted price updates.
 1. **Pyth Publishers** aggregate prices (AKT/USD, etc.) on Pythnet
 2. **Wormhole Guardians** (19 validators) observe and sign the price attestation as a VAA
 3. **Hermes Client** fetches latest price + VAA from Pyth's Hermes API
-4. **Hermes Client** submits VAA to Pyth contract on Akash
+4. **Hermes Client** submits VAA to Pyth contract on Aura
 5. **Pyth Contract** queries Wormhole to verify VAA signatures
 6. **Pyth Contract** parses Pyth price attestation from verified VAA payload
 7. **Pyth Contract** relays validated price to x/oracle module
@@ -172,7 +172,7 @@ This design is streamlined: the Pyth contract handles VAA verification via Wormh
 - Queries guardian set from x/oracle module params (not stored in contract)
 - Validates that 13/19 guardians signed a VAA
 - Returns verified VAA payload for other contracts to use
-- Guardian set updates managed via Akash governance (not Wormhole governance VAAs)
+- Guardian set updates managed via Aura governance (not Wormhole governance VAAs)
 
 **Source:** `contracts/wormhole/`
 
@@ -230,7 +230,7 @@ pub enum QueryMsg {
     GetConfig {},        // Returns admin, wormhole_contract, fee, feed ID, data_sources
     GetPrice {},         // Returns latest price (cached from last relay)
     GetPriceFeed {},     // Returns price with metadata
-    GetOracleParams {},  // Returns cached x/oracle params (uses custom Akash querier)
+    GetOracleParams {},  // Returns cached x/oracle params (uses custom Aura querier)
 }
 ```
 
@@ -248,7 +248,7 @@ pub enum QueryMsg {
 
 ## Hermes Client (Price Relayer)
 
-The Hermes Client is a TypeScript service that fetches prices from Pyth's Hermes API and submits them to the Pyth contract on Akash.
+The Hermes Client is a TypeScript service that fetches prices from Pyth's Hermes API and submits them to the Pyth contract on Aura.
 
 **Repository:** [github.com/akash-network/hermes](https://github.com/akash-network/hermes)
 
@@ -289,11 +289,11 @@ npm run cli:daemon
 
 ### Configuration
 
-The upgraded Hermes client reads Akash-specific settings from `HC_*` environment variables. Local Akash compose files accept `PYTH_HERMES_API_KEY` and map it to `HC_HERMES_API_KEY`.
+The upgraded Hermes client reads Aura-specific settings from `HC_*` environment variables. Local Aura compose files accept `PYTH_HERMES_API_KEY` and map it to `HC_HERMES_API_KEY`.
 
 | Variable                       | Required | Default                              | Description                                      |
 |--------------------------------|----------|--------------------------------------|--------------------------------------------------|
-| `HC_RPC_ENDPOINT`              | Yes      | `https://rpc.akashnet.net:443`       | Akash RPC endpoint                               |
+| `HC_RPC_ENDPOINT`              | Yes      | `https://rpc.akashnet.net:443`       | Aura RPC endpoint                               |
 | `HC_CONTRACT_ADDRESS`          | Yes      | —                                    | `pyth-pro` contract address                      |
 | `HC_WALLET_SECRET`             | Yes      | —                                    | Signing key, formatted as `mnemonic:<words>` or `privateKey:<hex>` |
 | `HC_HERMES_ENDPOINT`           | Yes      | —                                    | Pyth Hermes API base URL. Set to `https://pyth.dourolabs.app/hermes` for upgraded PNAU updates |
@@ -339,7 +339,7 @@ docker pull ghcr.io/akash-network/hermes:latest
 docker run -d \
   --name hermes-client \
   -e HC_RPC_ENDPOINT=https://rpc.akashnet.net:443 \
-  -e HC_CONTRACT_ADDRESS=akash1... \
+  -e HC_CONTRACT_ADDRESS=aura1... \
   -e "HC_WALLET_SECRET=mnemonic:your twelve word mnemonic here" \
   -e HC_HERMES_ENDPOINT=https://pyth.dourolabs.app/hermes \
   -e HC_HERMES_API_KEY="$PYTH_HERMES_API_KEY" \
@@ -401,14 +401,14 @@ If you need to build from source:
 ```bash
 git clone https://github.com/akash-network/hermes
 cd hermes
-docker build -t akash-hermes-client .
+docker build -t aura-hermes-client .
 
 # Run locally-built image
 docker run -d \
   --name hermes-client \
   --env-file .env \
   --restart unless-stopped \
-  akash-hermes-client node dist/cli.js daemon
+  aura-hermes-client node dist/cli.js daemon
 ```
 
 #### Systemd (Linux Production)
@@ -486,7 +486,7 @@ This minimizes transaction costs and blockchain load.
 
 ## Local Development Setup
 
-For local development and testing, use the Docker Compose setup that includes both the Akash node and Hermes price relayer.
+For local development and testing, use the Docker Compose setup that includes both the Aura node and Hermes price relayer.
 
 ### Quick Start
 
@@ -506,17 +506,17 @@ docker-compose -f docker-compose.local.yml logs -f
 curl http://localhost:26657/status
 
 # 5. Query oracle price (after Hermes submits prices)
-docker exec akash-node aura query oracle prices --chain-id localakash
+docker exec aura-node aura query oracle prices --chain-id localaura
 ```
 
 ### Services
 
 | Service       | Port  | Description                                       |
 |---------------|-------|---------------------------------------------------|
-| akash-node    | 26657 | Tendermint RPC                                    |
-| akash-node    | 9090  | gRPC                                              |
-| akash-node    | 1317  | REST API                                          |
-| hermes-client | -     | Price relayer (connects to akash-node internally) |
+| aura-node    | 26657 | Tendermint RPC                                    |
+| aura-node    | 9090  | gRPC                                              |
+| aura-node    | 1317  | REST API                                          |
+| hermes-client | -     | Price relayer (connects to aura-node internally) |
 
 ### What Happens on Startup
 
@@ -548,7 +548,7 @@ docker-compose -f docker-compose.yaml down -v
 
 ## Deployment Guide
 
-> **Note:** On Akash mainnet, contract code can only be stored via governance proposals. Direct uploads are restricted.
+> **Note:** On Aura mainnet, contract code can only be stored via governance proposals. Direct uploads are restricted.
 
 ### Prerequisites
 
@@ -583,7 +583,7 @@ aura tx gov submit-proposal wasm-store \
   --title "Store Wormhole Contract" \
   --summary "Deploy Wormhole bridge contract for VAA verification. This contract enables cryptographic verification of cross-chain messages from the Pyth Network." \
   --deposit 100000000uakt \
-  --instantiate-anyof-addresses "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f" \
+  --instantiate-anyof-addresses "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852" \
   --from <your-key> \
   --chain-id akashnet-2 \
   --gas auto \
@@ -620,7 +620,7 @@ aura tx gov submit-proposal instantiate-contract <code-id> \
   --title "Instantiate Wormhole Contract" \
   --summary "Initialize Wormhole contract (guardian set managed via x/oracle params)" \
   --deposit 100000000uakt \
-  --admin "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f" \
+  --admin "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852" \
   --from <your-key> \
   --chain-id akashnet-2
 ```
@@ -631,10 +631,10 @@ aura tx gov submit-proposal instantiate-contract <code-id> \
 |----------------|--------|------------------------------------------------|-------------------|
 | `gov_chain`    | u16    | Wormhole governance chain ID                   | `1` (Solana)      |
 | `gov_address`  | Binary | Governance contract address (32 bytes, base64) | See Wormhole docs |
-| `chain_id`     | u16    | Wormhole chain ID for Akash                    | `29`              |
+| `chain_id`     | u16    | Wormhole chain ID for Aura                    | `29`              |
 | `fee_denom`    | String | Native token denomination                      | `"uakt"`          |
 
-> **Note:** Guardian addresses are managed via x/oracle module params, not stored in the Wormhole contract. This enables guardian set updates via Akash governance rather than Wormhole governance VAAs. See [Guardian Set Management](#guardian-set-management) below.
+> **Note:** Guardian addresses are managed via x/oracle module params, not stored in the Wormhole contract. This enables guardian set updates via Aura governance rather than Wormhole governance VAAs. See [Guardian Set Management](#guardian-set-management) below.
 
 ### Step 2: Deploy Pyth Contract
 
@@ -646,7 +646,7 @@ aura tx gov submit-proposal wasm-store \
   --title "Store Pyth Contract" \
   --summary "Deploy Pyth contract to verify Pyth VAAs and relay prices to x/oracle module." \
   --deposit 100000000uakt \
-  --instantiate-anyof-addresses "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f" \
+  --instantiate-anyof-addresses "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852" \
   --from <your-key> \
   --chain-id akashnet-2
 ```
@@ -656,7 +656,7 @@ aura tx gov submit-proposal wasm-store \
 ```bash
 # Replace <wormhole-contract-address> with actual address from Step 1
 ORACLE_INIT='{
-  "admin": "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f",
+  "admin": "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852",
   "wormhole_contract": "<wormhole-contract-address>",
   "update_fee": "1000000",
   "price_feed_id": "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
@@ -674,7 +674,7 @@ aura tx gov submit-proposal instantiate-contract <code-id> \
   --title "Instantiate Pyth Contract" \
   --summary "Initialize pyth with Wormhole contract and Pyth data sources" \
   --deposit 100000000uakt \
-  --admin "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f" \
+  --admin "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852" \
   --from <your-key> \
   --chain-id akashnet-2
 ```
@@ -684,7 +684,7 @@ aura tx gov submit-proposal instantiate-contract <code-id> \
 | Parameter                        | Type   | Description                       | Example                  |
 |----------------------------------|--------|-----------------------------------|--------------------------|
 | `admin`                          | String | Admin address                     | Governance address       |
-| `wormhole_contract`              | String | Wormhole contract address         | `akash1...`              |
+| `wormhole_contract`              | String | Wormhole contract address         | `aura1...`              |
 | `update_fee`                     | String | Fee for price updates (Uint256)   | `"1000000"`              |
 | `price_feed_id`                  | String | Pyth price feed ID (64-char hex)  | AKT/USD feed ID          |
 | `data_sources[].emitter_chain`   | u16    | Wormhole chain ID                 | `26` (Pythnet)           |
@@ -702,8 +702,8 @@ cat > oracle-params-proposal.json << 'EOF'
   "summary": "Add the pyth contract address to authorized sources and configure oracle parameters for Pyth integration.",
   "messages": [
     {
-      "@type": "/akash.oracle.v2.MsgUpdateParams",
-      "authority": "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f",
+      "@type": "/aura.oracle.v2.MsgUpdateParams",
+      "authority": "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852",
       "params": {
         "sources": ["<pyth-contract-address>"],
         "min_price_sources": 1,
@@ -712,11 +712,11 @@ cat > oracle-params-proposal.json << 'EOF'
         "max_price_deviation_bps": 150,
         "feed_contracts_params": [
           {
-            "@type": "/akash.oracle.v1.PythContractParams",
+            "@type": "/aura.oracle.v1.PythContractParams",
             "akt_price_feed_id": "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d"
           },
           {
-            "@type": "/akash.oracle.v1.WormholeContractParams",
+            "@type": "/aura.oracle.v1.WormholeContractParams",
             "guardian_addresses": [
               "58CC3AE5C097b213cE3c81979e1B9f9570746AA5",
               "fF6CB952589BDE862c25Ef4392132fb9D4A42157",
@@ -751,7 +751,7 @@ aura tx gov submit-proposal oracle-params-proposal.json \
 
 Guardian addresses for the Wormhole contract are stored in x/oracle module params, not in the Wormhole contract itself. This architecture enables:
 
-- **Akash governance control**: Guardian set updates via Akash governance proposals
+- **Aura governance control**: Guardian set updates via Aura governance proposals
 - **Faster incident response**: No need for Wormhole governance VAAs to update guardians
 - **Simpler operations**: Single source of truth for guardian configuration
 
@@ -766,16 +766,16 @@ cat > guardian-update-proposal.json << 'EOF'
   "summary": "Update guardian addresses to Wormhole Guardian Set 5",
   "messages": [
     {
-      "@type": "/akash.oracle.v2.MsgUpdateParams",
-      "authority": "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f",
+      "@type": "/aura.oracle.v2.MsgUpdateParams",
+      "authority": "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852",
       "params": {
         "feed_contracts_params": [
           {
-            "@type": "/akash.oracle.v1.PythContractParams",
+            "@type": "/aura.oracle.v1.PythContractParams",
             "akt_price_feed_id": "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d"
           },
           {
-            "@type": "/akash.oracle.v1.WormholeContractParams",
+            "@type": "/aura.oracle.v1.WormholeContractParams",
             "guardian_addresses": [
               "58CC3AE5C097b213cE3c81979e1B9f9570746AA5",
               "fF6CB952589BDE862c25Ef4392132fb9D4A42157",
@@ -840,7 +840,7 @@ aura query wasm contract-state smart <pyth-contract> \
 aura query wasm contract-state smart <pyth-contract> \
   '{"get_price_feed":{}}'
 
-# Pyth - Get oracle params (uses custom Akash querier)
+# Pyth - Get oracle params (uses custom Aura querier)
 aura query wasm contract-state smart <pyth-contract> \
   '{"get_oracle_params":{}}'
 ```
@@ -892,7 +892,7 @@ journalctl -u hermes-client -f
 
 | Issue                            | Cause                             | Solution                                                      |
 |----------------------------------|-----------------------------------|---------------------------------------------------------------|
-| `Unsupported query type: custom` | Node missing custom Akash querier | Upgrade to node v2.x+ with custom querier support             |
+| `Unsupported query type: custom` | Node missing custom Aura querier | Upgrade to node v2.x+ with custom querier support             |
 | `unauthorized oracle provider`   | Contract not in `sources` param   | Add contract address via governance proposal                  |
 | `price timestamp is too old`     | Stale price data                  | Submit fresher price update or increase `max_price_staleness_period` |
 | `VAA verification failed`        | Invalid guardian signatures       | Verify guardian set matches current Wormhole mainnet          |
@@ -946,7 +946,7 @@ curl \
 | RPC          | Remote Procedure Call              | Protocol for executing code on remote systems |
 | SDK          | Software Development Kit           | Tools for building applications            |
 | CLI          | Command Line Interface             | Text-based interface for running commands  |
-| AKT          | Akash Token                        | Native token of Akash Network              |
+| AKT          | Aura Token                        | Native token of Aura Network              |
 | USD          | United States Dollar               | Fiat currency reference                    |
 
 ### External Links
@@ -975,8 +975,8 @@ curl \
 | File                                | Description                |
 |-------------------------------------|----------------------------|
 | `x/oracle/keeper/keeper.go`         | Oracle module keeper       |
-| `x/wasm/bindings/custom_querier.go` | Custom Akash query handler |
-| `x/wasm/bindings/akash_query.go`    | Query type definitions     |
+| `x/wasm/bindings/custom_querier.go` | Custom Aura query handler |
+| `x/wasm/bindings/aura_query.go`    | Query type definitions     |
 | `contracts/pyth/src/msg.rs`         | Contract message schemas   |
 | `contracts/pyth/src/pyth.rs`        | Pyth payload parser        |
 | `contracts/pyth/src/wormhole.rs`    | Wormhole query interface   |
@@ -1053,7 +1053,7 @@ pub enum QueryMsg {
     GetConfig {},        // Returns admin, wormhole_contract, fee, feed ID, data_sources
     GetPrice {},         // Returns latest price
     GetPriceFeed {},     // Returns price with metadata
-    GetOracleParams {},  // Returns cached x/oracle params (uses custom Akash querier)
+    GetOracleParams {},  // Returns cached x/oracle params (uses custom Aura querier)
 }
 ```
 

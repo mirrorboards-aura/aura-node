@@ -16,14 +16,14 @@ badge.
 
 Use [`metadata/akt.json`](../metadata/akt.json) for mainnet:
 
-- Name: **Akash Network Token**
+- Name: **Aura Network Token**
 - Symbol: **akt**
 - Decimals: **6**, set on the mint
-- Description: **AKT, the native token of Akash Network, on Solana.**
+- Description: **AKT, the native token of Aura Network, on Solana.**
 - Website: **https://akash.network/**
 
 The image is the existing Cosmos AKT logo from the
-[Cosmos chain registry](https://github.com/cosmos/chain-registry/blob/f98e34339a1d30b4a2734b78d6dfcbba9cb02f8e/akash/images/akt.png),
+[Cosmos chain registry](https://github.com/cosmos/chain-registry/blob/f98e34339a1d30b4a2734b78d6dfcbba9cb02f8e/aura/images/akt.png),
 an unchanged 800-by-800 PNG. The JSON pins that GitHub revision. Its SHA-256 is
 `2f88bb209e166c871439b09c991046318d5fe0291a6f4b4711850d1f89725ce1`.
 
@@ -36,7 +36,7 @@ metadata.
 ## Contract and authority
 
 `set_token_metadata(uri)` creates or updates the canonical Metaplex metadata
-account for the existing AKT mint. It fixes the name to `Akash Network Token`, symbol
+account for the existing AKT mint. It fixes the name to `Aura Network Token`, symbol
 to `akt`, and royalties to zero. Metaplex records the token as fungible. The URI
 must be HTTPS and fit its 200-byte field.
 
@@ -120,7 +120,7 @@ do not expose the testnet to solve a wallet cache or proxy limitation.
 - Verify finalized metadata, the live JSON/logo, unchanged mint authority, and
   supply reconciliation. Check real funded wallets in Phantom, Solflare and the
   other supported wallets before calling display support complete.
-- Publish the canonical mint on official Akash channels. Wallet verification,
+- Publish the canonical mint on official Aura channels. Wallet verification,
   Jupiter and tracker listings are separate launch tasks; metadata does not
   automatically complete them.
 

@@ -1,6 +1,6 @@
 # Four-validator bridge rehearsal
 
-This profile uses the native `akash testnetify` command on an isolated local seed snapshot. It runs four Akash validators, one Solana test validator, the header/proof relayer and three reporter processes. It has separate keys, ledgers and ports from the original single-validator stack.
+This profile uses the native `aura testnetify` command on an isolated local seed snapshot. It runs four Aura validators, one Solana test validator, the header/proof relayer and three reporter processes. It has separate keys, ledgers and ports from the original single-validator stack.
 
 ## Run
 
@@ -22,14 +22,14 @@ Run the commands sequentially. The scenario runner deliberately stops validators
 
 | Service               | Endpoint                 |
 | --------------------- | ------------------------ |
-| Akash validator 0 RPC | `http://127.0.0.1:27657` |
-| Akash validator 1 RPC | `http://127.0.0.1:27667` |
-| Akash validator 2 RPC | `http://127.0.0.1:27677` |
-| Akash validator 3 RPC | `http://127.0.0.1:27687` |
+| Aura validator 0 RPC | `http://127.0.0.1:27657` |
+| Aura validator 1 RPC | `http://127.0.0.1:27667` |
+| Aura validator 2 RPC | `http://127.0.0.1:27677` |
+| Aura validator 3 RPC | `http://127.0.0.1:27687` |
 | Solana RPC            | `http://127.0.0.1:18999` |
 | Solana WebSocket      | `ws://127.0.0.1:19000`   |
 
-The default Akash chain ID is `akash-bridge-v2-testnetify-1`. `AKT_LOCAL_RUN=dev` selects `akash-bridge-v2-testnetify-dev-1` and `../../.cache/solana/run/testnetify-stack-v2-dev/`. Keep that variable set for every command; all run names share these ports. The mint has the same development PDA as the single-validator profile but lives on a different Solana cluster. Reporter configurations pin that cluster's genesis hash.
+The default Aura chain ID is `aura-bridge-v2-testnetify-1`. `AKT_LOCAL_RUN=dev` selects `aura-bridge-v2-testnetify-dev-1` and `../../.cache/solana/run/testnetify-stack-v2-dev/`. Keep that variable set for every command; all run names share these ports. The mint has the same development PDA as the single-validator profile but lives on a different Solana cluster. Reporter configurations pin that cluster's genesis hash.
 
 ```bash
 npm run testnet:down
@@ -43,7 +43,7 @@ Use [the test guide](reproduce.md#burn-indexing-and-restart) to compare balances
 
 ## Initialization and trust
 
-The launcher first creates and runs a funded native Akash seed with `x/sink`, then stops it and saves `seed-snapshot/`. It invokes `akash testnetify` on the working copy, funds four development validator operators and sets a short local governance voting period. The source is newly generated local state, not a mainnet snapshot. Sink starts at genesis with an empty escrow; a separate [existing-chain upgrade rehearsal](reproduce.md#5-existing-chain-upgrade) tests adding sink to an old binary's ledger.
+The launcher first creates and runs a funded native Aura seed with `x/sink`, then stops it and saves `seed-snapshot/`. It invokes `aura testnetify` on the working copy, funds four development validator operators and sets a short local governance voting period. The source is newly generated local state, not a mainnet snapshot. Sink starts at genesis with an empty escrow; a separate [existing-chain upgrade rehearsal](reproduce.md#5-existing-chain-upgrade) tests adding sink to an old binary's ledger.
 
 After the conversion exits, the launcher copies the stopped database to the other validator homes, preserving each node's own consensus key and signing state. All database copies finish before any node starts. The saved conversion marker prevents `testnetify` from running twice. An interrupted mutation without a completion marker fails explicitly; inspect its log and preserved seed before attempting recovery.
 
@@ -57,13 +57,13 @@ The native tool currently logs a repeated database-close error after its complet
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Validator additions    | The same light client authenticates transitions from 1 to 2 to 3 to 4 validators.                                                                                                                     |
 | Invalid deposit        | Direct bank deposits and malformed MsgSink destinations reject without creating a transfer.                                                                                                           |
-| Normal deposit         | MsgSink returns a record ID; 10 AKT mints and three reporters confirm the outcome on Akash.                                                                                                           |
+| Normal deposit         | MsgSink returns a record ID; 10 AKT mints and three reporters confirm the outcome on Aura.                                                                                                           |
 | Invalid recipient      | 3 AKT is permanently voided, then refunded after the challenge window.                                                                                                                                |
 | One validator offline  | The other three continue consensus. The four-entry commit retains one absent entry, and Solana verifies the three signatures.                                                                         |
 | Altered app root       | The light client rejects the changed header and subsequently accepts the genuine signed header.                                                                                                       |
 | Two validators offline | Half the voting power cannot advance consensus. Restoring validators resumes blocks.                                                                                                                  |
 | Pause and retry        | A 2 AKT deposit stays pending while paused, mints after unpausing, and a repeated relay leaves supply unchanged.                                                                                      |
-| Unauthorized void      | An ordinary sender cannot authorize an Akash governance void.                                                                                                                                         |
+| Unauthorized void      | An ordinary sender cannot authorize an Aura governance void.                                                                                                                                         |
 | Governance void        | A real proposal receives validator votes, writes a void order, and its proof permanently voids a 5 AKT deposit on Solana. Reporters refund it after the challenge, including while minting is paused. |
 | Health and restart     | Four nodes agree on a committed block, all services run, all reporters agree with terminal outcomes and propose no duplicate actions, and supply equals accounted escrow.                             |
 
@@ -80,7 +80,7 @@ Everything generated lives under the ignored `../../.cache/solana/run/testnetify
 - `demo-result.json` records the live mint and invalid-recipient refund.
 - `scenarios-result.json` records outage, pause/retry and governance-void results. `scenarios-progress.json` preserves completed checks if a later one fails.
 - `health-result.json` records committed block agreement, reporter scans and reconciled supply. `health-before-restart.json` preserves the first rehearsal's pre-restart comparison.
-- `akash*.log`, `solana.log`, `relayer.log` and `reporter*.log` contain service output.
+- `aura*.log`, `solana.log`, `relayer.log` and `reporter*.log` contain service output.
 
 The directory also contains development private keys. Share individual public result files, not the whole directory.
 
@@ -100,7 +100,7 @@ Run `npm run portal:testnet` with `AKT_TEAM_TESTNET=1`, `AKT_TEAM_HOST`, `AKT_TE
 
 When the proxy publishes Solana on a different port, set `AKT_TEAM_SOLANA_RPC_PORT` to that public RPC port. Status responses advertise it and the next port for WebSocket; local service connections still use `AKT_SOLANA_RPC_PORT`. For the hosted testnet, public 18999/19000 forward to loopback 18799/18800. Keep those forwarding and firewall rules in place.
 
-The API is version 2. Configuration reports the transfer minimum and maximum, account epoch cap, and aggregate epoch cap in uakt. The minimum is positive while deposits are enabled. Zero disables the account cap. Both sending caps may be below the transfer maximum. Limits use Akash's configured native quota period. Owner history returns the newest 100 records, newest first, at one committed height, with a required `truncated` flag. Older records remain accessible by ID. Discovered rows have `txHash: null` and a required composite ID. Their `createdAt` is null only when the creation height is below the node's earliest retained block; other block or status failures return 503. ID receipts need no transaction index. Transaction receipts retain byte/hash/message/response/record binding. Missing and pruned state fail instead of becoming an empty history.
+The API is version 2. Configuration reports the transfer minimum and maximum, account epoch cap, and aggregate epoch cap in uakt. The minimum is positive while deposits are enabled. Zero disables the account cap. Both sending caps may be below the transfer maximum. Limits use Aura's configured native quota period. Owner history returns the newest 100 records, newest first, at one committed height, with a required `truncated` flag. Older records remain accessible by ID. Discovered rows have `txHash: null` and a required composite ID. Their `createdAt` is null only when the creation height is below the node's earliest retained block; other block or status failures return 503. ID receipts need no transaction index. Transaction receipts retain byte/hash/message/response/record binding. Missing and pruned state fail instead of becoming an empty history.
 
 `local/team-contracts.ts` mirrors the portal's public contract. Holds and the five financial statuses remain separate. On-chain status 3 maps to HTTP `void_requested`; Solana `voided` remains a confirmed outcome. Origin allowlists, bounded proxy requests and responses, network genesis pins and concise errors remain enforced. The adapter logs error classes without secret-bearing messages, stacks or request bodies.
 

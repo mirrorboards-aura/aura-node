@@ -12,17 +12,17 @@ import (
 	"github.com/gagliardetto/solana-go"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 const (
 	uakt        = "uakt"
-	reportMsg   = "/akash.sink.v1.MsgReportOutcome"
-	vetoMsg     = "/akash.sink.v1.MsgVetoVoid"
-	refundMsg   = "/akash.sink.v1.MsgFinalizeRefund"
+	reportMsg   = "/aura.sink.v1.MsgReportOutcome"
+	vetoMsg     = "/aura.sink.v1.MsgVetoVoid"
+	refundMsg   = "/aura.sink.v1.MsgFinalizeRefund"
 	reporter    = "reporter"
 	baseTime    = int64(86410)
 	baseEpoch   = uint64(57)
@@ -44,7 +44,7 @@ func dec(t *testing.T, s string) sdkmath.LegacyDec {
 func testID(t *testing.T, sequence uint64) sinkid.ID {
 	t.Helper()
 
-	owner, err := bech32.ConvertAndEncode("akash", bytes.Repeat([]byte{42}, 20))
+	owner, err := bech32.ConvertAndEncode("aura", bytes.Repeat([]byte{42}, 20))
 	require.NoError(t, err)
 
 	id, err := sinkid.Parse(owner + "/1/" + sdkmath.NewIntFromUint64(sequence).String())
@@ -211,7 +211,7 @@ func TestPolicy(t *testing.T) {
 		limit := uint64(710)
 		limited := policy.Observed{Kind: policy.KindAbsent, ContextSlot: 110, SlotLimit: &limit}
 		p := plan(t, reporter, s, limited)
-		require.Contains(t, p.Alerts, "Akash reports a Solana slot beyond any plausible finalized slot")
+		require.Contains(t, p.Alerts, "Aura reports a Solana slot beyond any plausible finalized slot")
 		require.Len(t, p.Messages, 1)
 
 		s.Transfer.Settlement.Hold = sinkv1.HoldVeto
@@ -272,7 +272,7 @@ func TestPolicy(t *testing.T) {
 		require.Empty(t, plan(t, reporter, s, resolved(sinkv1.OutcomeVoided)).Messages)
 
 		conflict := plan(t, reporter, s, resolved(sinkv1.OutcomeMinted))
-		require.Contains(t, conflict.Alerts, "Akash settlement contradicts finalized Solana outcome")
+		require.Contains(t, conflict.Alerts, "Aura settlement contradicts finalized Solana outcome")
 		requireMessages(t, []string{reportMsg}, conflict)
 		require.Equal(t, uint64(1), s.Transfer.Settlement.Policy.Version)
 		require.NotNil(t, s.Transfer.Settlement.GovernanceObservation)
@@ -465,9 +465,9 @@ func TestVetoReason(t *testing.T) {
 }
 
 func TestAlerts(t *testing.T) {
-	require.Equal(t, "Akash reports a Solana slot beyond any plausible finalized slot", policy.AlertFabricatedSlot)
-	require.Equal(t, "Akash reports an outcome without a finalized Solana status", policy.AlertNoStatus)
-	require.Equal(t, "Akash settlement contradicts finalized Solana outcome", policy.AlertContradiction)
+	require.Equal(t, "Aura reports a Solana slot beyond any plausible finalized slot", policy.AlertFabricatedSlot)
+	require.Equal(t, "Aura reports an outcome without a finalized Solana status", policy.AlertNoStatus)
+	require.Equal(t, "Aura settlement contradicts finalized Solana outcome", policy.AlertContradiction)
 	require.Equal(t, "Transfer requires governance review", policy.AlertGovernanceReview)
 }
 

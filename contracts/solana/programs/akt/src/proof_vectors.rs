@@ -145,7 +145,7 @@ fn sdk_settlements_bind_every_status_and_preserve_the_authorization() {
             );
         }
         if text("name") == "maximum_evidence" {
-            assert_eq!(value.len(), 6519);
+            assert_eq!(value.len(), 6453);
         }
     }
 }

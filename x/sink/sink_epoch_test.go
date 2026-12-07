@@ -8,13 +8,13 @@ import (
 	abci "github.com/cometbft/cometbft/abci/types"
 	"github.com/stretchr/testify/require"
 
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	types "pkg.akt.dev/go/node/sink/v1"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 func (h *testSuite) quotaEpoch(t *testing.T) epochstypes.EpochInfo {
 	t.Helper()
-	epoch, err := h.a.Keepers.Akash.Epochs.GetEpoch(h.ctx(), "day")
+	epoch, err := h.a.Keepers.Aura.Epochs.GetEpoch(h.ctx(), "day")
 	require.NoError(t, err)
 
 	return epoch
@@ -22,8 +22,8 @@ func (h *testSuite) quotaEpoch(t *testing.T) epochstypes.EpochInfo {
 
 func (h *testSuite) setQuotaEpoch(t *testing.T, epoch epochstypes.EpochInfo) {
 	t.Helper()
-	require.NoError(t, h.a.Keepers.Akash.Epochs.RemoveEpoch(h.ctx(), "day"))
-	require.NoError(t, h.a.Keepers.Akash.Epochs.AddEpoch(h.ctx(), epoch))
+	require.NoError(t, h.a.Keepers.Aura.Epochs.RemoveEpoch(h.ctx(), "day"))
+	require.NoError(t, h.a.Keepers.Aura.Epochs.AddEpoch(h.ctx(), epoch))
 }
 
 func (h *testSuite) catchUpQuotaEpoch(t *testing.T) {
@@ -85,7 +85,7 @@ func TestSinkNativeEpochBoundaries(t *testing.T) {
 			require.Equal(t, types.ErrSendCapReached.ABCICode(), res.Code)
 			h.commitBlock(t, end.Add(time.Nanosecond))
 			require.Equal(t, int64(2), h.quotaEpoch(t).CurrentEpoch)
-			before, err := h.a.Keepers.Akash.Sink.ExportGenesis(h.ctx())
+			before, err := h.a.Keepers.Aura.Sink.ExportGenesis(h.ctx())
 			require.NoError(t, err)
 			require.Equal(t, types.EpochUsage{
 				Epoch:  1,
@@ -95,16 +95,16 @@ func TestSinkNativeEpochBoundaries(t *testing.T) {
 				Epoch:  2,
 				Amount: coin(0),
 			}, h.state().SendUsage)
-			account, err := h.a.Keepers.Akash.Sink.NewQuerier().Account(h.ctx(), &types.QueryAccountRequest{Owner: h.sender.String()})
+			account, err := h.a.Keepers.Aura.Sink.NewQuerier().Account(h.ctx(), &types.QueryAccountRequest{Owner: h.sender.String()})
 			require.NoError(t, err)
 			require.Equal(t, uint64(2), account.Epoch)
 			require.True(t, account.Usage.EpochSent.IsZero())
-			after, err := h.a.Keepers.Akash.Sink.ExportGenesis(h.ctx())
+			after, err := h.a.Keepers.Aura.Sink.ExportGenesis(h.ctx())
 			require.NoError(t, err)
 			require.Equal(t, before, after)
 
 			stateReply, err := h.a.Query(context.Background(), &abci.RequestQuery{
-				Path:   "/akash.sink.v1.Query/State",
+				Path:   "/aura.sink.v1.Query/State",
 				Height: exhaustedHeight,
 			})
 			require.NoError(t, err)
@@ -118,7 +118,7 @@ func TestSinkNativeEpochBoundaries(t *testing.T) {
 			request, err := (&epochstypes.QueryCurrentEpochRequest{Identifier: "day"}).Marshal()
 			require.NoError(t, err)
 			nativeReply, err := h.a.Query(context.Background(), &abci.RequestQuery{
-				Path:   "/akash.epochs.v1beta1.Query/CurrentEpoch",
+				Path:   "/aura.epochs.v1beta1.Query/CurrentEpoch",
 				Data:   request,
 				Height: exhaustedHeight,
 			})

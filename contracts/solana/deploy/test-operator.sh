@@ -46,7 +46,7 @@ if (role === 'reporter') {
 }
 writeFileSync(`${fixture}/mainnet.json`, JSON.stringify(config));
 writeFileSync(`${fixture}/testnet.json`, JSON.stringify({ ...config,
-  akashChainId: 'akash-bridge-v2-release-test-1', solanaGenesisHash: program,
+  auraChainId: 'aura-bridge-v2-release-test-1', solanaGenesisHash: program,
 }));
 JS
 # Neither check loads the deliberately unreadable signing key nor contacts RPC.

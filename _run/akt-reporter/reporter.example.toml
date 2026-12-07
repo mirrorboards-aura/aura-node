@@ -8,16 +8,16 @@ network = "mainnet"
 # send transactions; false previews only
 broadcast = false
 
-# reporter akash1... address (required)
+# reporter aura1... address (required)
 reporter = ""
 
-# Akash chain ID (required)
+# Aura chain ID (required)
 chain-id = ""
 
-# Akash RPC URL: tcp, http or https, no credentials
+# Aura RPC URL: tcp, http or https, no credentials
 node = "tcp://localhost:26657"
 
-# Akash gRPC host:port
+# Aura gRPC host:port
 grpc-addr = "localhost:9090"
 
 # use plaintext gRPC for a non-loopback address; loopback always uses plaintext
@@ -82,8 +82,8 @@ page-size = 500
 # pass workers, 1 to 256
 workers = 16
 
-# concurrent Akash requests, 1 to 256
-akash-concurrency = 32
+# concurrent Aura requests, 1 to 256
+aura-concurrency = 32
 
 # concurrent Solana requests, 1 to 64
 solana-concurrency = 8

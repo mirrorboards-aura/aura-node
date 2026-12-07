@@ -10,9 +10,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkquery "github.com/cosmos/cosmos-sdk/types/query"
 
-	types "pkg.akt.dev/go/node/cert/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 
-	"pkg.akt.dev/node/v2/util/query"
+	"github.com/mirrorboards-aura/aura-node/util/query"
 )
 
 // Querier is used as Keeper will have duplicate methods if used directly, and gRPC names take precedence over keeper

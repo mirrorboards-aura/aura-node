@@ -25,7 +25,7 @@ export async function createKey(role: "relayer" | "reporter", path: string) {
     address = key.publicKey.toBase58();
   } else {
     const key = randomBytes(32);
-    const wallet = await DirectSecp256k1Wallet.fromKey(key, "akash");
+    const wallet = await DirectSecp256k1Wallet.fromKey(key, "aura");
     const [account] = await wallet.getAccounts();
     contents = key.toString("hex");
     address = account.address;

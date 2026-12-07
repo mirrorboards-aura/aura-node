@@ -15,11 +15,11 @@ import (
 	cdctypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
-	types "pkg.akt.dev/go/node/take/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/take/v1"
 
-	"pkg.akt.dev/node/v2/x/take/handler"
-	"pkg.akt.dev/node/v2/x/take/keeper"
-	"pkg.akt.dev/node/v2/x/take/simulation"
+	"github.com/mirrorboards-aura/aura-node/x/take/handler"
+	"github.com/mirrorboards-aura/aura-node/x/take/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/take/simulation"
 )
 
 var (

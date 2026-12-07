@@ -21,7 +21,7 @@ Generate changelog entries in `upgrades/CHANGELOG.md` for any upgrade version un
    utypes.RegisterMigration(moduleName, version, handlerFn)
    ```
    - `moduleName` is a Go constant (e.g., `dv1.ModuleName`). Resolve it:
-     1. Find the import alias (e.g., `dv1 "pkg.akt.dev/go/node/deployment/v1"`)
+     1. Find the import alias (e.g., `dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"`)
      2. Search the imported package for `ModuleName` constant definition to get the actual string value
    - `version` is a `uint64` — this is the **from** version. The **to** version is `version + 1`.
    - Record each migration as: `moduleName version -> version+1`
@@ -76,6 +76,6 @@ Generate changelog entries in `upgrades/CHANGELOG.md` for any upgrade version un
 ## Important notes
 
 - Store key constants may be named `StoreKey` or `ModuleName` — both are used as store identifiers. Resolve whichever constant appears in the code.
-- When resolving Go constants from external packages, search under the Go module cache or use `go doc` if needed. The packages typically follow the pattern `pkg.akt.dev/go/node/<module>/<version>`.
+- When resolving Go constants from external packages, search under the Go module cache or use `go doc` if needed. The packages typically follow the pattern `github.com/mirrorboards-aura/aura-chain-sdk/go/node/<module>/<version>`.
 - If a constant cannot be resolved, use the raw Go expression as a placeholder (e.g., `` `epochstypes.StoreKey` ``) and warn the user.
 - Multiple versions may need entries — process them all in one run, inserting newest first after the delimiter.

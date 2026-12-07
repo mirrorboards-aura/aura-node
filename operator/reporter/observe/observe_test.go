@@ -19,24 +19,24 @@ import (
 	"github.com/gagliardetto/solana-go"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/observe"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/observe"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 const (
 	contextSlot  = uint64(110)
 	resolvedSlot = uint64(100)
-	chainID      = "akash-1"
+	chainID      = "aura-1"
 	maxAge       = 60 * time.Second
 	// slotLead is defaultSlotLead(60) of the TS reporter: (60 + 60) × 5.
 	slotLead = uint64(600)
-	vetoMsg  = "/akash.sink.v1.MsgVetoVoid"
+	vetoMsg  = "/aura.sink.v1.MsgVetoVoid"
 	reporter = "reporter"
 
 	errStatusID      = "wrong status transfer ID"
@@ -80,7 +80,7 @@ func withRecord(change func(*sinkid.Record)) option { return func(f *fixture) { 
 func mustBech(t *testing.T, raw []byte) string {
 	t.Helper()
 
-	s, err := bech32.ConvertAndEncode("akash", raw)
+	s, err := bech32.ConvertAndEncode("aura", raw)
 	require.NoError(t, err)
 
 	return s
@@ -350,8 +350,8 @@ func TestObserverFromTS(t *testing.T) {
 			{"owner", func(f *fixture, _ *sinkid.Record) {
 				f.setAccount(f.address, func(a *simnode.Account) { a.Owner = solana.SystemProgramID })
 			}, "wrong transfer status owner"},
-			{"amount", func(_ *fixture, rec *sinkid.Record) { rec.Amount++ }, "mint amount differs from Akash deposit"},
-			{"recipient", func(_ *fixture, rec *sinkid.Record) { rec.Recipient = seedKey("x") }, "mint recipient differs from Akash deposit"},
+			{"amount", func(_ *fixture, rec *sinkid.Record) { rec.Amount++ }, "mint amount differs from Aura deposit"},
+			{"recipient", func(_ *fixture, rec *sinkid.Record) { rec.Recipient = seedKey("x") }, "mint recipient differs from Aura deposit"},
 			{"stale", func(f *fixture, _ *sinkid.Record) {
 				f.solana(func(s *simnode.Solana) { s.BlockTimes[contextSlot] = -time.Hour })
 			}, "stale Solana finalized state"},
@@ -523,7 +523,7 @@ func TestObserverFromTS(t *testing.T) {
 		rec := f.record
 		rec.Amount++
 		_, err = observeOne(t, o, rec, nil, &initial.Observation)
-		require.EqualError(t, err, "mint amount differs from Akash deposit")
+		require.EqualError(t, err, "mint amount differs from Aura deposit")
 
 		f.clock.Advance(maxAge + time.Second)
 		_, err = observeOne(t, o, f.record, nil, &initial.Observation)
@@ -573,7 +573,7 @@ func TestObserverFromTS(t *testing.T) {
 		rec := f.record
 		rec.Amount = 9007199254740992
 		_, err = observeOne(t, f.observer(nil, nil), rec, nil, nil)
-		require.EqualError(t, err, "mint amount differs from Akash deposit")
+		require.EqualError(t, err, "mint amount differs from Aura deposit")
 	})
 
 	t.Run("a pinned light client fails closed when governance re-pins", func(t *testing.T) {
@@ -734,7 +734,7 @@ func TestDeploymentChecks(t *testing.T) {
 		}, "wrong configured mint"},
 		{"bridge chain", func(f *fixture) {
 			f.setAccount(f.bridge, func(a *simnode.Account) {
-				a.Data = simnode.EncodeBridgeConfig(simnode.BridgeConfig{LightClientProgram: f.lightClient, ChainID: "akash-2"})
+				a.Data = simnode.EncodeBridgeConfig(simnode.BridgeConfig{LightClientProgram: f.lightClient, ChainID: "aura-2"})
 			})
 		}, "wrong bridge origin chain"},
 		{"mint missing", func(f *fixture) { f.removeAccount(f.mint) }, "AKT mint account is missing"},

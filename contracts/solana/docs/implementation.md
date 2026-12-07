@@ -2,7 +2,7 @@
 
 Paths are relative to `contracts/solana`. This workspace contains the AKT
 Solana program, its relayer and reporters, and the build/deployment tools.
-Akash's native `x/sink` module and the public `chain-sdk` types live outside it.
+Aura's native `x/sink` module and the public `chain-sdk` types live outside it.
 
 ## Contents
 
@@ -14,11 +14,11 @@ Akash's native `x/sink` module and the public `chain-sdk` types live outside it.
 
 ## Follow a transfer
 
-1. A wallet submits `MsgSink` to Akash. Native `x/sink` locks the AKT and stores
+1. A wallet submits `MsgSink` to Aura. Native `x/sink` locks the AKT and stores
    a transfer identified by `owner/height/sequence`.
 2. [`local/relay.ts`](../local/relay.ts) discovers the transfer through native
    queries. It obtains a storage proof and updates the Solana light client
-   when a newer authenticated Akash root is needed.
+   when a newer authenticated Aura root is needed.
 3. The relayer uploads the proof through
    [`instructions/proof_buffer.rs`](../programs/akt/src/instructions/proof_buffer.rs).
    Uploads are sequential, bounded, and owned by their submitter.
@@ -28,7 +28,7 @@ Akash's native `x/sink` module and the public `chain-sdk` types live outside it.
 5. [`reporter/solana.ts`](../reporter/solana.ts) reads the finalized outcome and
    transaction evidence. [`reporter/policy.ts`](../reporter/policy.ts) decides
    which native report or refund action is eligible.
-6. Reporters submit signed transactions to Akash. Native `x/sink` handles
+6. Reporters submit signed transactions to Aura. Native `x/sink` handles
    quorum, challenge timing, settlement, and refunds.
 
 A governance void follows the same proof-upload path.
@@ -64,7 +64,7 @@ The ICS07 Tendermint verifier and access manager come from the full
 [`scripts/setup-light-client.sh`](../scripts/setup-light-client.sh) builds them
 and checks their generated IDLs against [`idls/`](../idls/README.md).
 
-ICS07 verifies signed Akash headers and stores consensus roots. The access
+ICS07 verifies signed Aura headers and stores consensus roots. The access
 manager controls who can submit header updates. AKT reads these authenticated
 accounts and verifies membership locally through the pinned membership library.
 It does not call ICS07's membership instruction by CPI.
@@ -78,7 +78,7 @@ header updates, freezing, pruning, and relayer permissions.
 
 | File                                                                                        | What it does                                                                     |
 | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [`reporter/akash.ts`](../reporter/akash.ts)                                                 | Read native queries at a fixed committed height.                                 |
+| [`reporter/aura.ts`](../reporter/aura.ts)                                                 | Read native queries at a fixed committed height.                                 |
 | [`local/open-transfers.ts`](../local/open-transfers.ts)                                     | Discover transfers with the server's pagination tokens.                          |
 | [`local/proof-job.ts`](../local/proof-job.ts) and [`local/durable.ts`](../local/durable.ts) | Persist proof jobs and signed transaction recovery state.                        |
 | [`shared/id.ts`](../shared/id.ts) and [`shared/proof.ts`](../shared/proof.ts)               | Share identity, proof, and Solana account derivation between clients.            |

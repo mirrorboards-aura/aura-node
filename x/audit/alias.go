@@ -1,9 +1,9 @@
 package audit
 
 import (
-	types "pkg.akt.dev/go/node/audit/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
 
-	"pkg.akt.dev/node/v2/x/audit/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 )
 
 const (

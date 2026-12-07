@@ -1,4 +1,4 @@
-package akash
+package aura
 
 import (
 	"net/http"
@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/status"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 func TestLegacySimulationEffectiveGas(t *testing.T) {

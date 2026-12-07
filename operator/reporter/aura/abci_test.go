@@ -1,4 +1,4 @@
-package akash
+package aura
 
 import (
 	"bytes"
@@ -38,9 +38,9 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 type abciWireRequest struct {
@@ -107,7 +107,7 @@ func mockABCI(t *testing.T, query func(*http.Request, abciWireRequest) abci.Resp
 
 func TestABCIGeneratedQueries(t *testing.T) {
 	id := sinkv1.ID{
-		Owner:    "akash1fixture",
+		Owner:    "aura1fixture",
 		Height:   17,
 		Sequence: 9,
 	}
@@ -127,11 +127,11 @@ func TestABCIGeneratedQueries(t *testing.T) {
 		pathParams:    &sinkv1.QueryParamsRequest{},
 		pathReporters: &sinkv1.QueryReportersRequest{Version: 7},
 		pathTransfer:  &sinkv1.QueryTransferRequest{ID: id},
-		"/akash.sink.v1.Query/Transfers": &sinkv1.QueryTransfersRequest{
+		"/aura.sink.v1.Query/Transfers": &sinkv1.QueryTransfersRequest{
 			Status:     sinkv1.StatusTransferPending,
 			Pagination: page,
 		},
-		"/akash.sink.v1.Query/Disputes": &sinkv1.QueryDisputesRequest{Pagination: page},
+		"/aura.sink.v1.Query/Disputes": &sinkv1.QueryDisputesRequest{Pagination: page},
 	}
 
 	responses := map[string]proto.Message{
@@ -143,8 +143,8 @@ func TestABCIGeneratedQueries(t *testing.T) {
 			},
 		},
 		pathTransfer:                     &sinkv1.QueryTransferResponse{},
-		"/akash.sink.v1.Query/Transfers": &sinkv1.QueryTransfersResponse{Pagination: pageResult},
-		"/akash.sink.v1.Query/Disputes":  &sinkv1.QueryDisputesResponse{Pagination: pageResult},
+		"/aura.sink.v1.Query/Transfers": &sinkv1.QueryTransfersResponse{Pagination: pageResult},
+		"/aura.sink.v1.Query/Disputes":  &sinkv1.QueryDisputesResponse{Pagination: pageResult},
 	}
 
 	var calls atomic.Int64
@@ -190,11 +190,11 @@ func TestABCIGeneratedQueries(t *testing.T) {
 	call(pathTransfer, func(ctx context.Context, o ...grpc.CallOption) (proto.Message, error) {
 		return c.sink.Transfer(ctx, requests[pathTransfer].(*sinkv1.QueryTransferRequest), o...)
 	})
-	call("/akash.sink.v1.Query/Transfers", func(ctx context.Context, o ...grpc.CallOption) (proto.Message, error) {
-		return c.sink.Transfers(ctx, requests["/akash.sink.v1.Query/Transfers"].(*sinkv1.QueryTransfersRequest), o...)
+	call("/aura.sink.v1.Query/Transfers", func(ctx context.Context, o ...grpc.CallOption) (proto.Message, error) {
+		return c.sink.Transfers(ctx, requests["/aura.sink.v1.Query/Transfers"].(*sinkv1.QueryTransfersRequest), o...)
 	})
-	call("/akash.sink.v1.Query/Disputes", func(ctx context.Context, o ...grpc.CallOption) (proto.Message, error) {
-		return c.sink.Disputes(ctx, requests["/akash.sink.v1.Query/Disputes"].(*sinkv1.QueryDisputesRequest), o...)
+	call("/aura.sink.v1.Query/Disputes", func(ctx context.Context, o ...grpc.CallOption) (proto.Message, error) {
+		return c.sink.Disputes(ctx, requests["/aura.sink.v1.Query/Disputes"].(*sinkv1.QueryDisputesRequest), o...)
 	})
 	require.Equal(t, int64(6), calls.Load())
 }
@@ -298,7 +298,7 @@ func TestABCIHeightNotFoundAndUnavailable(t *testing.T) {
 
 		return *response
 	})
-	id := sinkid.ID{Owner: "akash1fixture"}
+	id := sinkid.ID{Owner: "aura1fixture"}
 	_, err := c.Transfer(t.Context(), 42, id)
 	require.ErrorIs(t, err, ErrRecordNotFound)
 	for _, m := range []int64{1, 2, 3, 4} {

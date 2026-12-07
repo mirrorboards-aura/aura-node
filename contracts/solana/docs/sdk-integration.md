@@ -4,7 +4,7 @@
 
 The TypeScript barrel exports `Sink_ID` and `Sink_Status`. Identity and all 64-bit values use bigint internally and decimal strings at JSON boundaries. Use `shared/id.ts` for parsing, canonical IDs and byte encodings; never convert identity fields to Number.
 
-Canonical queries are `Transfer`, `Transfers`, `Disputes`, `Account`, `State`, `Params` and `Reporters`. REST uses `/akash/sink/v1/transfers/{owner}/{height}/{sequence}`, `/transfers`, `/disputes`, `/accounts/{owner}` and `/state`. `State` contains totals and epoch usage; `Params` contains configuration; `Reporters` version 0 returns the current policy, a positive version selects that policy, and maximum uint64 selects retained history. Read all three at one committed height. Reporter policy thresholds are decimal strings, not integer vote counts. Transfer history supports owner and financial-status filters with opaque server-issued pagination keys. Disputes include held terminal records. Use a fixed committed height throughout each page sequence; pruned state fails the request.
+Canonical queries are `Transfer`, `Transfers`, `Disputes`, `Account`, `State`, `Params` and `Reporters`. REST uses `/aura/sink/v1/transfers/{owner}/{height}/{sequence}`, `/transfers`, `/disputes`, `/accounts/{owner}` and `/state`. `State` contains totals and epoch usage; `Params` contains configuration; `Reporters` version 0 returns the current policy, a positive version selects that policy, and maximum uint64 selects retained history. Read all three at one committed height. Reporter policy thresholds are decimal strings, not integer vote counts. Transfer history supports owner and financial-status filters with opaque server-issued pagination keys. Disputes include held terminal records. Use a fixed committed height throughout each page sequence; pruned state fails the request.
 
 `MsgSinkResponse.id` contains the composite identity. Transaction-hash receipts bind the successful sole MsgSink, response ID, sender, block height, recipient and amount to the immutable record. ID receipts and owner history use canonical state queries and require no transaction index.
 
@@ -27,7 +27,7 @@ run from the node repository root with Node 24.22.1:
   mkdir -p "$cache"
   sdk_dir=$(mktemp -d "$cache/sdk.XXXXXX")
   trap 'rm -rf "$sdk_dir"' EXIT
-  version=$(GOWORK=off go list -mod=readonly -m -f '{{.Version}}' pkg.akt.dev/go)
+  version=$(GOWORK=off go list -mod=readonly -m -f '{{.Version}}' github.com/mirrorboards-aura/aura-chain-sdk/go)
   git clone --depth 1 --branch "go/$version" https://github.com/akash-network/chain-sdk.git "$sdk_dir"
   cd "$sdk_dir/ts"
   npm ci

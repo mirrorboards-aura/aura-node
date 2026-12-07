@@ -1,7 +1,7 @@
 import {
   Observation,
   Outcome,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import {
   Program,
   utils,
@@ -75,7 +75,7 @@ export interface SolanaConfig {
   mint: web3.PublicKey;
   // A pin stops observation when governance re-pins. Unset follows the bridge.
   lightClientProgram?: web3.PublicKey;
-  akashChainId: string;
+  auraChainId: string;
   maxAgeSeconds: number;
   maxSlotLead?: number;
 }
@@ -236,7 +236,7 @@ export class SolanaObserver {
     assert.ok(launch.mint.equals(this.config.mint), "wrong configured mint");
     assert.equal(
       bridge.chainId,
-      this.config.akashChainId,
+      this.config.auraChainId,
       "wrong bridge origin chain",
     );
     this.checkLightClient(bridge.lightClientProgram, contextSlot);
@@ -323,11 +323,11 @@ export class SolanaObserver {
       assert.equal(
         BigInt(status.outcome.minted.amount.toString()),
         record.amount,
-        "mint amount differs from Akash deposit",
+        "mint amount differs from Aura deposit",
       );
       assert.ok(
         status.outcome.minted.recipient.equals(record.recipient),
-        "mint recipient differs from Akash deposit",
+        "mint recipient differs from Aura deposit",
       );
       outcome = Outcome.OUTCOME_MINTED;
     } else if ("voided" in status.outcome) {
@@ -346,7 +346,7 @@ export class SolanaObserver {
     };
   }
 
-  // `reported` holds the Akash votes and governance observation for this
+  // `reported` holds the Aura votes and governance observation for this
   // transfer.
   async observe(
     record: Record,

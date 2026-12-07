@@ -17,9 +17,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/util/query"
+	"github.com/mirrorboards-aura/aura-node/util/query"
 )
 
 // remapOwners replaces the owners of populatedGenesis with addresses of the given length.
@@ -523,9 +523,9 @@ func TestQueryRequestValidation(t *testing.T) {
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
 	_, err = q.Account(ctx, nil)
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
-	_, err = q.Account(ctx, &types.QueryAccountRequest{Owner: "akash1invalid"})
+	_, err = q.Account(ctx, &types.QueryAccountRequest{Owner: "aura1invalid"})
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
-	_, err = q.Transfers(ctx, &types.QueryTransfersRequest{Owner: "akash1invalid"})
+	_, err = q.Transfers(ctx, &types.QueryTransfersRequest{Owner: "aura1invalid"})
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
 	_, err = q.Transfers(ctx, &types.QueryTransfersRequest{Status: types.Status(9)})
 	require.Equal(t, codes.InvalidArgument, status.Code(err))

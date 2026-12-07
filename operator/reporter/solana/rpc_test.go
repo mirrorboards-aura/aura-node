@@ -14,7 +14,7 @@ import (
 	"github.com/gagliardetto/solana-go"
 	"github.com/stretchr/testify/require"
 
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 const (

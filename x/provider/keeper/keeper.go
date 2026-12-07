@@ -6,7 +6,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	types "pkg.akt.dev/go/node/provider/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 )
 
 type IKeeper interface {

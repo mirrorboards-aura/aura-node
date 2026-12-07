@@ -28,22 +28,22 @@ import (
 	ibctransfertypes "github.com/cosmos/ibc-go/v10/modules/apps/transfer/types"
 	"github.com/stretchr/testify/require"
 
-	dv1 "pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	htypes "pkg.akt.dev/go/node/hold/v1"
-	"pkg.akt.dev/go/sdkutil"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/testutil/state"
-	"pkg.akt.dev/node/v2/x/hold"
-	holdkeeper "pkg.akt.dev/node/v2/x/hold/keeper"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	"github.com/mirrorboards-aura/aura-node/x/hold"
+	holdkeeper "github.com/mirrorboards-aura/aura-node/x/hold/keeper"
 )
 
 // suite drives a full app through FinalizeBlock and Commit, so EndBlock
 // ordering, the ante chain and bank restrictions all run as on a chain.
 type suite struct {
 	t      *testing.T
-	a      *app.AkashApp
+	a      *app.AuraApp
 	height int64
 	now    time.Time
 }
@@ -110,7 +110,7 @@ func (h *suite) tx(t *testing.T, key *secp256k1.PrivKey, msgs ...sdk.Msg) []byte
 	signBytes, err := authsign.GetSignBytesAdapter(context.Background(), cfg.SignModeHandler(), signing.SignMode_SIGN_MODE_DIRECT,
 		authsign.SignerData{
 			Address:       sender.String(),
-			ChainID:       "akash-1",
+			ChainID:       "aura-1",
 			AccountNumber: account.GetAccountNumber(),
 			Sequence:      account.GetSequence(),
 			PubKey:        key.PubKey(),
@@ -243,7 +243,7 @@ func (h *suite) balance(addr sdk.AccAddress) sdk.Coin {
 func (h *suite) held(t *testing.T, wallet sdk.AccAddress) sdk.Coins {
 	t.Helper()
 
-	held, err := h.a.Keepers.Akash.Hold.GetBalance(h.ctx(), wallet)
+	held, err := h.a.Keepers.Aura.Hold.GetBalance(h.ctx(), wallet)
 	require.NoError(t, err)
 
 	return held
@@ -252,7 +252,7 @@ func (h *suite) held(t *testing.T, wallet sdk.AccAddress) sdk.Coins {
 func (h *suite) pending(t *testing.T, wallet sdk.AccAddress) bool {
 	t.Helper()
 
-	frozen, err := h.a.Keepers.Akash.Hold.IsFrozen(h.ctx(), wallet)
+	frozen, err := h.a.Keepers.Aura.Hold.IsFrozen(h.ctx(), wallet)
 	require.NoError(t, err)
 
 	return frozen
@@ -261,7 +261,7 @@ func (h *suite) pending(t *testing.T, wallet sdk.AccAddress) bool {
 func (h *suite) addPending(t *testing.T, wallets ...sdk.AccAddress) {
 	t.Helper()
 
-	require.NoError(t, h.a.Keepers.Akash.Hold.FreezeWallets(h.ctx(), wallets))
+	require.NoError(t, h.a.Keepers.Aura.Hold.FreezeWallets(h.ctx(), wallets))
 }
 
 // allow lets frozen wallets sign msgs on top of the default allowed messages,
@@ -275,7 +275,7 @@ func (h *suite) allow(t *testing.T, msgs ...sdk.Msg) {
 		params.AllowedMsgs = append(params.AllowedMsgs, sdk.MsgTypeURL(msg))
 	}
 
-	require.NoError(t, h.a.Keepers.Akash.Hold.SetParams(h.ctx(), params))
+	require.NoError(t, h.a.Keepers.Aura.Hold.SetParams(h.ctx(), params))
 }
 
 // spendAll moves every coin wallet holds to to, leaving wallet empty.
@@ -305,7 +305,7 @@ func (h *suite) requireInvariant(t *testing.T) {
 	t.Helper()
 
 	ctx := h.ctx()
-	res, err := h.a.Keepers.Akash.Hold.NewQuerier().Balances(ctx, &htypes.QueryBalancesRequest{})
+	res, err := h.a.Keepers.Aura.Hold.NewQuerier().Balances(ctx, &htypes.QueryBalancesRequest{})
 	require.NoError(t, err)
 
 	total := sdk.NewCoins()
@@ -869,7 +869,7 @@ func TestHoldModuleAccountAtGenesis(t *testing.T) {
 	require.Empty(t, macc.GetPermissions())
 	require.True(t, h.a.Keepers.Cosmos.Bank.BlockedAddr(holdkeeper.Address()))
 
-	g, err := h.a.Keepers.Akash.Hold.ExportGenesis(ctx)
+	g, err := h.a.Keepers.Aura.Hold.ExportGenesis(ctx)
 	require.NoError(t, err)
 	require.Empty(t, g.PendingWallets)
 	require.Empty(t, g.Balances)
@@ -900,12 +900,12 @@ func TestHoldValidateGenesisChecksRegistry(t *testing.T) {
 	require.NoError(t, basic.ValidateGenesis(cdc, txCfg, basic.DefaultGenesis(cdc)))
 
 	g := htypes.DefaultGenesisState()
-	g.Params.AllowedMsgs = append(g.Params.AllowedMsgs, "/akash.hold.v1.MsgNope")
+	g.Params.AllowedMsgs = append(g.Params.AllowedMsgs, "/aura.hold.v1.MsgNope")
 	bz := cdc.MustMarshalJSON(g)
 
 	err := basic.ValidateGenesis(cdc, txCfg, bz)
 	require.ErrorIs(t, err, htypes.ErrInvalidParam)
-	require.ErrorContains(t, err, "/akash.hold.v1.MsgNope is not a registered message")
+	require.ErrorContains(t, err, "/aura.hold.v1.MsgNope is not a registered message")
 
 	require.NoError(t, basic.ValidateGenesis(jsonOnly{cdc}, txCfg, bz))
 }

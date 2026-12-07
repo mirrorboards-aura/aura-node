@@ -192,18 +192,18 @@ docker_manifests:
 
 nfpms:
   - id: w/version
-    vendor: "Akash Network"
+    vendor: "Aura Network"
     homepage: "https://akash.network"
-    maintainer: "Akash Network <hello@akash.network>"
+    maintainer: "Aura Network <hello@akash.network>"
     file_name_template: "aura_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     formats:
       - deb
       - rpm
     license: Apache 2.0
   - id: wo/version
-    vendor: "Akash Network"
+    vendor: "Aura Network"
     homepage: "https://akash.network"
-    maintainer: "Akash Network <hello@akash.network>"
+    maintainer: "Aura Network <hello@akash.network>"
     file_name_template: "aura_{{ .Os }}_{{ .Arch }}"
     formats:
       - deb

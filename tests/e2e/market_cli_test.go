@@ -12,14 +12,14 @@ import (
 	"github.com/cosmos/cosmos-sdk/crypto/keyring"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	dtypes "pkg.akt.dev/go/node/deployment/v1beta4"
-	types "pkg.akt.dev/go/node/market/v1beta5"
-	ptypes "pkg.akt.dev/go/node/provider/v1beta4"
+	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 
-	"pkg.akt.dev/go/cli"
-	clitestutil "pkg.akt.dev/go/cli/testutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
+	clitestutil "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/testutil"
 
-	"pkg.akt.dev/node/v2/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil"
 )
 
 type marketIntegrationTestSuite struct {
@@ -383,7 +383,7 @@ func (s *marketIntegrationTestSuite) Test2CreateBid() {
 		cctx,
 		cli.TestFlags().
 			WithOutputJSON().
-			WithOwner("akash102ruvpv2srmunfffxavttxnhezln6fnc3pf7tt")...,
+			WithOwner("aura102ruvpv2srmunfffxavttxnhezln6fnc3pf7tt")...,
 	)
 	s.Require().Error(err)
 
@@ -499,7 +499,7 @@ func (s *marketIntegrationTestSuite) Test3QueryLeasesAndCloseBid() {
 		ctx,
 		cctx,
 		cli.TestFlags().
-			WithOwner("akash102ruvpv2srmunfffxavttxnhezln6fnc3pf7tt").
+			WithOwner("aura102ruvpv2srmunfffxavttxnhezln6fnc3pf7tt").
 			WithOutputJSON()...,
 	)
 	s.Require().Error(err)

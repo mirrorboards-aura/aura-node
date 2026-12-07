@@ -42,26 +42,26 @@ import (
 	ibctransfertypes "github.com/cosmos/ibc-go/v10/modules/apps/transfer/types"
 	ibchost "github.com/cosmos/ibc-go/v10/modules/core/exported"
 
-	cflags "pkg.akt.dev/go/cli/flags"
-	atypes "pkg.akt.dev/go/node/audit/v1"
-	ctypes "pkg.akt.dev/go/node/cert/v1"
-	dtypes "pkg.akt.dev/go/node/deployment/v1"
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	htypes "pkg.akt.dev/go/node/hold/v1"
-	mtypes "pkg.akt.dev/go/node/market/v1"
-	ptypes "pkg.akt.dev/go/node/provider/v1beta4"
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
+	atypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
+	ctypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
+	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	akash "pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/app/sim"
-	simtestutil "pkg.akt.dev/node/v2/testutil/sims"
-	dkeys "pkg.akt.dev/node/v2/x/deployment/keeper/keys"
+	aura "github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/app/sim"
+	simtestutil "github.com/mirrorboards-aura/aura-node/testutil/sims"
+	dkeys "github.com/mirrorboards-aura/aura-node/x/deployment/keeper/keys"
 )
 
 // AppChainID hardcoded chainID for simulation
 const (
-	AppChainID = "akash-sim"
+	AppChainID = "aura-sim"
 )
 
 type storeKeyGetter interface {
@@ -91,12 +91,12 @@ func interBlockCacheOpt() func(*baseapp.BaseApp) {
 	return baseapp.SetInterBlockCache(store.NewCommitKVStoreCacheManager())
 }
 
-func simulateFromSeedFunc(t *testing.T, newApp *akash.AkashApp, config sdksim.Config) (bool, simulation.Params, error) {
+func simulateFromSeedFunc(t *testing.T, newApp *aura.AuraApp, config sdksim.Config) (bool, simulation.Params, error) {
 	return simulation.SimulateFromSeed(
 		t,
 		os.Stdout,
 		newApp.BaseApp,
-		simtestutil.AppStateFnWithExtendedCb(newApp.AppCodec(), newApp.SimulationManager(), akash.NewDefaultGenesisState(newApp.AppCodec()), func(state map[string]json.RawMessage) {
+		simtestutil.AppStateFnWithExtendedCb(newApp.AppCodec(), newApp.SimulationManager(), aura.NewDefaultGenesisState(newApp.AppCodec()), func(state map[string]json.RawMessage) {
 			if config.GenesisFile != "" {
 				return
 			}
@@ -130,7 +130,7 @@ func TestFullAppSimulation(t *testing.T) {
 
 	encodingConfig := sdkutil.MakeEncodingConfig()
 
-	akash.ModuleBasics().RegisterInterfaces(encodingConfig.InterfaceRegistry)
+	aura.ModuleBasics().RegisterInterfaces(encodingConfig.InterfaceRegistry)
 
 	defer func() {
 		_ = db.Close()
@@ -138,16 +138,16 @@ func TestFullAppSimulation(t *testing.T) {
 	}()
 
 	appOpts := viper.New()
-	appOpts.Set("home", akash.DefaultHome)
+	appOpts.Set("home", aura.DefaultHome)
 
 	r := rand.New(rand.NewSource(config.Seed)) // nolint: gosec
 	genTime := sdksim.RandTimestamp(r)
 
 	appOpts.Set("GenesisTime", genTime)
 
-	app1 := akash.NewApp(logger, db, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
+	app1 := aura.NewApp(logger, db, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
 
-	require.Equal(t, "akash", app1.Name())
+	require.Equal(t, "aura", app1.Name())
 
 	fmt.Printf("config--------\n%v", config)
 	// run randomized simulation
@@ -168,7 +168,7 @@ func TestAppImportExport(t *testing.T) {
 
 	// Run randomized simulation
 	_, simParams, simErr := simulateFromSeedFunc(t, appA, config)
-	require.Equal(t, akash.AppName, appA.Name())
+	require.Equal(t, aura.AppName, appA.Name())
 
 	// export state and simParams before the simulation error is checked
 	err := simtestutil.CheckExportSimulation(appA, config, simParams)
@@ -197,8 +197,8 @@ func TestAppImportExport(t *testing.T) {
 	}()
 
 	appOpts[cflags.FlagHome] = t.TempDir() // ensure a unique folder for the new app
-	appB := akash.NewApp(logger, newDB, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
-	require.Equal(t, akash.AppName, appB.Name())
+	appB := aura.NewApp(logger, newDB, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
+	require.Equal(t, aura.AppName, appB.Name())
 
 	ctxA := appA.NewContextLegacy(true, cmtproto.Header{Height: appA.LastBlockHeight()})
 	// A chain started from this export runs InitChain at its initial height.
@@ -423,7 +423,7 @@ func TestAppSimulationAfterImport(t *testing.T) {
 	}()
 
 	encodingConfig := sdkutil.MakeEncodingConfig()
-	akash.ModuleBasics().RegisterInterfaces(encodingConfig.InterfaceRegistry)
+	aura.ModuleBasics().RegisterInterfaces(encodingConfig.InterfaceRegistry)
 
 	appOpts := viper.New()
 	appOpts.Set("home", t.TempDir()) // ensure a unique folder per run
@@ -433,8 +433,8 @@ func TestAppSimulationAfterImport(t *testing.T) {
 
 	appOpts.Set("GenesisTime", genTime)
 
-	app := akash.NewApp(logger, db, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
-	require.Equal(t, akash.AppName, app.Name())
+	app := aura.NewApp(logger, db, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
+	require.Equal(t, aura.AppName, app.Name())
 
 	// Run randomized simulation
 	stopEarly, simParams, simErr := simulateFromSeedFunc(t, app, config)
@@ -471,8 +471,8 @@ func TestAppSimulationAfterImport(t *testing.T) {
 	}()
 
 	appOpts.Set("home", t.TempDir()) // ensure a unique folder per run
-	newApp := akash.NewApp(log.NewNopLogger(), newDB, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
-	require.Equal(t, akash.AppName, newApp.Name())
+	newApp := aura.NewApp(log.NewNopLogger(), newDB, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
+	require.Equal(t, aura.AppName, newApp.Name())
 
 	_, err = newApp.InitChain(&abci.RequestInitChain{
 		AppStateBytes: exported.AppState,
@@ -486,7 +486,7 @@ func TestAppSimulationAfterImport(t *testing.T) {
 	// initial height, which newApp's stores, now starting at exported.Height,
 	// reject. Simulate on a fresh app.
 	appOpts.Set("home", t.TempDir())
-	simApp := akash.NewApp(log.NewNopLogger(), dbm.NewMemDB(), nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
+	simApp := aura.NewApp(log.NewNopLogger(), dbm.NewMemDB(), nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
 	_, _, err = simulateFromSeedFunc(t, simApp, config)
 	require.NoError(t, err)
 }
@@ -497,7 +497,7 @@ func TestAppStateDeterminism(t *testing.T) {
 	}
 
 	encodingConfig := sdkutil.MakeEncodingConfig()
-	akash.ModuleBasics().RegisterInterfaces(encodingConfig.InterfaceRegistry)
+	aura.ModuleBasics().RegisterInterfaces(encodingConfig.InterfaceRegistry)
 
 	config := sim.NewConfigFromFlags()
 	config.InitialBlockHeight = 1
@@ -530,7 +530,7 @@ func TestAppStateDeterminism(t *testing.T) {
 
 			appOpts.Set("GenesisTime", genTime)
 
-			app := akash.NewApp(logger, db, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, interBlockCacheOpt(), baseapp.SetChainID(AppChainID))
+			app := aura.NewApp(logger, db, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, interBlockCacheOpt(), baseapp.SetChainID(AppChainID))
 
 			fmt.Printf(
 				"running non-determinism simulation; seed %d: %d/%d, attempt: %d/%d\n",
@@ -558,13 +558,13 @@ func TestAppStateDeterminism(t *testing.T) {
 	}
 }
 
-func setupSimulationApp(t *testing.T, msg string) (sdksim.Config, sdkutil.EncodingConfig, dbm.DB, simtestutil.AppOptionsMap, log.Logger, *akash.AkashApp) {
+func setupSimulationApp(t *testing.T, msg string) (sdksim.Config, sdkutil.EncodingConfig, dbm.DB, simtestutil.AppOptionsMap, log.Logger, *aura.AuraApp) {
 	config := sim.NewConfigFromFlags()
 	config.ChainID = AppChainID
 
 	encodingConfig := sdkutil.MakeEncodingConfig()
 
-	akash.ModuleBasics().RegisterInterfaces(encodingConfig.InterfaceRegistry)
+	aura.ModuleBasics().RegisterInterfaces(encodingConfig.InterfaceRegistry)
 
 	db, dir, logger, skip, err := simtestutil.SetupSimulation(config, "leveldb-app-sim", "Simulation", sim.FlagVerboseValue, sim.FlagEnabledValue)
 	if skip {
@@ -580,8 +580,8 @@ func setupSimulationApp(t *testing.T, msg string) (sdksim.Config, sdkutil.Encodi
 	appOpts := make(simtestutil.AppOptionsMap)
 	appOpts[cflags.FlagHome] = dir // ensure a unique folder
 	appOpts[cflags.FlagInvCheckPeriod] = sim.FlagPeriodValue
-	app := akash.NewApp(logger, db, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
+	app := aura.NewApp(logger, db, nil, true, sim.FlagPeriodValue, map[int64]bool{}, encodingConfig, appOpts, fauxMerkleModeOpt, baseapp.SetChainID(AppChainID))
 
-	require.Equal(t, akash.AppName, app.Name())
+	require.Equal(t, aura.AppName, app.Name())
 	return config, encodingConfig, db, appOpts, logger, app
 }

@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
-import { QueryStateResponse } from "@akashnetwork/chain-sdk/private-types/akash.v1";
+import { QueryStateResponse } from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { sinkIdParts } from "../shared/id";
 import { coinAmount } from "../shared/proof";
 import { testId } from "../tests/sink-fixtures";
@@ -69,7 +69,7 @@ async function runScenarios({
     ["node:crypto", {}],
     ["node:path", { join }],
     ["node:util", { promisify }],
-    ["@akashnetwork/chain-sdk/private-types/akash.v1", {}],
+    ["@mirrorboards-aura/chain-sdk/private-types/aura.v1", {}],
     ["@coral-xyz/anchor", {}],
     ["@cosmjs/encoding", {}],
     ["@solana/spl-token", {}],
@@ -86,7 +86,7 @@ async function runScenarios({
         PROFILE: "testnetify",
         ROOT: "/fake/run",
         REPO: "/fake/solana",
-        AKASH_RPC: "http://fake.invalid",
+        AURA_RPC: "http://fake.invalid",
         json: async () => ({ sinkAddress: "sink" }),
         object: (value: unknown) => {
           assert.ok(value !== null && typeof value === "object");
@@ -108,7 +108,7 @@ async function runScenarios({
       {
         relayContext: async () => ({
           wallet: { publicKey: "wallet" },
-          akash: { state: async () => ({ totals: { pendingCount: 0n } }) },
+          aura: { state: async () => ({ totals: { pendingCount: 0n } }) },
           program: {
             methods: {
               setBridgeEnabled: (enabled: boolean) => ({
@@ -132,9 +132,9 @@ async function runScenarios({
     [
       "./stack",
       {
-        processes: async () => [{ name: "relayer" }, { name: "akash3" }],
+        processes: async () => [{ name: "relayer" }, { name: "aura3" }],
         stop: async ({ name }: { name: string }) => {
-          if (name === "akash3") validators.delete(3);
+          if (name === "aura3") validators.delete(3);
         },
       },
     ],
@@ -146,7 +146,7 @@ async function runScenarios({
           status: async () => ({ syncInfo: { latestBlockHeight: ++height } }),
           disconnect: () => restore("node.disconnect"),
         }),
-        validatorName: (index: number) => `akash${index}`,
+        validatorName: (index: number) => `aura${index}`,
         startValidator: async (index: number) => {
           assert.ok(index === 2 || index === 3);
           restore(index === 2 ? "validator2" : "validator3");
@@ -324,7 +324,7 @@ test("the governance scenario logs and saves its canonical ID without losing the
       sinkIdParts,
       governed: { id, tx: { transactionHash: "deposit" } },
       proposalId: 1n,
-      relay: { akash: { state: async () => ({ height: 1667 }) } },
+      relay: { aura: { state: async () => ({ height: 1667 }) } },
       console: { log: (value: string) => logged.push(JSON.parse(value)) },
       save: async (path: string, value: unknown) => {
         assert.equal(path, "/fake/run/scenarios-progress.json");

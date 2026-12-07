@@ -11,13 +11,13 @@ import (
 	"github.com/cosmos/cosmos-sdk/runtime"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	dtypes "pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
+	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	types "pkg.akt.dev/go/node/market/v1beta5"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 
-	"pkg.akt.dev/node/v2/x/market/keeper/keys"
+	"github.com/mirrorboards-aura/aura-node/x/market/keeper/keys"
 )
 
 type IKeeper interface {

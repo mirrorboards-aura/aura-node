@@ -11,7 +11,7 @@ Run commands from `contracts/solana` unless stated otherwise.
 - [Start a Solana testnet](#start-a-solana-testnet)
 - [Code walkthrough](docs/implementation.md)
 - [Program deployment guide](docs/deploy-program.md)
-- [Deploy Akash and Solana](../../_docs/sink-deployment.md)
+- [Deploy Aura and Solana](../../_docs/sink-deployment.md)
 
 ## Build
 
@@ -104,5 +104,5 @@ npm test
 ```
 
 The tests use a separate validator on port 19899 and stop it when they finish.
-To run transfers with an Akash chain, relayer, and reporters, follow
+To run transfers with an Aura chain, relayer, and reporters, follow
 [the local bridge instructions](docs/local-stack.md#start-and-exercise-it).

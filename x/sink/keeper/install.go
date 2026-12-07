@@ -8,7 +8,7 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 // Distribution receives coins found at the sink address before installation

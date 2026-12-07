@@ -7,10 +7,10 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/address"
 
-	dtypes "pkg.akt.dev/go/node/deployment/v1"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	mtypes "pkg.akt.dev/go/node/market/v1beta5"
-	"pkg.akt.dev/go/sdkutil"
+	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 const (

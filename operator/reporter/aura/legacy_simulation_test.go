@@ -1,4 +1,4 @@
-package akash
+package aura
 
 import (
 	"context"
@@ -25,7 +25,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"pkg.akt.dev/node/v2/operator/reporter/metrics"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/metrics"
 )
 
 const legacySimulationMethod = "/cosmos.tx.v1beta1.Service/Simulate"

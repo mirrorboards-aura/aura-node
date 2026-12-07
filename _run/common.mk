@@ -23,7 +23,7 @@ export AURA_GAS_PRICES         = 0.025uakt
 export AURA_GAS                = auto
 export AURA_NODE               = http://localhost:26657
 
-AKASH_INIT                     := $(AKASH_RUN_DIR)/.akash-init
+AURA_INIT                     := $(AURA_RUN_DIR)/.aura-init
 
 MNEMONIC=wild random elephant refuse clock effort menu barely broccoli team mind magnet pretty fashion fame category turtle rug exclude card view civil purity powder
 export MNEMONIC
@@ -46,7 +46,7 @@ CLIENT_CERTS := main validator other
 SERVER_CERTS := provider
 
 .PHONY: init
-init: bins akash-init
+init: bins aura-init
 
 $(AP_RUN_DIR):
 	mkdir -p $@
@@ -54,11 +54,11 @@ $(AP_RUN_DIR):
 $(AURA_HOME):
 	mkdir -p $@
 
-$(AKASH_INIT): $(AURA_HOME) node-init
+$(AURA_INIT): $(AURA_HOME) node-init
 	touch $@
 
-.INTERMEDIATE: akash-init
-akash-init: $(AKASH_INIT)
+.INTERMEDIATE: aura-init
+aura-init: $(AURA_INIT)
 
 .NOTPARALLEL: node-init
 node-init: export KEYS=$(KEY_NAMES)
@@ -75,7 +75,7 @@ node-init:
 #
 #.INTERMEDIATE: $(patsubst %,node-init-genesis-server-cert-%,$(SERVER_CERTS))
 #node-init-genesis-server-cert-%:
-#	$(AURA) tx cert generate server localhost akash-provider.localhost --from=$*
+#	$(AURA) tx cert generate server localhost aura-provider.localhost --from=$*
 #	$(AURA) tx cert publish server --to-genesis=true --from=$*
 #
 #.INTERMEDIATE: node-init-genesis-accounts
@@ -102,9 +102,9 @@ rest-server-run:
 	$(AURA) rest-server
 
 .PHONY: clean
-clean: clean-$(AKASH_RUN_NAME)
-	rm -rf "$(AKASH_RUN)/$(AKASH_RUN_NAME)"
+clean: clean-$(AURA_RUN_NAME)
+	rm -rf "$(AURA_RUN)/$(AURA_RUN_NAME)"
 
 .PHONY: rosetta-run
 rosetta-run:
-	$(AURA) rosetta --addr localhost:8080 --grpc localhost:9090 --network=$(AURA_CHAIN_ID) --blockchain=akash
+	$(AURA) rosetta --addr localhost:8080 --grpc localhost:9090 --network=$(AURA_CHAIN_ID) --blockchain=aura

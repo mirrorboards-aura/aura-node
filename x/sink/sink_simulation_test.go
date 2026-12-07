@@ -30,19 +30,19 @@ import (
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	types "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/x/sink"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
-	sinksims "pkg.akt.dev/node/v2/x/sink/simulation"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/x/sink"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
+	sinksims "github.com/mirrorboards-aura/aura-node/x/sink/simulation"
 )
 
-const simulationChainID = "akash-sim"
+const simulationChainID = "aura-sim"
 
-func newSinkSimulationApp(t *testing.T) *app.AkashApp {
+func newSinkSimulationApp(t *testing.T) *app.AuraApp {
 	t.Helper()
 	root := filepath.Join("..", "..", ".cache", "sink-review-corrections", "simulation")
 	require.NoError(t, os.MkdirAll(root, 0o700))
@@ -56,7 +56,7 @@ func newSinkSimulationApp(t *testing.T) *app.AkashApp {
 	return a
 }
 
-func registeredSinkSimulation(t *testing.T, a *app.AkashApp) sink.AppModule {
+func registeredSinkSimulation(t *testing.T, a *app.AuraApp) sink.AppModule {
 	t.Helper()
 
 	for _, mod := range a.SimulationManager().Modules {
@@ -70,7 +70,7 @@ func registeredSinkSimulation(t *testing.T, a *app.AkashApp) sink.AppModule {
 	return sink.AppModule{}
 }
 
-func sinkSimulationGenesis(t *testing.T, a *app.AkashApp, r *rand.Rand, accounts []simtypes.Account) app.GenesisState {
+func sinkSimulationGenesis(t *testing.T, a *app.AuraApp, r *rand.Rand, accounts []simtypes.Account) app.GenesisState {
 	t.Helper()
 	genesisAccounts := make([]authtypes.GenesisAccount, 0, len(accounts))
 	balances := make([]banktypes.Balance, 0, len(accounts))
@@ -137,7 +137,7 @@ func sinkSimulationGenesis(t *testing.T, a *app.AkashApp, r *rand.Rand, accounts
 	return state
 }
 
-func sinkSimulationOperations(t *testing.T, a *app.AkashApp) []simtypes.WeightedOperation {
+func sinkSimulationOperations(t *testing.T, a *app.AuraApp) []simtypes.WeightedOperation {
 	t.Helper()
 	mod := registeredSinkSimulation(t, a)
 	operations := mod.WeightedOperations(module.SimulationState{
@@ -157,7 +157,7 @@ func sinkSimulationOperations(t *testing.T, a *app.AkashApp) []simtypes.Weighted
 
 // Governance executes proposal messages through this same registered message router.
 // This focused simulation exercises that dispatch, not proposal voting or Solana finality.
-func sinkSimulationVoidProposal(t *testing.T, a *app.AkashApp) simtypes.Operation {
+func sinkSimulationVoidProposal(t *testing.T, a *app.AuraApp) simtypes.Operation {
 	t.Helper()
 	var generate simtypes.MsgSimulatorFn
 	for _, proposal := range a.SimulationManager().GetProposalMsgs(module.SimulationState{}) {
@@ -220,7 +220,7 @@ func TestSinkSimulationLifecycle(t *testing.T) {
 							noops[msg.Comment]++
 						}
 
-						require.NoError(t, a.Keepers.Akash.Sink.CheckBalance(ctx))
+						require.NoError(t, a.Keepers.Aura.Sink.CheckBalance(ctx))
 
 						return msg, future, err
 					})
@@ -278,7 +278,7 @@ func TestSinkSimulationLifecycle(t *testing.T) {
 				}
 
 				ctx := a.GetContextForCheckTx(nil)
-				genesis, err := a.Keepers.Akash.Sink.ExportGenesis(ctx)
+				genesis, err := a.Keepers.Aura.Sink.ExportGenesis(ctx)
 				require.NoError(t, err)
 				require.NoError(t, genesis.Validate())
 				require.Positive(t, genesis.Totals.MintedCount)
@@ -331,7 +331,7 @@ func assertSinkSimulationIDs(t *testing.T, records []types.GenesisRecord) {
 	require.True(t, multiple, "simulation must execute multiple deposits in a block")
 }
 
-func assertSinkSimulationDecoder(t *testing.T, a *app.AkashApp, ctx sdk.Context) {
+func assertSinkSimulationDecoder(t *testing.T, a *app.AuraApp, ctx sdk.Context) {
 	t.Helper()
 	decode := a.SimulationManager().StoreDecoders[types.StoreKey]
 	require.NotNil(t, decode, "Sink store decoder is not registered")
@@ -351,7 +351,7 @@ func assertSinkSimulationDecoder(t *testing.T, a *app.AkashApp, ctx sdk.Context)
 	require.Greater(t, count, 10, "decoder must inspect populated Sink state")
 }
 
-func assertSinkSimulationImport(t *testing.T, a *app.AkashApp, ctx sdk.Context, before *types.GenesisState) {
+func assertSinkSimulationImport(t *testing.T, a *app.AuraApp, ctx sdk.Context, before *types.GenesisState) {
 	t.Helper()
 	exported, err := a.ExportAppStateAndValidators(false, nil, nil)
 	require.NoError(t, err)
@@ -364,16 +364,16 @@ func assertSinkSimulationImport(t *testing.T, a *app.AkashApp, ctx sdk.Context, 
 	})
 	require.NoError(t, err)
 	restoredContext := restored.NewContext(false)
-	after, err := restored.Keepers.Akash.Sink.ExportGenesis(restoredContext)
+	after, err := restored.Keepers.Aura.Sink.ExportGenesis(restoredContext)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
 	require.Equal(t, a.Keepers.Cosmos.Bank.GetAllBalances(ctx, sinkkeeper.Address()), restored.Keepers.Cosmos.Bank.GetAllBalances(restoredContext, sinkkeeper.Address()))
-	stateBefore, err := a.Keepers.Akash.Sink.NewQuerier().State(ctx, nil)
+	stateBefore, err := a.Keepers.Aura.Sink.NewQuerier().State(ctx, nil)
 	require.NoError(t, err)
-	stateAfter, err := restored.Keepers.Akash.Sink.NewQuerier().State(restoredContext, nil)
+	stateAfter, err := restored.Keepers.Aura.Sink.NewQuerier().State(restoredContext, nil)
 	require.NoError(t, err)
 	require.Equal(t, stateBefore, stateAfter)
-	require.NoError(t, restored.Keepers.Akash.Sink.CheckBalance(restoredContext))
+	require.NoError(t, restored.Keepers.Aura.Sink.CheckBalance(restoredContext))
 	assertSinkSimulationDecoder(t, restored, restoredContext)
 }
 
@@ -404,7 +404,7 @@ func TestSinkSimulationQuotaAndAnte(t *testing.T) {
 	require.True(t, operation.OK, operation.Comment)
 	var msg types.MsgSink
 	require.NoError(t, a.AppCodec().Unmarshal(operation.Msg, &msg))
-	before, err := a.Keepers.Akash.Sink.ExportGenesis(ctx)
+	before, err := a.Keepers.Aura.Sink.ExportGenesis(ctx)
 	require.NoError(t, err)
 
 	owner, err := sdk.AccAddressFromBech32(msg.Sender)
@@ -417,7 +417,7 @@ func TestSinkSimulationQuotaAndAnte(t *testing.T) {
 	_, _, err = a.SimDeliver(a.TxConfig().TxEncoder(), tx)
 	require.ErrorIs(t, err, sdkerrors.ErrInvalidRequest)
 	require.ErrorContains(t, err, "sink deposit must be the only transaction message")
-	after, err := a.Keepers.Akash.Sink.ExportGenesis(ctx)
+	after, err := a.Keepers.Aura.Sink.ExportGenesis(ctx)
 	require.NoError(t, err)
 	require.Equal(t, before, after, "batched deposits must not alter Sink state")
 
@@ -433,16 +433,16 @@ func TestSinkSimulationQuotaAndAnte(t *testing.T) {
 
 	require.Less(t, completed, 300, "simulation must encounter its configured send quota")
 	require.Equal(t, "no funded account with send quota", operation.Comment)
-	querier := a.Keepers.Akash.Sink.NewQuerier()
+	querier := a.Keepers.Aura.Sink.NewQuerier()
 	quota, err := querier.State(ctx, nil)
 	require.NoError(t, err)
 
-	params, err := a.Keepers.Akash.Sink.GetParams(ctx)
+	params, err := a.Keepers.Aura.Sink.GetParams(ctx)
 	require.NoError(t, err)
 	require.True(t, params.MaxTransferAmountPerEpoch.Amount.Sub(quota.SendUsage.Amount.Amount).LT(params.MinAmountPerTransfer.Amount))
 
 	// A real rejected transaction must leave the same quota and transfer state.
-	before, err = a.Keepers.Akash.Sink.ExportGenesis(ctx)
+	before, err = a.Keepers.Aura.Sink.ExportGenesis(ctx)
 	require.NoError(t, err)
 
 	msg.Amount = params.MaxAmountPerTransfer
@@ -452,12 +452,12 @@ func TestSinkSimulationQuotaAndAnte(t *testing.T) {
 	_, _, err = a.SimDeliver(a.TxConfig().TxEncoder(), tx)
 	require.Error(t, err)
 	require.True(t, types.ErrSendCapReached.Is(err) || types.ErrAccountDailyAmountExceeded.Is(err), "%v", err)
-	after, err = a.Keepers.Akash.Sink.ExportGenesis(ctx)
+	after, err = a.Keepers.Aura.Sink.ExportGenesis(ctx)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
-	require.NoError(t, a.Keepers.Akash.Sink.CheckBalance(ctx))
+	require.NoError(t, a.Keepers.Aura.Sink.CheckBalance(ctx))
 
-	epoch, err := a.Keepers.Akash.Epochs.GetEpoch(ctx, "day")
+	epoch, err := a.Keepers.Aura.Epochs.GetEpoch(ctx, "day")
 	require.NoError(t, err)
 	a.SimWriteState()
 	_, err = a.Commit()
@@ -468,7 +468,7 @@ func TestSinkSimulationQuotaAndAnte(t *testing.T) {
 	})
 	require.NoError(t, err)
 	ctx = a.GetContextForFinalizeBlock(nil)
-	rolled, err := a.Keepers.Akash.Sink.NewQuerier().State(ctx, nil)
+	rolled, err := a.Keepers.Aura.Sink.NewQuerier().State(ctx, nil)
 	require.NoError(t, err)
 	require.Equal(t, quota.Epoch+1, rolled.Epoch)
 	require.True(t, rolled.SendUsage.Amount.IsZero())
@@ -476,7 +476,7 @@ func TestSinkSimulationQuotaAndAnte(t *testing.T) {
 	operation, _, err = deposit(r, a.BaseApp, ctx, accounts, simulationChainID)
 	require.NoError(t, err)
 	require.True(t, operation.OK, operation.Comment)
-	after, err = a.Keepers.Akash.Sink.ExportGenesis(ctx)
+	after, err = a.Keepers.Aura.Sink.ExportGenesis(ctx)
 	require.NoError(t, err)
 	assertSinkSimulationIDs(t, after.Records)
 	t.Logf("seed=19 deposits before quota=%d, rejected batched/quota transactions=2, deposits after native epoch rollover=1", completed)
@@ -499,7 +499,7 @@ func TestSinkSimulationQuotaAndAnte(t *testing.T) {
 	_, err = handler(ctx, proposal)
 	require.NoError(t, err)
 
-	params, err = a.Keepers.Akash.Sink.GetParams(ctx)
+	params, err = a.Keepers.Aura.Sink.GetParams(ctx)
 	require.NoError(t, err)
 	require.Equal(t, proposal.Params, params)
 	require.Equal(t, types.DefaultParams().ReporterChallengePeriod, params.ReporterChallengePeriod)
@@ -551,12 +551,12 @@ func TestSinkSimulationFromSeed(t *testing.T) {
 			require.Positive(t, counts[sdk.MsgTypeURL(&types.MsgSink{})])
 			require.Positive(t, counts[sdk.MsgTypeURL(&types.MsgReportOutcome{})])
 			require.Equal(t, int64(8), a.LastBlockHeight())
-			require.NoError(t, a.Keepers.Akash.Sink.CheckBalance(a.GetContextForCheckTx(nil)))
+			require.NoError(t, a.Keepers.Aura.Sink.CheckBalance(a.GetContextForCheckTx(nil)))
 		})
 	}
 }
 
-func assertSinkSimulationBalances(t *testing.T, a *app.AkashApp, ctx sdk.Context, operation simtypes.OperationMsg, balances map[string]sdkmath.Int, escrow sdkmath.Int) {
+func assertSinkSimulationBalances(t *testing.T, a *app.AuraApp, ctx sdk.Context, operation simtypes.OperationMsg, balances map[string]sdkmath.Int, escrow sdkmath.Int) {
 	t.Helper()
 
 	if operation.OK {
@@ -570,7 +570,7 @@ func assertSinkSimulationBalances(t *testing.T, a *app.AkashApp, ctx sdk.Context
 			var msg types.MsgReportOutcome
 			require.NoError(t, a.AppCodec().Unmarshal(operation.Msg, &msg))
 			balances[msg.Reporter] = balances[msg.Reporter].SubRaw(1)
-			transfer, err := a.Keepers.Akash.Sink.GetTransfer(ctx, msg.ID)
+			transfer, err := a.Keepers.Aura.Sink.GetTransfer(ctx, msg.ID)
 			require.NoError(t, err)
 			found := false
 			for _, vote := range transfer.Settlement.Votes {
@@ -581,7 +581,7 @@ func assertSinkSimulationBalances(t *testing.T, a *app.AkashApp, ctx sdk.Context
 		case sdk.MsgTypeURL(&types.MsgFinalizeRefund{}):
 			var msg types.MsgFinalizeRefund
 			require.NoError(t, a.AppCodec().Unmarshal(operation.Msg, &msg))
-			transfer, err := a.Keepers.Akash.Sink.GetTransfer(ctx, msg.ID)
+			transfer, err := a.Keepers.Aura.Sink.GetTransfer(ctx, msg.ID)
 			require.NoError(t, err)
 			require.Equal(t, types.StatusRefunded, transfer.Status)
 			balances[msg.Executor] = balances[msg.Executor].SubRaw(1)
@@ -590,7 +590,7 @@ func assertSinkSimulationBalances(t *testing.T, a *app.AkashApp, ctx sdk.Context
 		case sdk.MsgTypeURL(&types.MsgRequestVoid{}):
 			var msg types.MsgRequestVoid
 			require.NoError(t, a.AppCodec().Unmarshal(operation.Msg, &msg))
-			transfer, err := a.Keepers.Akash.Sink.GetTransfer(ctx, msg.ID)
+			transfer, err := a.Keepers.Aura.Sink.GetTransfer(ctx, msg.ID)
 			require.NoError(t, err)
 			require.Equal(t, types.StatusVoided, transfer.Status)
 			require.NotNil(t, transfer.Settlement.VoidAuthorization)

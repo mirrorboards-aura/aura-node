@@ -13,12 +13,12 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/scan"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/scan"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 // These tests run refund-head progression (spec §6.6) through a real scanner over refund-queue, whose refunds R1, R2
@@ -346,8 +346,8 @@ func TestRefundHeadReviewsCoalesce(t *testing.T) {
 func TestProgressionStops(t *testing.T) {
 	// R2, the head after R1, is still inside its challenge window, so it plans nothing; R3 queues behind it.
 	h, p, rev, _ := refundQueue(t, func(sc *simnode.Scenario) {
-		sc.Akash.Transfers[1].Transfer.Settlement.ChallengeEnd = 4_000_000_000
-		sc.Akash.Transfers[2].Transfer.Settlement.ChallengeEnd = 4_000_000_001
+		sc.Aura.Transfers[1].Transfer.Settlement.ChallengeEnd = 4_000_000_000
+		sc.Aura.Transfers[2].Transfer.Settlement.ChallengeEnd = 4_000_000_001
 	})
 	h.awaitWindowStart()
 

@@ -17,10 +17,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 	"github.com/cosmos/gogoproto/grpc"
 
-	types "pkg.akt.dev/go/node/audit/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
 
-	"pkg.akt.dev/node/v2/x/audit/handler"
-	"pkg.akt.dev/node/v2/x/audit/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/audit/handler"
+	"github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 )
 
 var (
@@ -101,12 +101,12 @@ func (AppModuleBasic) RegisterGRPCRoutes(clientCtx client.Context, mux *runtime.
 
 // GetQueryCmd returns the root query command of this module
 func (AppModuleBasic) GetQueryCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // GetTxCmd returns the transaction commands for this module
 func (AppModuleBasic) GetTxCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // GetQueryClient returns a new query client for this module

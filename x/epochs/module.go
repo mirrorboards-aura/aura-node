@@ -19,10 +19,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 	simtypes "github.com/cosmos/cosmos-sdk/types/simulation"
 
-	types "pkg.akt.dev/go/node/epochs/v1beta1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
 
-	"pkg.akt.dev/node/v2/x/epochs/keeper"
-	"pkg.akt.dev/node/v2/x/epochs/simulation"
+	"github.com/mirrorboards-aura/aura-node/x/epochs/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/epochs/simulation"
 )
 
 var (

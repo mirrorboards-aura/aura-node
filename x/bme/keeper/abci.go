@@ -10,8 +10,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	types "pkg.akt.dev/go/node/bme/v1"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 // BeginBlocker is called at the beginning of each block

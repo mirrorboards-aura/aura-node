@@ -18,17 +18,17 @@ import (
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/bme/v1"
-	dv1 "pkg.akt.dev/go/node/deployment/v1"
-	emodule "pkg.akt.dev/go/node/escrow/module"
-	etypes "pkg.akt.dev/go/node/escrow/types/v1"
-	deposit "pkg.akt.dev/go/node/types/deposit/v1"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/testutil/state"
-	bmehandler "pkg.akt.dev/node/v2/x/bme/handler"
-	holdkeeper "pkg.akt.dev/node/v2/x/hold/keeper"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	bmehandler "github.com/mirrorboards-aura/aura-node/x/bme/handler"
+	holdkeeper "github.com/mirrorboards-aura/aura-node/x/hold/keeper"
 )
 
 var (
@@ -41,7 +41,7 @@ var (
 // send restrictions the app registers. ACT sends are disabled, as on mainnet,
 // and holder holds ACT, as after minting it or an escrow refund.
 type actSuite struct {
-	app    *app.AkashApp
+	app    *app.AuraApp
 	ctx    sdk.Context
 	holder sdk.AccAddress
 }
@@ -150,7 +150,7 @@ func TestACTCannotPayFees(t *testing.T) {
 // deployment's escrow account closes, and into bme as a request to burn it.
 func TestACTMovesThroughEscrowAndBME(t *testing.T) {
 	s := setupACTSuite(t)
-	escrow := s.app.Keepers.Akash.Escrow
+	escrow := s.app.Keepers.Aura.Escrow
 	id := dv1.DeploymentID{Owner: s.holder.String(), DSeq: 1}.ToEscrowAccountID()
 
 	require.NoError(t, escrow.AccountCreate(s.ctx, id, s.holder, []etypes.Depositor{{
@@ -165,7 +165,7 @@ func TestACTMovesThroughEscrowAndBME(t *testing.T) {
 	require.NoError(t, escrow.AccountClose(s.ctx, id))
 	require.Equal(t, actCoin(1_000_000), s.actBalance(s.holder))
 
-	msgs := bmehandler.NewMsgServerImpl(s.app.Keepers.Akash.Bme, s.app.Keepers.Cosmos.Acct, s.app.Keepers.Cosmos.Bank)
+	msgs := bmehandler.NewMsgServerImpl(s.app.Keepers.Aura.Bme, s.app.Keepers.Cosmos.Acct, s.app.Keepers.Cosmos.Bank)
 	_, err := msgs.BurnACT(s.ctx, &types.MsgBurnACT{
 		Owner:       s.holder.String(),
 		To:          s.holder.String(),
@@ -209,7 +209,7 @@ func TestACTPayoutToFrozenWalletIsHeld(t *testing.T) {
 	s := setupACTSuite(t)
 	staking := stakingkeeper.NewMsgServerImpl(s.app.Keepers.Cosmos.Staking)
 	distr := distrkeeper.NewMsgServerImpl(s.app.Keepers.Cosmos.Distr)
-	hold := s.app.Keepers.Akash.Hold
+	hold := s.app.Keepers.Aura.Hold
 	val := s.validator(t).GetOperator()
 
 	_, err := staking.Delegate(s.ctx, stakingtypes.NewMsgDelegate(s.holder.String(), val, aktCoin(1_000_000)))
@@ -255,7 +255,7 @@ func TestACTFeesCollectedEarlierAreSwept(t *testing.T) {
 // distribution's address, accounts can fund the community pool with ACT.
 func TestACTDestSetByGovernance(t *testing.T) {
 	s := setupACTSuite(t)
-	bme := s.app.Keepers.Akash.Bme
+	bme := s.app.Keepers.Aura.Bme
 
 	params, err := bme.GetParams(s.ctx)
 	require.NoError(t, err)

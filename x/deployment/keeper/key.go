@@ -7,9 +7,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/address"
 
-	"pkg.akt.dev/go/node/deployment/v1"
-	v1beta "pkg.akt.dev/go/node/deployment/v1beta4"
-	"pkg.akt.dev/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	v1beta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 const (

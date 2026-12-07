@@ -21,9 +21,9 @@ import (
 	"github.com/gagliardetto/solana-go"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/cmd/akt-reporter/cmd"
-	"pkg.akt.dev/node/v2/operator/reporter/config"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/cmd/akt-reporter/cmd"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/config"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 // execute runs the CLI in-process with args and stdin and returns its exit code, stdout and stderr.
@@ -53,7 +53,7 @@ func seedKey(label string) solana.PublicKey {
 func validFlags(t *testing.T, home, addr string) []string {
 	t.Helper()
 
-	reporter, err := bech32.ConvertAndEncode("akash", bytes.Repeat([]byte{0x42}, 20))
+	reporter, err := bech32.ConvertAndEncode("aura", bytes.Repeat([]byte{0x42}, 20))
 	require.NoError(t, err)
 
 	program := seedKey("program")
@@ -451,7 +451,7 @@ func TestKeyMaterialNeverPrinted(t *testing.T) {
 }
 
 func TestStartStopsDuringStartup(t *testing.T) {
-	// The listener accepts and never answers, so the Akash dial waits until the context ends.
+	// The listener accepts and never answers, so the Aura dial waits until the context ends.
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = l.Close() })

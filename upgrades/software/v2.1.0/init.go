@@ -3,11 +3,11 @@
 package v2_1_0
 
 import (
-	dv1 "pkg.akt.dev/go/node/deployment/v1"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	otypes "pkg.akt.dev/go/node/oracle/v2"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	otypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
 
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
 func init() {

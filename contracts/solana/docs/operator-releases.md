@@ -2,7 +2,7 @@
 
 Relayer and reporter source lives in `node/contracts/solana` and the node
 repository. Each service has its own release and Docker image. Neither requires
-installing the Akash node, Node.js, npm or Rust. Configuration selects a
+installing the Aura node, Node.js, npm or Rust. Configuration selects a
 compatible bridge deployment; changing its addresses does not require rebuilding
 the service.
 
@@ -21,17 +21,17 @@ a minimal Python runtime for its process lock. Both run as an unprivileged user.
 
 ## Before you start
 
-Use the deployment handoff's Akash chain ID, Solana genesis hash, program/mint
+Use the deployment handoff's Aura chain ID, Solana genesis hash, program/mint
 addresses and RPC endpoints. The relayer needs a Linux amd64 host. The contracts
 must implement the release's supported interfaces. An image being available does
 not establish that a mainnet deployment is ready.
 
 The relayer needs SOL and permission to update the light client. A reporter
-needs AKT for fees and admission to the Akash reporter policy. Each reporter
-must use independent Akash and replaying Solana nodes with sufficient history
-for the challenge period and expected outages. The reporter's Akash node must
+needs AKT for fees and admission to the Aura reporter policy. Each reporter
+must use independent Aura and replaying Solana nodes with sufficient history
+for the challenge period and expected outages. The reporter's Aura node must
 have gRPC enabled and a transaction index, and `node` and `grpc-addr` must reach
-that one node ([node requirements](reporter.md#akash-node)). Run one active
+that one node ([node requirements](reporter.md#aura-node)). Run one active
 signing process per key; a warm standby is safe but wasteful
 ([two processes on one key](reporter.md#two-processes-on-one-key)).
 
@@ -204,19 +204,19 @@ does not prove chain health. A relayer submits transactions in its normal run mo
 Use dedicated service wallets, never validator consensus keys.
 
 **Reporter:** recover the existing wallet on a secure workstation only if it is
-not already in your Akash CLI keyring. Use its actual derivation path and
+not already in your Aura CLI keyring. Use its actual derivation path and
 verify the recovered address before exporting:
 
 ```bash
-KEY_HOME="$HOME/.akash-reporter-export"
+KEY_HOME="$HOME/.aura-reporter-export"
 KEY_NAME=existing-reporter
-akash keys add "$KEY_NAME" --recover --no-backup --keyring-backend file \
+aura keys add "$KEY_NAME" --recover --no-backup --keyring-backend file \
   --home "$KEY_HOME" --hd-path "m/44'/118'/0'/0/0"
-akash keys show "$KEY_NAME" --address --keyring-backend file --home "$KEY_HOME"
+aura keys show "$KEY_NAME" --address --keyring-backend file --home "$KEY_HOME"
 (
   umask 077
   set -o noclobber
-  akash keys export "$KEY_NAME" --unsafe --unarmored-hex --yes \
+  aura keys export "$KEY_NAME" --unsafe --unarmored-hex --yes \
     --keyring-backend file --home "$KEY_HOME" > "$KEY_HOME/reporter.key"
 )
 ```
@@ -345,7 +345,7 @@ GoReleaser configuration unchanged. Native version lookups select only
 archives and images locally, run `make reporter-snapshot`.
 
 **Relayer.** The separate `release-operators` workflow packages the relayer. It
-does not invoke node's release workflow, build `akash`, publish a node image or
+does not invoke node's release workflow, build `aura`, publish a node image or
 change contracts. It builds generated interfaces from the checkout, tests the
 service, builds an installable package, uses GoReleaser for its archive/checksums,
 and exercises the extracted package and Docker Compose mounts before publishing.

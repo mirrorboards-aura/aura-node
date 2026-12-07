@@ -4,7 +4,7 @@ import { test } from "node:test";
 import {
   Sink_Status as Status,
   Hold,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import {
   inSnapshot,
   reconcileSettings,
@@ -18,20 +18,20 @@ const base = {
   reportLagSeconds: 600,
 };
 
-test("a void on Akash without a Solana status is unhealthy", () => {
+test("a void on Aura without a Solana status is unhealthy", () => {
   const alerts = transferAlerts({
     ...base,
-    akash: Status.STATUS_REFUND_PENDING,
+    aura: Status.STATUS_REFUND_PENDING,
   });
   assert.equal(alerts.length, 1);
   assert.match(
     alerts[0],
-    /void .*\/1\/7 on Akash lacks any finalized Solana status/,
+    /void .*\/1\/7 on Aura lacks any finalized Solana status/,
   );
   assert.deepEqual(
     transferAlerts({
       ...base,
-      akash: Status.STATUS_REFUND_PENDING,
+      aura: Status.STATUS_REFUND_PENDING,
       solana: "voided",
       resolvedAtSlot: 9_990n,
     }),
@@ -43,24 +43,24 @@ test("existing settlement contradictions remain alerts", () => {
   assert.match(
     transferAlerts({
       ...base,
-      akash: Status.STATUS_REFUNDED,
+      aura: Status.STATUS_REFUNDED,
       solana: "minted",
       resolvedAtSlot: 1n,
     }).join(";"),
     /minted transfer .*\/1\/7 has STATUS_REFUNDED.*refund .*\/1\/7 lacks finalized Solana void/,
   );
   assert.match(
-    transferAlerts({ ...base, akash: Status.STATUS_MINTED }).join(";"),
+    transferAlerts({ ...base, aura: Status.STATUS_MINTED }).join(";"),
     /mint confirmation .*\/1\/7 lacks finalized Solana mint/,
   );
   assert.deepEqual(
-    transferAlerts({ ...base, akash: Status.STATUS_TRANSFER_PENDING }),
+    transferAlerts({ ...base, aura: Status.STATUS_TRANSFER_PENDING }),
     [],
   );
 });
 
-test("a Solana outcome still pending on Akash alerts after the lag", () => {
-  const pending = { ...base, akash: Status.STATUS_TRANSFER_PENDING };
+test("a Solana outcome still pending on Aura alerts after the lag", () => {
+  const pending = { ...base, aura: Status.STATUS_TRANSFER_PENDING };
   // 1,450 slots is about 580 s at 400 ms; 1,500 slots is 600 s.
   assert.deepEqual(
     transferAlerts({ ...pending, solana: "minted", resolvedAtSlot: 8_550n }),
@@ -76,7 +76,7 @@ test("a Solana outcome still pending on Akash alerts after the lag", () => {
   assert.deepEqual(
     transferAlerts({
       ...base,
-      akash: Status.STATUS_MINTED,
+      aura: Status.STATUS_MINTED,
       solana: "minted",
       resolvedAtSlot: 1n,
     }),
@@ -103,13 +103,13 @@ test("report lag threshold defaults to ten minutes", () => {
 });
 
 test("terminal conflicts remain monitoring alerts after financial settlement", () => {
-  for (const [akash, solana] of [
+  for (const [aura, solana] of [
     [Status.STATUS_MINTED, "minted"],
     [Status.STATUS_REFUNDED, "voided"],
   ] as const) {
     const alerts = transferAlerts({
       ...base,
-      akash,
+      aura,
       solana,
       hold: Hold.HOLD_CONFLICT,
     });
@@ -120,13 +120,13 @@ test("terminal conflicts remain monitoring alerts after financial settlement", (
 
 test("a governance void request alone is not a missing Solana outcome", () => {
   assert.deepEqual(
-    transferAlerts({ ...base, akash: Status.STATUS_VOIDED }),
+    transferAlerts({ ...base, aura: Status.STATUS_VOIDED }),
     [],
   );
   assert.match(
     transferAlerts({
       ...base,
-      akash: Status.STATUS_VOIDED,
+      aura: Status.STATUS_VOIDED,
       solana: "voided",
       resolvedAtSlot: 1n,
     }).join(),

@@ -11,14 +11,14 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
-	types "pkg.akt.dev/go/node/provider/v1beta4"
-	akashtypes "pkg.akt.dev/go/node/types/attributes/v1"
-	"pkg.akt.dev/go/testutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
+	auratypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/attributes/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	"pkg.akt.dev/node/v2/testutil/state"
-	mkeeper "pkg.akt.dev/node/v2/x/market/keeper"
-	"pkg.akt.dev/node/v2/x/provider/handler"
-	"pkg.akt.dev/node/v2/x/provider/keeper"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	mkeeper "github.com/mirrorboards-aura/aura-node/x/market/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/provider/handler"
+	"github.com/mirrorboards-aura/aura-node/x/provider/keeper"
 )
 
 const (
@@ -116,7 +116,7 @@ func TestProviderCreateWithDuplicated(t *testing.T) {
 
 	res, err := suite.handler(suite.ctx, msg)
 	require.Nil(t, res)
-	require.EqualError(t, err, akashtypes.ErrAttributesDuplicateKeys.Error())
+	require.EqualError(t, err, auratypes.ErrAttributesDuplicateKeys.Error())
 }
 
 func TestProviderUpdateWithDuplicated(t *testing.T) {
@@ -141,7 +141,7 @@ func TestProviderUpdateWithDuplicated(t *testing.T) {
 
 	res, err := suite.handler(suite.ctx, updateMsg)
 	require.Nil(t, res)
-	require.EqualError(t, err, akashtypes.ErrAttributesDuplicateKeys.Error())
+	require.EqualError(t, err, auratypes.ErrAttributesDuplicateKeys.Error())
 }
 
 func TestProviderUpdateExisting(t *testing.T) {

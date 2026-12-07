@@ -6,10 +6,10 @@ import (
 	errorsmod "cosmossdk.io/errors"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	types "pkg.akt.dev/go/node/provider/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 
-	mkeeper "pkg.akt.dev/node/v2/x/market/keeper"
-	"pkg.akt.dev/node/v2/x/provider/keeper"
+	mkeeper "github.com/mirrorboards-aura/aura-node/x/market/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/provider/keeper"
 )
 
 var (

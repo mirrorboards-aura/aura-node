@@ -123,11 +123,11 @@ export function rpcRequest(value: unknown) {
 }
 
 export function restPath(url: URL) {
-  const path = url.pathname.replace(/^\/rest\/akash/, "");
-  const account = "akash1[023456789acdefghjklmnpqrstuvwxyz]{38}";
-  if (path.startsWith("/akash/sink/v1/")) {
+  const path = url.pathname.replace(/^\/rest\/aura/, "");
+  const account = "aura1[023456789acdefghjklmnpqrstuvwxyz]{38}";
+  if (path.startsWith("/aura/sink/v1/")) {
     try {
-      const base = "/akash/sink/v1/";
+      const base = "/aura/sink/v1/";
       const part = path.slice(base.length);
       if (part === "state") {
         if (url.search) throw new Error();
@@ -243,7 +243,7 @@ async function forward(response: ServerResponse, url: string, body?: string) {
       method: body === undefined ? "GET" : "POST",
       upstream: new URL(url).pathname,
     });
-    throw new ApiFailure(503, "Akash endpoint is temporarily unavailable");
+    throw new ApiFailure(503, "Aura endpoint is temporarily unavailable");
   }
 }
 
@@ -252,8 +252,8 @@ export async function proxyRequest(
   response: ServerResponse,
   url: URL,
   options: {
-    akashRpc: string;
-    akashRest: string;
+    auraRpc: string;
+    auraRest: string;
     allowedOrigins: ReadonlySet<string>;
   },
 ) {
@@ -262,8 +262,8 @@ export async function proxyRequest(
     response.setHeader("Access-Control-Allow-Origin", request.headers.origin);
     response.setHeader("Vary", "Origin");
   }
-  const rpc = url.pathname === "/rpc/akash";
-  const rpcStatus = url.pathname === "/rpc/akash/status";
+  const rpc = url.pathname === "/rpc/aura";
+  const rpcStatus = url.pathname === "/rpc/aura/status";
   if (rpcStatus && url.search)
     throw new ApiFailure(400, "Status does not accept query parameters");
   if (request.method === "OPTIONS") {
@@ -280,15 +280,15 @@ export async function proxyRequest(
   if (rpcStatus) {
     if (request.method !== "GET")
       throw new ApiFailure(400, "Status is read-only");
-    await forward(response, `${options.akashRpc}/status`);
+    await forward(response, `${options.auraRpc}/status`);
   } else if (rpc) {
     if (request.method !== "POST" || url.search)
       throw new ApiFailure(400, "RPC requires POST");
     const body = rpcRequest(await readJson(request));
-    await forward(response, options.akashRpc, JSON.stringify(body));
+    await forward(response, options.auraRpc, JSON.stringify(body));
   } else {
     if (request.method !== "GET")
       throw new ApiFailure(400, "REST is read-only");
-    await forward(response, `${options.akashRest}${restPath(url)}`);
+    await forward(response, `${options.auraRest}${restPath(url)}`);
   }
 }

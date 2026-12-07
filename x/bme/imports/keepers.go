@@ -6,7 +6,7 @@ import (
 	"cosmossdk.io/core/address"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	epochtypes "pkg.akt.dev/go/node/epochs/v1beta1"
+	epochtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
 )
 
 type BankKeeper interface {

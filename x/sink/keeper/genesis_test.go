@@ -26,11 +26,11 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	types "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	epochskeeper "pkg.akt.dev/node/v2/x/epochs/keeper"
+	epochskeeper "github.com/mirrorboards-aura/aura-node/x/epochs/keeper"
 )
 
 type testEpochs struct {

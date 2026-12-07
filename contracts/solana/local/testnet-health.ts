@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { web3 } from "@coral-xyz/anchor";
 import { getMint } from "@solana/spl-token";
 import { StargateClient } from "@cosmjs/stargate";
-import { AkashClient } from "../reporter/akash";
+import { AuraClient } from "../reporter/aura";
 import { parseConfig } from "../reporter/config";
 import { planOutcome, reportedObservations } from "../reporter/policy";
 import { SolanaObserver, decodeRecord } from "../reporter/solana";
@@ -14,7 +14,7 @@ import {
   ROOT,
   PROFILE,
   CHAIN,
-  AKASH_RPC,
+  AURA_RPC,
   SOLANA_RPC,
   json,
   object,
@@ -34,7 +34,7 @@ import {
 
 async function main() {
   assert.equal(PROFILE, "testnetify");
-  const akash = new AkashClient(AKASH_RPC, CHAIN, 60);
+  const aura = new AuraClient(AURA_RPC, CHAIN, 60);
   const nodes = [comet(0), comet(1), comet(2), comet(3)];
   const solana = new web3.Connection(SOLANA_RPC, "finalized");
   try {
@@ -74,7 +74,7 @@ async function main() {
       for (const validator of set.validators)
         assert.equal(validator.votingPower, 10_000n);
     }
-    const state = await akash.state();
+    const state = await aura.state();
     assert.equal(state.totals.pendingCount, 0n);
     assert.equal(coinAmount(state.totals.pendingAmount), 0n);
     assert.equal(coinAmount(state.totals.voidedAmount), 0n);
@@ -83,7 +83,7 @@ async function main() {
     // The client the bridge pins now, not the one genesis deployed.
     const wallet = await provider();
     const pinned = await discoverLightClient(wallet.connection);
-    assert.equal(pinned.chainId, CHAIN, "bridge accepts another Akash chain");
+    assert.equal(pinned.chainId, CHAIN, "bridge accepts another Aura chain");
     await assertClientActive(
       wallet,
       clientProgram(wallet, pinned.program),
@@ -112,7 +112,7 @@ async function main() {
     );
     assert.equal(locked, mint.supply + burns);
     const records = await collectPages((key) =>
-      akash.transfers(state.height, { key, limit: 500 }),
+      aura.transfers(state.height, { key, limit: 500 }),
     );
     const reporters = [];
     for (let i = 0; i < 3; i++) {
@@ -173,7 +173,7 @@ async function main() {
     await save(join(ROOT, "health-result.json"), result);
     console.log(JSON.stringify(result, null, 2));
   } finally {
-    akash.close();
+    aura.close();
     for (const node of nodes) node.disconnect();
   }
 }

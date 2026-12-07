@@ -5,8 +5,8 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 
-	types "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 // RandomizedGenState enables Sink with ordinary simulation accounts as reporters.

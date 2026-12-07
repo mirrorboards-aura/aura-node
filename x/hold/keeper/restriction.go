@@ -6,7 +6,7 @@ import (
 	storetypes "cosmossdk.io/store/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	types "pkg.akt.dev/go/node/hold/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 )
 
 // SendRestriction is a bank send restriction that keeps transfers out of

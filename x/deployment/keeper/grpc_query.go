@@ -13,11 +13,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkquery "github.com/cosmos/cosmos-sdk/types/query"
 
-	v1 "pkg.akt.dev/go/node/deployment/v1"
-	types "pkg.akt.dev/go/node/deployment/v1beta4"
+	v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 
-	"pkg.akt.dev/node/v2/util/query"
-	"pkg.akt.dev/node/v2/x/deployment/keeper/keys"
+	"github.com/mirrorboards-aura/aura-node/util/query"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper/keys"
 )
 
 // Querier is used as Keeper will have duplicate methods if used directly, and gRPC names take precedence over keeper

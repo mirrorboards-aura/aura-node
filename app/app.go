@@ -11,7 +11,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/rakyll/statik/fs"
 	"github.com/spf13/cast"
-	htypes "pkg.akt.dev/go/node/hold/v1"
+	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 
 	abci "github.com/cometbft/cometbft/abci/types"
 	tmjson "github.com/cometbft/cometbft/libs/json"
@@ -56,20 +56,20 @@ import (
 
 	gogogrpc "github.com/cosmos/gogoproto/grpc"
 
-	cflags "pkg.akt.dev/go/cli/flags"
-	aclient "pkg.akt.dev/go/node/client"
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	"pkg.akt.dev/go/sdkutil"
+	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
+	aclient "github.com/mirrorboards-aura/aura-chain-sdk/go/node/client"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	apptypes "pkg.akt.dev/node/v2/app/types"
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
-	"pkg.akt.dev/node/v2/util/partialord"
-	"pkg.akt.dev/node/v2/x/bme"
-	"pkg.akt.dev/node/v2/x/escrow"
-	"pkg.akt.dev/node/v2/x/oracle"
-	awasm "pkg.akt.dev/node/v2/x/wasm"
+	apptypes "github.com/mirrorboards-aura/aura-node/app/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
+	"github.com/mirrorboards-aura/aura-node/util/partialord"
+	"github.com/mirrorboards-aura/aura-node/x/bme"
+	"github.com/mirrorboards-aura/aura-node/x/escrow"
+	"github.com/mirrorboards-aura/aura-node/x/oracle"
+	awasm "github.com/mirrorboards-aura/aura-node/x/wasm"
 	// unnamed import of statik for swagger UI support
-	_ "pkg.akt.dev/node/v2/client/docs/statik"
+	_ "github.com/mirrorboards-aura/aura-node/client/docs/statik"
 )
 
 const (
@@ -79,15 +79,15 @@ const (
 var (
 	DefaultHome = os.ExpandEnv("$HOME/.aura")
 
-	_ runtime.AppI            = (*AkashApp)(nil)
-	_ servertypes.Application = (*AkashApp)(nil)
+	_ runtime.AppI            = (*AuraApp)(nil)
+	_ servertypes.Application = (*AuraApp)(nil)
 
 	// module accounts that are allowed to receive tokens
 	allowedReceivingModAcc = map[string]bool{}
 )
 
-// AkashApp extends ABCI application
-type AkashApp struct {
+// AuraApp extends ABCI application
+type AuraApp struct {
 	*baseapp.BaseApp
 	*apptypes.App
 
@@ -99,7 +99,7 @@ type AkashApp struct {
 	invCheckPeriod    uint
 }
 
-// NewApp creates and returns a new Akash App.
+// NewApp creates and returns a new Aura App.
 func NewApp(
 	logger log.Logger,
 	db dbm.DB,
@@ -110,7 +110,7 @@ func NewApp(
 	encodingConfig sdkutil.EncodingConfig,
 	appOpts servertypes.AppOptions,
 	options ...func(*baseapp.BaseApp),
-) *AkashApp {
+) *AuraApp {
 	appCodec := encodingConfig.Codec
 	aminoCdc := encodingConfig.Amino
 	interfaceRegistry := encodingConfig.InterfaceRegistry
@@ -136,7 +136,7 @@ func NewApp(
 		}
 	}
 
-	app := &AkashApp{
+	app := &AuraApp{
 		BaseApp: bapp,
 		App: &apptypes.App{
 			Cdc: appCodec,
@@ -278,7 +278,7 @@ func NewApp(
 		},
 		CDC:        app.cdc,
 		GovKeeper:  app.Keepers.Cosmos.Gov,
-		HoldKeeper: app.Keepers.Akash.Hold,
+		HoldKeeper: app.Keepers.Aura.Hold,
 	}
 
 	anteHandler, err := NewAnteHandler(anteOpts)
@@ -342,7 +342,7 @@ func NewApp(
 //	epochstypes.ModuleName,
 //	oracle.ModuleName,
 //	bme.ModuleName,
-//	// akash wasm module must be prior wasm
+//	// aura wasm module must be prior wasm
 //	awasm.ModuleName,
 //	// wasm after ibc transfer
 //	wasmtypes.ModuleName,
@@ -364,7 +364,7 @@ func orderBeginBlockers(modules []string) []string {
 	// escrow must come up after bme
 	ord.Before(bme.ModuleName, escrow.ModuleName)
 
-	// akash wasm module must be prior wasm
+	// aura wasm module must be prior wasm
 	ord.Before(awasm.ModuleName, wasmtypes.ModuleName)
 	// wasm after ibc transfer
 	ord.Before(transfertypes.ModuleName, wasmtypes.ModuleName)
@@ -401,7 +401,7 @@ func orderBeginBlockers(modules []string) []string {
 //	transfertypes.ModuleName,
 //	ibchost.ModuleName,
 //	feegrant.ModuleName,
-//	// akash wasm module must be prior wasm
+//	// aura wasm module must be prior wasm
 //	awasm.ModuleName,
 //	// wasm after ibc transfer
 //	wasmtypes.ModuleName,
@@ -438,10 +438,10 @@ func getGenesisTime(appOpts servertypes.AppOptions, homePath string) time.Time {
 }
 
 // Name returns the name of the App
-func (app *AkashApp) Name() string { return app.BaseApp.Name() }
+func (app *AuraApp) Name() string { return app.BaseApp.Name() }
 
 // InitChainer application update at chain initialization
-func (app *AkashApp) InitChainer(ctx sdk.Context, req *abci.RequestInitChain) (*abci.ResponseInitChain, error) {
+func (app *AuraApp) InitChainer(ctx sdk.Context, req *abci.RequestInitChain) (*abci.ResponseInitChain, error) {
 	var genesisState GenesisState
 	if err := tmjson.Unmarshal(req.AppStateBytes, &genesisState); err != nil {
 		panic(err)
@@ -455,7 +455,7 @@ func (app *AkashApp) InitChainer(ctx sdk.Context, req *abci.RequestInitChain) (*
 }
 
 // PreBlocker application updates before each begin block.
-func (app *AkashApp) PreBlocker(ctx sdk.Context, _ *abci.RequestFinalizeBlock) (*sdk.ResponsePreBlock, error) {
+func (app *AuraApp) PreBlocker(ctx sdk.Context, _ *abci.RequestFinalizeBlock) (*sdk.ResponsePreBlock, error) {
 	// Set gas meter to the free gas meter.
 	// This is because there is currently non-deterministic gas usage in the
 	// pre-blocker, e.g. due to hydration of in-memory data structures.
@@ -468,7 +468,7 @@ func (app *AkashApp) PreBlocker(ctx sdk.Context, _ *abci.RequestFinalizeBlock) (
 }
 
 // BeginBlocker is a function in which application updates every begin block
-func (app *AkashApp) BeginBlocker(ctx sdk.Context) (sdk.BeginBlock, error) {
+func (app *AuraApp) BeginBlocker(ctx sdk.Context) (sdk.BeginBlock, error) {
 	if patch, exists := utypes.GetHeightPatchesList()[ctx.BlockHeight()]; exists {
 		app.Logger().Info(fmt.Sprintf("found patch %s for current height %d. applying...", patch.Name(), ctx.BlockHeight()))
 		patch.Begin(ctx, &app.Keepers)
@@ -479,46 +479,46 @@ func (app *AkashApp) BeginBlocker(ctx sdk.Context) (sdk.BeginBlock, error) {
 }
 
 // EndBlocker is a function in which an application updates every end block
-func (app *AkashApp) EndBlocker(ctx sdk.Context) (sdk.EndBlock, error) {
+func (app *AuraApp) EndBlocker(ctx sdk.Context) (sdk.EndBlock, error) {
 	return app.MM.EndBlock(ctx)
 }
 
 // Precommitter application updates before the committal of a block after all transactions have been delivered.
-func (app *AkashApp) Precommitter(ctx sdk.Context) {
+func (app *AuraApp) Precommitter(ctx sdk.Context) {
 	if err := app.MM.Precommit(ctx); err != nil {
 		panic(err)
 	}
 }
 
-func (app *AkashApp) PrepareCheckStater(ctx sdk.Context) {
+func (app *AuraApp) PrepareCheckStater(ctx sdk.Context) {
 	if err := app.MM.PrepareCheckState(ctx); err != nil {
 		panic(err)
 	}
 }
 
-// LegacyAmino returns AkashApp's amino codec.
-func (app *AkashApp) LegacyAmino() *codec.LegacyAmino {
+// LegacyAmino returns AuraApp's amino codec.
+func (app *AuraApp) LegacyAmino() *codec.LegacyAmino {
 	return app.aminoCdc
 }
 
-// AppCodec returns AkashApp's app codec.
-func (app *AkashApp) AppCodec() codec.Codec {
+// AppCodec returns AuraApp's app codec.
+func (app *AuraApp) AppCodec() codec.Codec {
 	return app.cdc
 }
 
 // TxConfig returns SimApp's TxConfig
-func (app *AkashApp) TxConfig() client.TxConfig {
+func (app *AuraApp) TxConfig() client.TxConfig {
 	return app.txConfig
 }
 
 // ModuleAccountAddrs returns all the app's module account addresses.
-func (app *AkashApp) ModuleAccountAddrs() map[string]bool {
+func (app *AuraApp) ModuleAccountAddrs() map[string]bool {
 	return ModuleAccountAddrs()
 }
 
 // BlockedAddrs returns all the app's module account addresses that are not
 // allowed to receive external tokens.
-func (app *AkashApp) BlockedAddrs() map[string]bool {
+func (app *AuraApp) BlockedAddrs() map[string]bool {
 	perms := ModuleAccountPerms()
 	blockedAddrs := make(map[string]bool)
 	for macc := range perms {
@@ -528,25 +528,25 @@ func (app *AkashApp) BlockedAddrs() map[string]bool {
 	return blockedAddrs
 }
 
-// InterfaceRegistry returns AkashApp's InterfaceRegistry
-func (app *AkashApp) InterfaceRegistry() codectypes.InterfaceRegistry {
+// InterfaceRegistry returns AuraApp's InterfaceRegistry
+func (app *AuraApp) InterfaceRegistry() codectypes.InterfaceRegistry {
 	return app.interfaceRegistry
 }
 
 // GetSubspace returns a param subspace for a given module name.
-func (app *AkashApp) GetSubspace(moduleName string) paramstypes.Subspace {
+func (app *AuraApp) GetSubspace(moduleName string) paramstypes.Subspace {
 	subspace, _ := app.Keepers.Cosmos.Params.GetSubspace(moduleName)
 	return subspace
 }
 
 // SimulationManager implements the SimulationApp interface
-func (app *AkashApp) SimulationManager() *module.SimulationManager {
+func (app *AuraApp) SimulationManager() *module.SimulationManager {
 	return app.sm
 }
 
 // RegisterAPIRoutes registers all application module routes with the provided
 // API server.
-func (app *AkashApp) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig) {
+func (app *AuraApp) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig) {
 	cctx := apiSvr.ClientCtx
 
 	// Register new tx routes from grpc-gateway
@@ -560,7 +560,7 @@ func (app *AkashApp) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIC
 	// Register node gRPC service for grpc-gateway.
 	nodeservice.RegisterGRPCGatewayRoutes(cctx, apiSvr.GRPCGatewayRouter)
 
-	// Register Akash Discovery gRPC-Gateway route for REST access at GET /akash/discovery/v1/info.
+	// Register Aura Discovery gRPC-Gateway route for REST access at GET /aura/discovery/v1/info.
 	if err := aclient.RegisterDiscoveryHandlerServer(cctx.CmdContext, apiSvr.GRPCGatewayRouter, aclient.NewDiscoveryServer(aclient.GetRegistry())); err != nil {
 		panic(fmt.Errorf("failed to register discovery gRPC-Gateway routes: %w", err))
 	}
@@ -572,12 +572,12 @@ func (app *AkashApp) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIC
 }
 
 // RegisterTxService implements the Application.RegisterTxService method.
-func (app *AkashApp) RegisterTxService(clientCtx client.Context) {
+func (app *AuraApp) RegisterTxService(clientCtx client.Context) {
 	authtx.RegisterTxService(app.GRPCQueryRouter(), clientCtx, app.Simulate, app.interfaceRegistry)
 }
 
 // RegisterTendermintService implements the Application.RegisterTendermintService method.
-func (app *AkashApp) RegisterTendermintService(cctx client.Context) {
+func (app *AuraApp) RegisterTendermintService(cctx client.Context) {
 	cmtservice.RegisterTendermintService(
 		cctx,
 		app.GRPCQueryRouter(),
@@ -586,19 +586,19 @@ func (app *AkashApp) RegisterTendermintService(cctx client.Context) {
 }
 
 // RegisterNodeService registers the node gRPC Query service.
-func (app *AkashApp) RegisterNodeService(cctx client.Context, cfg config.Config) {
+func (app *AuraApp) RegisterNodeService(cctx client.Context, cfg config.Config) {
 	nodeservice.RegisterNodeService(cctx, app.GRPCQueryRouter(), cfg)
 }
 
 // RegisterGRPCServerWithSkipCheckHeader registers all gRPC services including
-// the Akash Discovery service for version negotiation.
-func (app *AkashApp) RegisterGRPCServerWithSkipCheckHeader(server gogogrpc.Server, skipCheckHeader bool) {
+// the Aura Discovery service for version negotiation.
+func (app *AuraApp) RegisterGRPCServerWithSkipCheckHeader(server gogogrpc.Server, skipCheckHeader bool) {
 	// Register all standard Cosmos SDK module query services.
 	app.BaseApp.RegisterGRPCServerWithSkipCheckHeader(server, skipCheckHeader)
 
-	// Register Akash Discovery service directly on the gRPC server.
-	// This enables version discovery for clients via gRPC at akash.discovery.v1.Discovery/GetInfo
-	// and via REST through gRPC-Gateway at GET /akash/discovery/v1/info.
+	// Register Aura Discovery service directly on the gRPC server.
+	// This enables version discovery for clients via gRPC at aura.discovery.v1.Discovery/GetInfo
+	// and via REST through gRPC-Gateway at GET /aura/discovery/v1/info.
 	aclient.RegisterDiscoveryService(server, aclient.GetRegistry())
 }
 
@@ -614,8 +614,8 @@ func RegisterSwaggerAPI(_ client.Context, rtr *mux.Router) {
 	rtr.PathPrefix("/swagger/").Handler(http.StripPrefix("/swagger/", staticServer))
 }
 
-// LoadHeight method of AkashApp loads baseapp application version with given height
-func (app *AkashApp) LoadHeight(height int64) error {
+// LoadHeight method of AuraApp loads baseapp application version with given height
+func (app *AuraApp) LoadHeight(height int64) error {
 	return app.LoadVersion(height)
 }
 
@@ -636,7 +636,7 @@ func getReflectionService() *runtimeservices.ReflectionService {
 
 // NewProposalContext returns a context with a branched version of the state
 // that is safe to query during ProcessProposal.
-func (app *AkashApp) NewProposalContext(header tmproto.Header) sdk.Context {
+func (app *AuraApp) NewProposalContext(header tmproto.Header) sdk.Context {
 	// use custom query multistore if provided
 	ms := app.CommitMultiStore().CacheMultiStore()
 	ctx := sdk.NewContext(ms, header, false, app.Logger()).

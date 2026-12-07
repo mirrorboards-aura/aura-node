@@ -6,7 +6,7 @@ import (
 	collcodec "cosmossdk.io/collections/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	types "pkg.akt.dev/go/node/hold/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 )
 
 // CoinsValue stores sdk.Coins as a proto-encoded types.Balance with only the

@@ -3,7 +3,7 @@ package keys
 import (
 	"cosmossdk.io/collections"
 
-	mv1 "pkg.akt.dev/go/node/market/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 )
 
 // OrderIDToKey converts a mv1.OrderID to an OrderPrimaryKey for use with the IndexedMap

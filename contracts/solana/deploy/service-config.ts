@@ -24,7 +24,7 @@ export function checkServiceConfig(
     "genesisHash" in config ? config.genesisHash : config.solanaGenesisHash;
   if (network === "mainnet") {
     assert.equal(
-      config.akashChainId,
+      config.auraChainId,
       "akashnet-2",
       "production requires akashnet-2",
     );
@@ -40,9 +40,9 @@ export function checkServiceConfig(
     );
   } else {
     assert.notEqual(
-      config.akashChainId,
+      config.auraChainId,
       "akashnet-2",
-      "testnet mode refuses Akash mainnet",
+      "testnet mode refuses Aura mainnet",
     );
     assert.notEqual(
       genesis,

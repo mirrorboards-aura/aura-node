@@ -8,8 +8,8 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/gagliardetto/solana-go"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 var (

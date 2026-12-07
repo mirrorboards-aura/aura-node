@@ -7,12 +7,12 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	eid "pkg.akt.dev/go/node/escrow/id/v1"
-	emodule "pkg.akt.dev/go/node/escrow/module"
-	etypes "pkg.akt.dev/go/node/escrow/types/v1"
-	types "pkg.akt.dev/go/node/escrow/v1"
+	eid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
+	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
 
-	"pkg.akt.dev/node/v2/x/escrow/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
 )
 
 // ValidateGenesis does validation check of the Genesis and returns an error in case of failure

@@ -19,10 +19,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 const (
@@ -66,7 +66,7 @@ func newFixture(t *testing.T) fixture {
 	t.Helper()
 
 	owner := bytes.Repeat([]byte{7}, 20)
-	addr, err := bech32.ConvertAndEncode("akash", owner)
+	addr, err := bech32.ConvertAndEncode("aura", owner)
 	require.NoError(t, err)
 
 	f := fixture{

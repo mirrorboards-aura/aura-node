@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/suite"
 
-	"pkg.akt.dev/node/v2/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil"
 )
 
 func TestIntegrationGRPC(t *testing.T) {

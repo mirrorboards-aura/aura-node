@@ -3,7 +3,7 @@ package keeper
 import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	types "pkg.akt.dev/go/node/bme/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
 )
 
 // InitGenesis initiate genesis state and return updated validator details

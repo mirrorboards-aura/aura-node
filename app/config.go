@@ -72,8 +72,8 @@ var mbasics = module.NewBasicManager(
 		feegrantmodule.AppModuleBasic{},
 		wasm.AppModuleBasic{},
 	},
-		// akash
-		akashModuleBasics()...,
+		// aura
+		auraModuleBasics()...,
 	)...,
 )
 

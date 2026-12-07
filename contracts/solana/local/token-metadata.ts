@@ -68,7 +68,7 @@ async function main() {
     /^application\/json\b/,
   );
   const json = object(await response.json());
-  assert.equal(json.name, "Akash Network Token");
+  assert.equal(json.name, "Aura Network Token");
   assert.equal(json.symbol, "akt");
   assert.ok(typeof json.image === "string", "image URL required");
   const image = await fetch(httpsUrl(json.image), {
@@ -93,7 +93,7 @@ async function main() {
   if (
     !old ||
     old.uri !== uri ||
-    old.name !== "Akash Network Token" ||
+    old.name !== "Aura Network Token" ||
     old.symbol !== "akt"
   ) {
     signature = await program.methods
@@ -116,7 +116,7 @@ async function main() {
   }
   const metadata = await readTokenMetadata(wallet.connection, mint);
   assert.ok(metadata);
-  assert.equal(metadata.name, "Akash Network Token");
+  assert.equal(metadata.name, "Aura Network Token");
   assert.equal(metadata.symbol, "akt");
   assert.equal(metadata.uri, uri);
   assert.equal(metadata.updateAuthority, mintAuthority.toBase58());

@@ -8,16 +8,16 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	escrowid "pkg.akt.dev/go/node/escrow/id/v1"
-	etypes "pkg.akt.dev/go/node/escrow/types/v1"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	"pkg.akt.dev/go/testutil"
+	escrowid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	repair "pkg.akt.dev/node/v2/upgrades/software/v2.2.0"
+	repair "github.com/mirrorboards-aura/aura-node/upgrades/software/v2.2.0"
 
-	"pkg.akt.dev/node/v2/testutil/state"
-	"pkg.akt.dev/node/v2/x/escrow"
-	ekeeper "pkg.akt.dev/node/v2/x/escrow/keeper"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	"github.com/mirrorboards-aura/aura-node/x/escrow"
+	ekeeper "github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
 )
 
 func dec(amount string) sdk.DecCoin {

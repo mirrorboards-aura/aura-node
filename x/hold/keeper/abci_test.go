@@ -9,8 +9,8 @@ import (
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/hold/v1"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 // unbonding builds the event staking emits when an unbonding completes, with

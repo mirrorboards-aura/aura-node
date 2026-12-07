@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/util/partialord/internal/dag"
+	"github.com/mirrorboards-aura/aura-node/util/partialord/internal/dag"
 )
 
 type edge struct {

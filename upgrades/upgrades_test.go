@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/mod/semver"
 
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
 func TestUpgradesRegistered(t *testing.T) {
@@ -22,7 +22,7 @@ func TestUpgradesName(t *testing.T) {
 	for name := range upgrades {
 		// NOTE this is the only exception to the upgrade name
 		// Rest MUST be compliant with SEMVER
-		if name == "akash_v0.15.0_cosmos_v0.44.x" {
+		if name == "aura_v0.15.0_cosmos_v0.44.x" {
 			continue
 		}
 

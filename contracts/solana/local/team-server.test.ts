@@ -88,7 +88,7 @@ test(
         !text.includes("stack") &&
         !text.includes("reporter1.json"),
     );
-    const forbidden = await fetch(`${origin}/rpc/akash`, {
+    const forbidden = await fetch(`${origin}/rpc/aura`, {
       method: "POST",
       headers: {
         "content-type": "application/json",

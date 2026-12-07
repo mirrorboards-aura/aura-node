@@ -1,4 +1,4 @@
-package akash
+package aura
 
 import (
 	"context"

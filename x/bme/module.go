@@ -18,12 +18,12 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 	simtypes "github.com/cosmos/cosmos-sdk/types/simulation"
 
-	types "pkg.akt.dev/go/node/bme/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
 
-	"pkg.akt.dev/node/v2/x/bme/handler"
-	bmeimports "pkg.akt.dev/node/v2/x/bme/imports"
-	"pkg.akt.dev/node/v2/x/bme/keeper"
-	"pkg.akt.dev/node/v2/x/bme/simulation"
+	"github.com/mirrorboards-aura/aura-node/x/bme/handler"
+	bmeimports "github.com/mirrorboards-aura/aura-node/x/bme/imports"
+	"github.com/mirrorboards-aura/aura-node/x/bme/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/bme/simulation"
 )
 
 var (
@@ -98,12 +98,12 @@ func (AppModuleBasic) RegisterGRPCGatewayRoutes(cctx client.Context, mux *runtim
 
 // GetQueryCmd returns the root query command of this module
 func (AppModuleBasic) GetQueryCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // GetTxCmd returns the transaction commands for this module
 func (AppModuleBasic) GetTxCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // NewAppModule creates a new AppModule object

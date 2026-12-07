@@ -17,11 +17,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	sinkhandler "pkg.akt.dev/node/v2/x/sink/handler"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	sinkhandler "github.com/mirrorboards-aura/aura-node/x/sink/handler"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 func TestSinkContractBankDepositRejected(t *testing.T) {
@@ -53,7 +53,7 @@ func TestSinkContractBankDepositRejected(t *testing.T) {
 	before.balances[h.sender.String()] = before.balances[h.sender.String()].Sub(coin(10))
 	require.Equal(t, before, captureSinkBankState(t, h, h.ctx(), contract))
 	require.Empty(t, sinkEvents(t, res.Events))
-	require.NoError(t, h.a.Keepers.Akash.Sink.CheckBalance(h.ctx()))
+	require.NoError(t, h.a.Keepers.Aura.Sink.CheckBalance(h.ctx()))
 	t.Logf("contract bank send rejected code=%d log=%s; attached funds and contract balance rolled back", res.Code, res.Log)
 }
 
@@ -157,7 +157,7 @@ func TestSinkContractDispatchRejected(t *testing.T) {
 			require.Equal(t, before, captureSinkBankState(t, h, h.ctx(), contract))
 			require.Equal(t, contractState, storeEntries(t, h.ctx().KVStore(h.a.GetKey(wasmtypes.StoreKey)), wasmtypes.GetContractStorePrefix(contract)))
 			require.Empty(t, sinkEvents(t, res.Events))
-			require.NoError(t, h.a.Keepers.Akash.Sink.CheckBalance(h.ctx()))
+			require.NoError(t, h.a.Keepers.Aura.Sink.CheckBalance(h.ctx()))
 			t.Logf("contract dispatch rejected code=%d log=%s; contract and Sink state and transfer balances retained", res.Code, res.Log)
 		})
 	}
@@ -197,9 +197,9 @@ func TestSinkMessageValidationAndSigner(t *testing.T) {
 		require.Zero(t, h.totals().PendingCount)
 	}
 
-	_, err := sinkhandler.NewServer(h.a.Keepers.Akash.Sink).Sink(h.ctx(), nil)
+	_, err := sinkhandler.NewServer(h.a.Keepers.Aura.Sink).Sink(h.ctx(), nil)
 	require.Error(t, err)
-	_, err = h.a.Keepers.Akash.Sink.Deposit(h.ctx(), h.deposit(10))
+	_, err = h.a.Keepers.Aura.Sink.Deposit(h.ctx(), h.deposit(10))
 	require.ErrorIs(t, err, types.ErrDepositNotSole)
 }
 
@@ -241,7 +241,7 @@ func TestSinkDepositBankFailureAndRedirectRollback(t *testing.T) {
 			before.balances[h.sender.String()] = before.balances[h.sender.String()].Sub(coin(10))
 			require.Equal(t, before, captureSinkBankState(t, h, h.ctx()))
 			require.Empty(t, sinkEvents(t, res.Events))
-			require.NoError(t, h.a.Keepers.Akash.Sink.CheckBalance(h.ctx()))
+			require.NoError(t, h.a.Keepers.Aura.Sink.CheckBalance(h.ctx()))
 			t.Logf("deposit rolled back code=%d log=%s; Sink store, supply, and balances unchanged except the fee", res.Code, res.Log)
 		})
 	}
@@ -249,7 +249,7 @@ func TestSinkDepositBankFailureAndRedirectRollback(t *testing.T) {
 
 func TestSinkQueryStatusAndCanonicalIDs(t *testing.T) {
 	h := setupReportingTestSuite(t)
-	q := h.a.Keepers.Akash.Sink.NewQuerier()
+	q := h.a.Keepers.Aura.Sink.NewQuerier()
 	_, err := q.Transfer(h.ctx(), nil)
 	require.Error(t, err)
 
@@ -287,7 +287,7 @@ func TestSinkRequestBindingAndNativeCacheRollback(t *testing.T) {
 	h := setupTestSuite(t, nil)
 	res := h.deliver(t, "", h.deposit(1))
 	require.Zero(t, res.Code, res.Log)
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	for _, tc := range []struct{ signed, delivered func(*types.MsgSink) }{
 		{delivered: func(m *types.MsgSink) { m.Sender = h.bystander.String() }},
 		{delivered: func(m *types.MsgSink) { m.Dest = types.SolanaAddress{1}.String() }},

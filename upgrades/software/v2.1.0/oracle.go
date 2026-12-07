@@ -6,7 +6,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkmodule "github.com/cosmos/cosmos-sdk/types/module"
 
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
 type oracleMigration struct {

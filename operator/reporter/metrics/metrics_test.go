@@ -14,7 +14,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/metrics"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/metrics"
 )
 
 const labelResult = "result"
@@ -26,7 +26,7 @@ func TestMetricsNilSafe(t *testing.T) {
 		m.ObservePass(time.Second, 10)
 		m.RecordReview("ok")
 		m.RecordAlert("light-client-changed")
-		m.RecordRPC("akash", "status", time.Millisecond, errors.New("boom"))
+		m.RecordRPC("aura", "status", time.Millisecond, errors.New("boom"))
 		m.RecordRPC("solana", "getSlot", time.Millisecond, nil)
 		m.RecordCache("snapshot", true)
 		m.RecordTx("included")
@@ -46,12 +46,12 @@ func TestMetricsRegistered(t *testing.T) {
 	m.RecordReview("ok")
 	m.RecordReview("error")
 	m.RecordAlert("audit-unavailable")
-	m.RecordRPC("akash", "status", time.Millisecond, nil)
+	m.RecordRPC("aura", "status", time.Millisecond, nil)
 	m.RecordRPC("solana", "getSlot", time.Millisecond, errors.New("boom"))
 	m.RecordCache("snapshot", true)
 	m.RecordCache("snapshot", false)
 	m.RecordTx("included")
-	m.RecordTxMessage("/akash.sink.v1.MsgReportOutcome")
+	m.RecordTxMessage("/aura.sink.v1.MsgReportOutcome")
 	m.AddTxFees(5000)
 	m.AddTxInFlight(2)
 	m.RecordDeferred("cutoff")
@@ -96,7 +96,7 @@ func TestMetricsValues(t *testing.T) {
 	reg := prometheus.NewRegistry()
 	m := metrics.New(reg)
 
-	m.RecordRPC("akash", "status", time.Millisecond, errors.New("boom"))
+	m.RecordRPC("aura", "status", time.Millisecond, errors.New("boom"))
 	m.RecordCache("snapshot", true)
 	m.RecordCache("snapshot", false)
 	m.RecordCache("snapshot", false)
@@ -127,8 +127,8 @@ func TestMetricsValues(t *testing.T) {
 		}
 	}
 
-	require.InEpsilon(t, 1, values["akt_reporter_rpc_errors_total|akash|status"], 0)
-	require.InEpsilon(t, 1, values["akt_reporter_rpc_duration_seconds|akash|status"], 0)
+	require.InEpsilon(t, 1, values["akt_reporter_rpc_errors_total|aura|status"], 0)
+	require.InEpsilon(t, 1, values["akt_reporter_rpc_duration_seconds|aura|status"], 0)
 	require.InEpsilon(t, 1, values["akt_reporter_cache_requests_total|snapshot|hit"], 0)
 	require.InEpsilon(t, 2, values["akt_reporter_cache_requests_total|snapshot|miss"], 0)
 	require.InEpsilon(t, 2, values["akt_reporter_tx_in_flight"], 0)

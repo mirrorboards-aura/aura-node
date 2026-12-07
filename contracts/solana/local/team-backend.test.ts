@@ -4,7 +4,7 @@ import {
   MsgSinkResponse,
   Sink_Params,
   Sink_Status as Status,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { web3 } from "@coral-xyz/anchor";
 import { toBech32 } from "@cosmjs/encoding";
 import type { comet38 } from "@cosmjs/tendermint-rpc";
@@ -19,7 +19,7 @@ import {
 } from "node:http";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
-import { AkashClient } from "../reporter/akash";
+import { AuraClient } from "../reporter/aura";
 import { sinkIdParts } from "../shared/id";
 import {
   SINK_MSG_TYPE,
@@ -37,7 +37,7 @@ import {
   rpcRequest,
 } from "./team-proxy";
 import {
-  akashSettlement,
+  auraSettlement,
   ApiFailure,
   assertTransactionHash,
   bindDepositRecord,
@@ -54,13 +54,13 @@ import {
   walletHistoryAddress,
 } from "./team-receipt";
 
-const sender = toBech32("akash", new Uint8Array(20).fill(1));
-const sink = toBech32("akash", new Uint8Array(20).fill(2));
+const sender = toBech32("aura", new Uint8Array(20).fill(1));
+const sink = toBech32("aura", new Uint8Array(20).fill(2));
 const recipient = web3.Keypair.generate().publicKey;
 test("network keys include both genesis identities, program, mint and sink", () => {
   const identity = {
-    chainId: "akash-1",
-    akashGenesisTime: "2026-10-12T15:29:30.455284000Z",
+    chainId: "aura-1",
+    auraGenesisTime: "2026-10-12T15:29:30.455284000Z",
     solanaGenesisHash: "genesis",
     program: "program",
     mint: "mint",
@@ -70,7 +70,7 @@ test("network keys include both genesis identities, program, mint and sink", () 
   assert.equal(
     network.networkKey,
     JSON.stringify([
-      "akash-1",
+      "aura-1",
       "2026-10-12T15:29:30.455284000Z",
       "genesis",
       "program",
@@ -79,7 +79,7 @@ test("network keys include both genesis identities, program, mint and sink", () 
     ]),
   );
   for (const rebuilt of [
-    { akashGenesisTime: "2026-10-18T09:00:00.000000000Z" },
+    { auraGenesisTime: "2026-10-18T09:00:00.000000000Z" },
     { solanaGenesisHash: "rebuilt" },
   ])
     assert.notEqual(
@@ -124,49 +124,49 @@ test("RPC rejects batches, admin methods, arbitrary tx searches and malformed wr
 test("REST is fixed to required public query paths and bounded pagination", () => {
   const url = (path: string) => new URL(path, "https://test.example");
   assert.equal(
-    restPath(url(`/rest/akash/cosmos/auth/v1beta1/accounts/${sender}`)),
+    restPath(url(`/rest/aura/cosmos/auth/v1beta1/accounts/${sender}`)),
     `/cosmos/auth/v1beta1/accounts/${sender}`,
   );
   assert.equal(
-    restPath(url("/rest/akash/cosmos/base/tendermint/v1beta1/node_info")),
+    restPath(url("/rest/aura/cosmos/base/tendermint/v1beta1/node_info")),
     "/cosmos/base/tendermint/v1beta1/node_info",
   );
   assert.ok(
     restPath(
       url(
-        `/rest/akash/cosmos/bank/v1beta1/balances/${sender}?pagination.limit=1000`,
+        `/rest/aura/cosmos/bank/v1beta1/balances/${sender}?pagination.limit=1000`,
       ),
     ).endsWith("pagination.limit=1000"),
   );
   for (const path of [
-    "/rest/akash/../../.git/config",
-    "/rest/akash/http://evil.test",
-    "/rest/akash/cosmos/tx/v1beta1/txs",
-    `/rest/akash/cosmos/bank/v1beta1/balances/${sender}?pagination.limit=1001`,
-    `/rest/akash/cosmos/bank/v1beta1/balances/${sender}?denom=uakt&denom=uakt`,
+    "/rest/aura/../../.git/config",
+    "/rest/aura/http://evil.test",
+    "/rest/aura/cosmos/tx/v1beta1/txs",
+    `/rest/aura/cosmos/bank/v1beta1/balances/${sender}?pagination.limit=1001`,
+    `/rest/aura/cosmos/bank/v1beta1/balances/${sender}?denom=uakt&denom=uakt`,
   ])
     assert.throws(() => restPath(url(path)));
 });
 
 test("REST accepts v2 identities and bounded native pagination, rejects scalar routes and overrides", () => {
   const url = (path: string) =>
-    new URL(`/rest/akash${path}`, "https://test.example");
+    new URL(`/rest/aura${path}`, "https://test.example");
   const id = testId(7n, 42n, sender);
   for (const path of [
-    "/akash/sink/v1/state",
-    `/akash/sink/v1/transfers/${id}`,
-    `/akash/sink/v1/accounts/${sender}`,
-    `/akash/sink/v1/transfers?owner=${sender}&pagination.limit=500`,
-    "/akash/sink/v1/disputes?pagination.limit=100",
+    "/aura/sink/v1/state",
+    `/aura/sink/v1/transfers/${id}`,
+    `/aura/sink/v1/accounts/${sender}`,
+    `/aura/sink/v1/transfers?owner=${sender}&pagination.limit=500`,
+    "/aura/sink/v1/disputes?pagination.limit=100",
   ])
     assert.equal(restPath(url(path)), path);
   for (const path of [
-    "/akash/sink/v1/records/1",
-    "/akash/sink/v1/transfers/1",
-    `/akash/sink/v1/transfers/${id}?id.height=43`,
-    "/akash/sink/v1/state?pagination.limit=1",
-    "/akash/sink/v1/transfers?pagination.offset=1",
-    "/akash/sink/v1/transfers?pagination.limit=501",
+    "/aura/sink/v1/records/1",
+    "/aura/sink/v1/transfers/1",
+    `/aura/sink/v1/transfers/${id}?id.height=43`,
+    "/aura/sink/v1/state?pagination.limit=1",
+    "/aura/sink/v1/transfers?pagination.offset=1",
+    "/aura/sink/v1/transfers?pagination.limit=501",
   ])
     assert.throws(() => restPath(url(path)));
 });
@@ -222,17 +222,17 @@ test("unavailable upstreams log their cause; clients get a generic message", asy
     proxyRequest(
       { method: "GET", headers: {} } as IncomingMessage,
       response,
-      new URL("http://portal.test/rpc/akash/status"),
+      new URL("http://portal.test/rpc/aura/status"),
       {
-        akashRpc: `http://127.0.0.1:${port}`,
-        akashRest: `http://127.0.0.1:${port}`,
+        auraRpc: `http://127.0.0.1:${port}`,
+        auraRest: `http://127.0.0.1:${port}`,
         allowedOrigins: new Set(),
       },
     ),
     (error: unknown) =>
       error instanceof ApiFailure &&
       error.status === 503 &&
-      error.message === "Akash endpoint is temporarily unavailable",
+      error.message === "Aura endpoint is temporarily unavailable",
   );
   assert.equal(lines.length, 1);
   const logged = JSON.parse(lines[0]);
@@ -453,7 +453,7 @@ test("a zero account cap is unlimited and missing Coins fail closed", () => {
   );
 });
 test("owner history is fixed-height, hashless and independent of tx indexing; pruned state/block fails", async (t) => {
-  const client = new AkashClient("http://127.0.0.1:9", "akash-1", 60);
+  const client = new AuraClient("http://127.0.0.1:9", "aura-1", 60);
   t.after(() => client.close());
   const { record } = sinkFixture(),
     heights: number[] = [];
@@ -473,15 +473,15 @@ test("owner history is fixed-height, hashless and independent of tx indexing; pr
   t.mock.method(client.comet, "block", async () => ({
     block: {
       header: {
-        chainId: "akash-1",
+        chainId: "aura-1",
         height: 42,
         time: new Date("2026-11-02T12:00:00Z"),
       },
     },
   }));
   const network = networkIdentity({
-    chainId: "akash-1",
-    akashGenesisTime: "2026-11-02T00:00:00Z",
+    chainId: "aura-1",
+    auraGenesisTime: "2026-11-02T00:00:00Z",
     solanaGenesisHash: "g",
     program: "p",
     mint: "m",
@@ -510,7 +510,7 @@ test("owner history is fixed-height, hashless and independent of tx indexing; pr
   );
 });
 
-function nodeStatus(earliestBlockHeight?: number, network = "akash-1") {
+function nodeStatus(earliestBlockHeight?: number, network = "aura-1") {
   return { nodeInfo: { network }, syncInfo: { earliestBlockHeight } };
 }
 function historyNode(
@@ -518,7 +518,7 @@ function historyNode(
   heights: number[],
   options: { base?: number; reverse?: boolean } = {},
 ) {
-  const client = new AkashClient("http://127.0.0.1:9", "akash-1", 60);
+  const client = new AuraClient("http://127.0.0.1:9", "aura-1", 60);
   t.after(() => client.close());
   const rows = heights
     .map((height) => testTransfer(1n, BigInt(height), sender))
@@ -548,15 +548,15 @@ function historyNode(
     blocks.push(height);
     return {
       block: {
-        header: { chainId: "akash-1", height, time: new Date(height * 1000) },
+        header: { chainId: "aura-1", height, time: new Date(height * 1000) },
       },
     };
   });
   return { client, requests, blocks };
 }
 const historyNetwork = networkIdentity({
-  chainId: "akash-1",
-  akashGenesisTime: "2026-11-02T00:00:00Z",
+  chainId: "aura-1",
+  auraGenesisTime: "2026-11-02T00:00:00Z",
   solanaGenesisHash: "g",
   program: "p",
   mint: "m",
@@ -598,7 +598,7 @@ test("imported or pruned deposits have no time; unavailable or mismatched blocks
     [new Date(45_000).toISOString(), null, null],
   );
   assert.deepEqual(node.blocks, [45], "no block read below the node's base");
-  const failures: [string, (client: AkashClient) => void, RegExp][] = [
+  const failures: [string, (client: AuraClient) => void, RegExp][] = [
     [
       "block transport",
       (client) =>
@@ -622,7 +622,7 @@ test("imported or pruned deposits have no time; unavailable or mismatched blocks
       (client) =>
         t.mock.method(client.comet, "block", async () => ({
           block: {
-            header: { chainId: "akash-1", height: 46, time: new Date(0) },
+            header: { chainId: "aura-1", height: 46, time: new Date(0) },
           },
         })),
       /46/,
@@ -641,7 +641,7 @@ test("imported or pruned deposits have no time; unavailable or mismatched blocks
         t.mock.method(client.comet, "status", async () =>
           nodeStatus(40, "other"),
         ),
-      /wrong Akash chain/,
+      /wrong Aura chain/,
     ],
     [
       "unknown base",
@@ -679,7 +679,7 @@ test("v2 receipts expose four native statuses and terminal conflict holds", () =
   ] as const;
   assert.ok(snapshot.transfer.settlement);
   for (const [status, expected] of cases) {
-    const result = akashSettlement(
+    const result = auraSettlement(
       {
         ...snapshot.transfer,
         status,

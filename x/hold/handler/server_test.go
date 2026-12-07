@@ -13,14 +13,14 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/hold/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/testutil/state"
-	"pkg.akt.dev/node/v2/x/hold/handler"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	"github.com/mirrorboards-aura/aura-node/x/hold/handler"
 )
 
-func newApp(t *testing.T) (*app.AkashApp, sdk.Context) {
+func newApp(t *testing.T) (*app.AuraApp, sdk.Context) {
 	t.Helper()
 
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".cache", "hold-test-homes"))
@@ -36,7 +36,7 @@ func newApp(t *testing.T) (*app.AkashApp, sdk.Context) {
 
 // signer stores an account holding the public key of a new secp256k1 key, as
 // the ante handler leaves a wallet that has signed, and returns its address.
-func signer(t *testing.T, a *app.AkashApp, ctx sdk.Context, secret string) sdk.AccAddress {
+func signer(t *testing.T, a *app.AuraApp, ctx sdk.Context, secret string) sdk.AccAddress {
 	t.Helper()
 
 	key := secp256k1.GenPrivKeyFromSecret([]byte(secret))
@@ -51,7 +51,7 @@ func signer(t *testing.T, a *app.AkashApp, ctx sdk.Context, secret string) sdk.A
 
 func TestFreezeAddress(t *testing.T) {
 	a, ctx := newApp(t)
-	hold := a.Keepers.Akash.Hold
+	hold := a.Keepers.Aura.Hold
 	server := handler.NewMsgServerImpl(hold)
 
 	frozen := func(wallet sdk.AccAddress) bool {
@@ -76,7 +76,7 @@ func TestFreezeAddress(t *testing.T) {
 		require.ErrorIs(t, err, types.ErrFrozenWallet, address)
 	}
 
-	_, err = server.Freeze(ctx, &types.MsgFreeze{Address: "akash1bad"})
+	_, err = server.Freeze(ctx, &types.MsgFreeze{Address: "aura1bad"})
 	require.ErrorIs(t, err, sdkerrors.ErrInvalidAddress)
 
 	// A passed proposal naming gov fails instead of freezing it.
@@ -91,7 +91,7 @@ func TestFreezeAddress(t *testing.T) {
 
 func TestUpdateParams(t *testing.T) {
 	a, ctx := newApp(t)
-	hold := a.Keepers.Akash.Hold
+	hold := a.Keepers.Aura.Hold
 	server := handler.NewMsgServerImpl(hold)
 
 	params := func() types.Params {
@@ -110,7 +110,7 @@ func TestUpdateParams(t *testing.T) {
 	// A mistyped proposal fails instead of silently allowing nothing.
 	_, err := server.UpdateParams(ctx, &types.MsgUpdateParams{
 		Authority: gov,
-		Params:    types.Params{AllowedMsgs: []string{"/akash.hold.v1.MsgNope"}},
+		Params:    types.Params{AllowedMsgs: []string{"/aura.hold.v1.MsgNope"}},
 	})
 	require.ErrorIs(t, err, types.ErrInvalidParam)
 	require.Equal(t, before, params())

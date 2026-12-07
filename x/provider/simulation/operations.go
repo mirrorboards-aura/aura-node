@@ -5,7 +5,7 @@ import (
 	"math/rand"
 
 	cerrors "cosmossdk.io/errors"
-	"pkg.akt.dev/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -17,12 +17,12 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/cosmos/cosmos-sdk/x/simulation"
 
-	types "pkg.akt.dev/go/node/provider/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 
-	appparams "pkg.akt.dev/node/v2/app/params"
-	testsim "pkg.akt.dev/node/v2/testutil/sim"
-	"pkg.akt.dev/node/v2/x/provider/config"
-	"pkg.akt.dev/node/v2/x/provider/keeper"
+	appparams "github.com/mirrorboards-aura/aura-node/app/params"
+	testsim "github.com/mirrorboards-aura/aura-node/testutil/sim"
+	"github.com/mirrorboards-aura/aura-node/x/provider/config"
+	"github.com/mirrorboards-aura/aura-node/x/provider/keeper"
 )
 
 // Simulation operation weights constants

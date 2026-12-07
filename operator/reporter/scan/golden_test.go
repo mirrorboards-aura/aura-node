@@ -19,12 +19,12 @@ import (
 	"github.com/gagliardetto/solana-go"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/observe"
-	"pkg.akt.dev/node/v2/operator/reporter/scan"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/observe"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/scan"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 // goldenDir holds the events the TS reporter wrote for each simnode scenario (contracts/solana/reporter/goldens.ts).
@@ -35,7 +35,7 @@ const goldenDir = "../testdata/goldens"
 const (
 	goldenTimeout      = 15 * time.Second
 	goldenWorkers      = 16
-	goldenAkashReads   = 32
+	goldenAuraReads   = 32
 	goldenSolanaReads  = 8
 	goldenBlockReads   = 2
 	goldenPageSize     = 500
@@ -88,11 +88,11 @@ func TestGoldens(t *testing.T) {
 
 func TestGoldensErrorCut(t *testing.T) {
 	for _, c := range []struct{ name, text, want string }{
-		{"one line", "stale Akash node", "stale Akash node"},
+		{"one line", "stale Aura node", "stale Aura node"},
 		{
 			"actual-expected diff",
-			"mint amount differs from Akash deposit\n+ actual - expected\n\n+ 1000001n\n- 1000000n\n        ^\n",
-			"mint amount differs from Akash deposit",
+			"mint amount differs from Aura deposit\n+ actual - expected\n\n+ 1000001n\n- 1000000n\n        ^\n",
+			"mint amount differs from Aura deposit",
 		},
 		{"strict inequality", "custom text\n\n1n !== 2n\n", "custom text"},
 		// Any other second line is part of the text, so it fails against a one-line Go error.
@@ -216,13 +216,13 @@ type previewNode struct {
 func newPreviewScanner(tb testing.TB, n previewNode, ev *events.Writer) *scan.Scanner {
 	tb.Helper()
 
-	a, err := akash.Dial(tb.Context(), akash.Options{
+	a, err := aura.Dial(tb.Context(), aura.Options{
 		Node:           n.cometURL,
 		GRPCAddr:       n.grpcAddr,
 		ChainID:        simnode.ChainID,
 		MaxAge:         simnode.ReporterMaxAge,
 		RequestTimeout: goldenTimeout,
-		Concurrency:    goldenAkashReads,
+		Concurrency:    goldenAuraReads,
 	})
 	require.NoError(tb, err)
 	tb.Cleanup(func() { _ = a.Close() })
@@ -358,7 +358,7 @@ var assertDiff = regexp.MustCompile(`\A(\+ actual - expected\n(?s:.*)|\n[^\n]* !
 
 // tsMessage strips the node:assert diff from a golden error text. It is the goldens' one normalization that does not
 // depend on time: node:assert appends the diff after the TS-authored message, in a format that depends on the Node
-// version. It applies to one golden event: wrong-accounts, transfer /11/1 ("mint amount differs from Akash deposit").
+// version. It applies to one golden event: wrong-accounts, transfer /11/1 ("mint amount differs from Aura deposit").
 // Any other multi-line error text is compared whole.
 func tsMessage(text string) string {
 	message, rest, ok := strings.Cut(text, "\n")

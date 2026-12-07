@@ -1,4 +1,4 @@
-package akash_test
+package aura_test
 
 import (
 	"encoding/json"
@@ -17,12 +17,12 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/metrics"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	reportertx "pkg.akt.dev/node/v2/operator/reporter/tx"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/metrics"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	reportertx "github.com/mirrorboards-aura/aura-node/operator/reporter/tx"
 )
 
 func TestLegacyHTTPStatusPruneMetricsAndPrivacy(t *testing.T) {
@@ -81,7 +81,7 @@ func TestLegacyHTTPStatusPruneMetricsAndPrivacy(t *testing.T) {
 				}))
 				t.Cleanup(server.Close)
 				reg := prometheus.NewRegistry()
-				c, err := akash.Dial(t.Context(), akash.Options{
+				c, err := aura.Dial(t.Context(), aura.Options{
 					ABCI:           true,
 					Node:           server.URL + "/private%2Fpath?token=secret",
 					RequestTimeout: time.Second,
@@ -145,7 +145,7 @@ func TestLegacyHTTPStatusPruneMetricsAndPrivacy(t *testing.T) {
 							labels[label.GetName()] = label.GetValue()
 						}
 						require.Len(t, labels, 2)
-						require.Equal(t, "akash", labels["chain"])
+						require.Equal(t, "aura", labels["chain"])
 						require.Contains(t, []string{"status", "/cosmos.tx.v1beta1.Service/Simulate"}, labels["method"])
 						if family.GetName() == "akt_reporter_rpc_duration_seconds" {
 							measuredCalls += metric.GetHistogram().GetSampleCount()

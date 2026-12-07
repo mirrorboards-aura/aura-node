@@ -11,16 +11,16 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkquery "github.com/cosmos/cosmos-sdk/types/query"
 
-	types "pkg.akt.dev/go/node/cert/v1"
-	"pkg.akt.dev/go/testutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/x/cert/keeper"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/x/cert/keeper"
 )
 
 type grpcTestSuite struct {
 	t       *testing.T
-	app     *app.AkashApp
+	app     *app.AuraApp
 	ctx     sdk.Context
 	keeper  keeper.Keeper
 	qclient types.QueryClient

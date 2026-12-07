@@ -9,10 +9,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 // scaleTiming multiplies every duration of the nonce scheme by factor for the rest of the test.
@@ -34,7 +34,7 @@ func scaleTiming(t *testing.T, factor float64) {
 func vectorID(t *testing.T) sinkid.ID {
 	t.Helper()
 
-	owner, err := bech32.ConvertAndEncode("akash", bytes.Repeat([]byte{0x01}, 20))
+	owner, err := bech32.ConvertAndEncode("aura", bytes.Repeat([]byte{0x01}, 20))
 	require.NoError(t, err)
 
 	id, err := sinkid.Parse(fmt.Sprintf("%s/42/7", owner))

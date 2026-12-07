@@ -8,7 +8,7 @@ This reference describes the native protobuf proof contract used with the paired
 
 The program verifies membership using the pinned `tendermint-light-client-membership` library inside AKT. It reads the authenticated ICS07 client and consensus accounts. It does not call the verifier's membership instruction through CPI. ICS07 still owns header verification, consensus roots, freezing and pruning.
 
-The program's audit scope includes `programs/akt`, its membership dependencies in `Cargo.lock`, the generated ICS07 account types, and the merged IBC source pinned in the Cargo manifests. The upstream client, access manager, Anchor, Solana runtime, SPL Token and Metaplex remain dependencies to review. Akash, reporters and the relayer have separate code and trust boundaries.
+The program's audit scope includes `programs/akt`, its membership dependencies in `Cargo.lock`, the generated ICS07 account types, and the merged IBC source pinned in the Cargo manifests. The upstream client, access manager, Anchor, Solana runtime, SPL Token and Metaplex remain dependencies to review. Aura, reporters and the relayer have separate code and trust boundaries.
 
 | Actor                                        | Authority                                                                                                                             |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,8 +16,8 @@ The program's audit scope includes `programs/akt`, its membership dependencies i
 | ICS07 and access-manager upgrade authorities | Control the code and trust configuration that produce the consensus roots AKT accepts.                                                |
 | Pause guardian                               | Disables minting. It cannot enable minting or change policy.                                                                          |
 | Relayers                                     | Submit headers and proofs and pay fees and rent. Their honest operation affects liveness; every resolution still needs a valid proof. |
-| Reporters                                    | Observe finalized Solana outcomes and authorize Akash settlement under its reporter policy. They have no Solana mint authority.       |
-| Akash governance                             | Orders a void in canonical settlement state and can resolve Akash disputes using asserted Solana evidence.                            |
+| Reporters                                    | Observe finalized Solana outcomes and authorize Aura settlement under its reporter policy. They have no Solana mint authority.       |
+| Aura governance                             | Orders a void in canonical settlement state and can resolve Aura disputes using asserted Solana evidence.                            |
 
 Upgrade authorities are trusted for issuance. A malicious AKT upgrade can bypass caps, and a malicious verifier or checkpoint can authenticate false state. Production authority controls are specified in [production deployment](production-deployment.md#authorities-and-keys).
 
@@ -54,7 +54,7 @@ The governance key is `0301 || status || U8(owner_length) || owner || BE64(heigh
 
 Both paths authenticate the store path `["sink", key]` against the root in the pinned consensus account. Header H proves state at H-1, so the proof height must be strictly greater than the deposit height. The program checks the pinned executable program, account ownership, PDA addresses, discriminators, chain ID, frozen state, latest height, trusting period and clock drift before membership verification.
 
-The program assumes Akash never rewrites immutable transfer data or reuses an ID. Akash import validation rejects record heights at or above the restarted chain's initial height. A reset chain or unrelated fork needs a fresh program namespace, not a re-pin that reuses identities.
+The program assumes Aura never rewrites immutable transfer data or reuses an ID. Aura import validation rejects record heights at or above the restarted chain's initial height. A reset chain or unrelated fork needs a fresh program namespace, not a re-pin that reuses identities.
 
 ## Instructions and storage
 
@@ -85,9 +85,9 @@ Upload and resolution transactions request a 256 KiB heap and the configured com
 | Genesis cannot mint or repeat.                              | `genesis.rs` initializes the mint and config and has no mint CPI. Genesis validator tests check supply and authority.                                                           |
 | Each ID resolves at most once.                              | Mint and void initialize the same permanent status PDA. Replay and re-pin scenarios test this behavior.                                                                         |
 | Only authenticated transfer amounts can mint.               | `wire.rs` builds the canonical value and `light_client.rs` checks both membership levels before `mint_transfer.rs` issues tokens. Shared SDK vectors check the encoding.        |
-| A governance order cannot itself pay a refund.              | Solana records a void outcome. Akash separately requires finalized evidence, authorization, no hold, an elapsed challenge and available refund capacity.                        |
+| A governance order cannot itself pay a refund.              | Solana records a void outcome. Aura separately requires finalized evidence, authorization, no hold, an elapsed challenge and available refund capacity.                        |
 | A permanent Solana void prevents a later mint.              | Both resolution instructions require the same uninitialized status PDA.                                                                                                         |
-| Mint caps are independent of Akash quota epochs.            | `BridgeConfig::next_mint_total` uses checked Solana-clock accounting. Akash uses the configured native `day` epoch. Neither delays immediate submission until a batch boundary. |
+| Mint caps are independent of Aura quota epochs.            | `BridgeConfig::next_mint_total` uses checked Solana-clock accounting. Aura uses the configured native `day` epoch. Neither delays immediate submission until a batch boundary. |
 | Pause prevents minting, including recipient voids.          | `MintTransfer` requires the enabled flag. Governance void does not require it.                                                                                                  |
 | Recipients receive only legacy SPL Token AKT.               | Recipient and ATA checks reject unusable destinations; an invalid recipient becomes a void without issuance.                                                                    |
 | Resolution evidence remains attributable.                   | Mint and void require a top-level instruction preceded only by ComputeBudget instructions.                                                                                      |
@@ -110,7 +110,7 @@ npm run test:sink
 npm run build:verifiable
 ```
 
-`npm test` starts an isolated validator. `npm run test:sink` uses a real Akash proof. The verifiable build archives a commit and excludes uncommitted changes. Its recorded program hash, IDL, dependency lockfiles and toolchain must match the deployed artifact. A host unit test, a synthetic proof, a validator run and a populated fork exercise establish different facts and must be recorded separately.
+`npm test` starts an isolated validator. `npm run test:sink` uses a real Aura proof. The verifiable build archives a commit and excludes uncommitted changes. Its recorded program hash, IDL, dependency lockfiles and toolchain must match the deployed artifact. A host unit test, a synthetic proof, a validator run and a populated fork exercise establish different facts and must be recorded separately.
 
 Canonical implementation checks include native proof vectors, program unit tests and SBF execution of the built ELF. Earlier compute measurements predate this address layout and do not certify its resource use. Fresh validator, signed-header, cross-host, wallet and populated fork acceptance remains required for deployment evidence.
 
@@ -119,10 +119,10 @@ Canonical implementation checks include native proof vectors, program unit tests
 - The planned deployment uses up to seven reporters. The existing 16,384-byte proof buffer bounds complete uploads; reporter-policy changes require checking the resulting proof size.
 - This layout uses a Borsh byte vector for the owner and hashed owner PDA seeds. It requires an unused Sink launch and fresh Solana namespace. It is not an in-place upgrade or a replay-safe replacement for an already operating bridge.
 
-- Governance evidence and reporter quorum are Akash trust decisions. Solana cannot prove that Akash has not refunded a transfer. Honest refund processing needs a real finalized Solana void first. A false governance confirmation can violate that assumption.
-- Solana mint-cap days reset at UTC midnight. Two adjacent windows can permit twice the daily cap within a rolling 24-hour interval. This clock does not define Akash's configurable quota epochs or its challenge Duration.
+- Governance evidence and reporter quorum are Aura trust decisions. Solana cannot prove that Aura has not refunded a transfer. Honest refund processing needs a real finalized Solana void first. A false governance confirmation can violate that assumption.
+- Solana mint-cap days reset at UTC midnight. Two adjacent windows can permit twice the daily cap within a rolling 24-hour interval. This clock does not define Aura's configurable quota epochs or its challenge Duration.
 - Lowering a cap preserves usage and can stall pending transfers. Lowering the per-transfer cap below a deposit's amount requires a later policy change or governance void.
-- Expired, frozen or invalid light clients stop both resolution paths. Akash deposits must be paused operationally when recovery cannot keep pace.
+- Expired, frozen or invalid light clients stop both resolution paths. Aura deposits must be paused operationally when recovery cannot keep pace.
 - Status accounts are permanent. Open buffers retain refundable rent until their submitter closes them.
 - A System-owned on-curve address proves format, not that anyone controls its private key. The guardian address is also not a proof of key possession.
 - Token-2022 accounts are not supported. Metadata and admin authority remain separate from holder balances.

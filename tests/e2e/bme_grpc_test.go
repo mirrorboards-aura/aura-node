@@ -9,11 +9,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/client"
 	sdktestutil "github.com/cosmos/cosmos-sdk/testutil"
 
-	"pkg.akt.dev/go/cli"
-	clitestutil "pkg.akt.dev/go/cli/testutil"
-	types "pkg.akt.dev/go/node/bme/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
+	clitestutil "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/testutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
 
-	"pkg.akt.dev/node/v2/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil"
 )
 
 type bmeGRPCRestTestSuite struct {
@@ -54,7 +54,7 @@ func (s *bmeGRPCRestTestSuite) TestQueryParams() {
 	}{
 		{
 			"query params via REST",
-			fmt.Sprintf("%s/akash/bme/v1/params", val.APIAddress),
+			fmt.Sprintf("%s/aura/bme/v1/params", val.APIAddress),
 			false,
 		},
 	}
@@ -104,7 +104,7 @@ func (s *bmeGRPCRestTestSuite) TestQueryVaultState() {
 	}{
 		{
 			"query vault state via REST",
-			fmt.Sprintf("%s/akash/bme/v1/vault", val.APIAddress),
+			fmt.Sprintf("%s/aura/bme/v1/vault", val.APIAddress),
 			false,
 		},
 	}
@@ -161,7 +161,7 @@ func (s *bmeGRPCRestTestSuite) TestQueryStatus() {
 	}{
 		{
 			"query status via REST",
-			fmt.Sprintf("%s/akash/bme/v1/status", val.APIAddress),
+			fmt.Sprintf("%s/aura/bme/v1/status", val.APIAddress),
 			false,
 		},
 	}

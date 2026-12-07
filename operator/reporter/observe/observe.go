@@ -15,12 +15,12 @@ import (
 
 	"github.com/gagliardetto/solana-go"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 const (
@@ -50,8 +50,8 @@ var (
 	errStatusID       = errors.New("wrong status transfer ID")
 	errProofHeight    = errors.New("proof predates deposit commitment")
 	errNotFinalized   = errors.New("status is not finalized")
-	errMintAmount     = errors.New("mint amount differs from Akash deposit")
-	errMintRecipient  = errors.New("mint recipient differs from Akash deposit")
+	errMintAmount     = errors.New("mint amount differs from Aura deposit")
+	errMintRecipient  = errors.New("mint recipient differs from Aura deposit")
 	errUnknownOutcome = errors.New("unknown transfer outcome")
 	errBehind         = errors.New("Solana node is behind reported evidence; absence cannot authorize a veto") //nolint:staticcheck // verbatim TS text
 	errContradicts    = errors.New("reported Solana transaction contradicts missing status")
@@ -324,7 +324,7 @@ func (o *Observer) Chunk(ctx context.Context, ids []sinkid.ID) (*Chunk, error) {
 	return &Chunk{contextSlot: s.contextSlot, statuses: statuses}, nil
 }
 
-// Finalized checks the finalized status of rec in the chunk snapshot against the Akash record.
+// Finalized checks the finalized status of rec in the chunk snapshot against the Aura record.
 func (o *Observer) Finalized(c *Chunk, rec sinkid.Record) (Finalized, error) {
 	address := aktsolana.StatusAddress(o.opts.ProgramID, rec.ID)
 
@@ -381,7 +381,7 @@ func (o *Observer) Finalized(c *Chunk, rec sinkid.Record) (Finalized, error) {
 	}, nil
 }
 
-// Observe returns what this node observes for rec in the chunk snapshot. reported holds the Akash votes and the
+// Observe returns what this node observes for rec in the chunk snapshot. reported holds the Aura votes and the
 // governance observation of the transfer; own, when set, is this reporter's authenticated stored vote. Its evidence is
 // reused after the immutable finalized status is rechecked, so pruned transaction history does not break transfers
 // already observed.
@@ -507,7 +507,7 @@ func (o *Observer) showsReported(ctx context.Context, rec sinkid.Record, r sinkv
 	}), nil
 }
 
-// matchesID reports whether a program transfer ID is the Akash record ID.
+// matchesID reports whether a program transfer ID is the Aura record ID.
 func matchesID(id aktsolana.TransferID, want sinkid.ID) bool {
 	return bytes.Equal(id.Owner, want.OwnerBytes) && id.Height == height(want) && id.Sequence == want.Sequence
 }

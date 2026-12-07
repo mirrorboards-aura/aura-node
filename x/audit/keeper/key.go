@@ -8,9 +8,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/address"
 
-	types "pkg.akt.dev/go/node/audit/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
 
-	"pkg.akt.dev/node/v2/util/validation"
+	"github.com/mirrorboards-aura/aura-node/util/validation"
 )
 
 func ProviderKey(id types.ProviderID) []byte {

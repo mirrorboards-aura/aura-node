@@ -6,7 +6,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	types "pkg.akt.dev/go/node/wasm/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/wasm/v1"
 )
 
 type SetParamsHook func(sdk.Context, types.Params)

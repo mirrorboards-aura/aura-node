@@ -99,8 +99,8 @@ live network identity, program state and freshness at startup.
 ### Reporter hosts
 
 Each reporter runs `akt-reporter` on its own host and Unix account, with its own
-Akash and Solana nodes. Its Akash node needs gRPC and a transaction index (see
-[node requirements](reporter.md#akash-node)). Download and verify the binary as
+Aura and Solana nodes. Its Aura node needs gRPC and a transaction index (see
+[node requirements](reporter.md#aura-node)). Download and verify the binary as
 [operator releases](operator-releases.md#download-without-docker) describes, then,
 as the host administrator:
 

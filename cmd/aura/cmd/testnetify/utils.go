@@ -9,9 +9,9 @@ import (
 	dbm "github.com/cosmos/cosmos-db"
 	sdksrv "github.com/cosmos/cosmos-sdk/server"
 	"golang.org/x/sync/errgroup"
-	cflags "pkg.akt.dev/go/cli/flags"
+	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
 
-	"pkg.akt.dev/node/v2/util/server"
+	"github.com/mirrorboards-aura/aura-node/util/server"
 )
 
 func openDB(rootDir string, backendType dbm.BackendType) (dbm.DB, error) {

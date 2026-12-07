@@ -37,10 +37,10 @@ import (
 	sdktypes "github.com/cosmos/cosmos-sdk/types"
 	genutiltypes "github.com/cosmos/cosmos-sdk/x/genutil/types"
 
-	cflags "pkg.akt.dev/go/cli/flags"
+	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
 
-	akash "pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/util/server"
+	aura "github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/util/server"
 )
 
 // GetCmd uses the provided chainID and operatorAddress as well as the local private validator key to
@@ -348,10 +348,10 @@ func testnetify(sctx *sdksrv.Context, tcfg TestnetConfig, testnetAppCreator type
 		return nil, err
 	}
 
-	appConfig := &akash.TestnetConfig{
+	appConfig := &aura.TestnetConfig{
 		Accounts:   tcfg.Accounts,
 		Gov:        tcfg.Gov,
-		Validators: make([]akash.TestnetValidator, 0, len(tcfg.Validators)),
+		Validators: make([]aura.TestnetValidator, 0, len(tcfg.Validators)),
 		Upgrade:    tcfg.upgrade,
 	}
 
@@ -386,7 +386,7 @@ func testnetify(sctx *sdksrv.Context, tcfg TestnetConfig, testnetAppCreator type
 			return nil, err
 		}
 
-		appConfig.Validators = append(appConfig.Validators, akash.TestnetValidator{
+		appConfig.Validators = append(appConfig.Validators, aura.TestnetValidator{
 			OperatorAddress:   val.Operator,
 			ConsensusAddress:  pubKey.Address().Bytes(),
 			ConsensusPubKey:   consensusPubkey,

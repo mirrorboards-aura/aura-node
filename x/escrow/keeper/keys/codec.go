@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"cosmossdk.io/collections/codec"
-	escrowid "pkg.akt.dev/go/node/escrow/id/v1"
-	"pkg.akt.dev/go/node/escrow/module"
+	escrowid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
 )
 
 type EscrowAccountIDCodec struct{}

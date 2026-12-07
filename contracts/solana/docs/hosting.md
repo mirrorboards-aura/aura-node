@@ -1,6 +1,6 @@
 # Production hosting guide
 
-For DevOps. It lists what the Akash to Solana AKT transfer system needs hosted
+For DevOps. It lists what the Aura to Solana AKT transfer system needs hosted
 on mainnet, what each piece talks to, what to back up and what to watch.
 Use [operator downloads and Docker Compose](operator-releases.md) for service installation. Some infrastructure owners remain **TBD**.
 Launch steps and governance are in [production deployment](production-deployment.md);
@@ -8,25 +8,25 @@ this guide covers the infrastructure under them.
 
 ## What the system is
 
-Users lock AKT on Akash (`x/sink` module). AKT is then minted on Solana by our
+Users lock AKT on Aura (`x/sink` module). AKT is then minted on Solana by our
 program. Off-chain services carry proofs between the chains and check the
 results:
 
 ```text
- User (Keplr) ──deposit──▶ Akash (x/sink, akashnet-2)
+ User (Keplr) ──deposit──▶ Aura (x/sink, akashnet-2)
                                │  headers + proofs
                                ▼
                            Relayer ──mint/void──▶ Solana (AKT program, light client)
                                                       │  finalized results
                                ┌──────────────────────┘
                                ▼
-                 Reporters (7+, independent) ──votes──▶ Akash (settles: minted, or refund)
+                 Reporters (7+, independent) ──votes──▶ Aura (settles: minted, or refund)
 ```
 
-- **On-chain parts** (not hosted by DevOps): the `x/sink` module in the Akash
+- **On-chain parts** (not hosted by DevOps): the `x/sink` module in the Aura
   node binary, and three Solana programs (AKT program, ICS07 light client,
   access manager).
-- **Off-chain parts** (hosted): Akash nodes, Solana RPC nodes, the relayer,
+- **Off-chain parts** (hosted): Aura nodes, Solana RPC nodes, the relayer,
   reporters, monitoring and reconciliation, the portal, and the token metadata
   files.
 
@@ -34,7 +34,7 @@ Trust model, in one line each:
 
 - The relayer cannot forge anything. The light client and the AKT program
   verify every header and proof. A broken relayer only stalls transfers.
-- Reporters decide whether a transfer settles as minted or refunds on Akash.
+- Reporters decide whether a transfer settles as minted or refunds on Aura.
   A quorum (at least 5 of 7) is needed, so reporters must be independent:
   different operators, nodes and keys.
 - Program upgrade keys can mint without limit. They live in a Squads multisig
@@ -44,7 +44,7 @@ Trust model, in one line each:
 
 | Component                     | What it runs                              | Count                                       | Who operates                                   | Public?     |
 | ----------------------------- | ----------------------------------------- | ------------------------------------------- | ---------------------------------------------- | ----------- |
-| Akash full node               | `akash` with x/sink                       | 1 per relayer, reporter, monitor and portal | Each operator for their own                    | No          |
+| Aura full node               | `aura` with x/sink                       | 1 per relayer, reporter, monitor and portal | Each operator for their own                    | No          |
 | Solana RPC node               | Agave (`agave-validator` in RPC mode)     | 1 per reporter; 2 sources for the relayer   | Each operator for their own                    | No          |
 | Relayer                       | `local/relay.ts --config`                 | 1 required, 2 or more recommended           | DevOps (and anyone else)                       | No          |
 | Reporter                      | `akt-reporter start` (`broadcast = true`) | 7 or more                                   | 7 independent operators; DevOps runs only ours | No          |
@@ -59,8 +59,8 @@ and the portal on one machine, and keep no keys on the portal host.
 
 | Item                   | Version                                                                                  | Source                                                             |
 | ---------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Akash node with x/sink | Reviewed native Sink source and matching SDK dependency                                  | Build the reviewed node checkout and retain its source fingerprint |
-| Akash chain SDK        | Same local archive in the bridge and portal; retain its package version and archive hash | [SDK integration](sdk-integration.md)                              |
+| Aura node with x/sink | Reviewed native Sink source and matching SDK dependency                                  | Build the reviewed node checkout and retain its source fingerprint |
+| Aura chain SDK        | Same local archive in the bridge and portal; retain its package version and archive hash | [SDK integration](sdk-integration.md)                              |
 | Agave (Solana)         | Pin the runtime and build tools in the reviewed deployment manifest                      | Retain the exact binary and its hash                               |
 | Relayer and tools      | Reviewed `contracts/solana` source paired with that SDK and program IDL                  | Build with the checked-in package lock                             |
 | Node.js                | 24.14.1                                                                                  | nodejs.org                                                         |
@@ -77,11 +77,11 @@ config, keys and relayer state outside the release directory.
 
 ## Hosts
 
-### Akash full node
+### Aura full node
 
 | Need                                        | Value                                                                                                |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Binary                                      | `akash` with x/sink, run under cosmovisor                                                            |
+| Binary                                      | `aura` with x/sink, run under cosmovisor                                                            |
 | Chain                                       | `akashnet-2`                                                                                         |
 | Ports used by our services                  | CometBFT RPC 26657, REST 1317, gRPC 9090                                                             |
 | Pruning, relayer's node                     | Keep at least one light-client trusting period of state (14 days). `pruning = "nothing"` is simplest |
@@ -91,8 +91,8 @@ config, keys and relayer state outside the release directory.
 Upgrade notes (the chain upgrade that installs x/sink):
 
 - Each node must stop at the upgrade height and restart on the new binary.
-  cosmovisor 1.7.1 confirms the height by calling `akash status`; set
-  `AKASH_NODE` (or `client.toml`) so that call reaches the local node.
+  cosmovisor 1.7.1 confirms the height by calling `aura status`; set
+  `AURA_NODE` (or `client.toml`) so that call reaches the local node.
 - Cosmovisor switches by itself only if the node is running when it reaches
   the height. It does not switch if the node is restarted after halting at the
   height, or if it reaches the height while catching up (block sync from
@@ -111,7 +111,7 @@ Upgrade notes (the chain upgrade that installs x/sink):
   enough nodes had it, then continued. A node whose new binary failed in the
   upgrade handler crashed alone and recovered once the correct binary was
   installed.
-- A full state export (`akash export`) of mainnet-sized state needs about
+- A full state export (`aura export`) of mainnet-sized state needs about
   80 GB of free memory. Do not run it on a host that is also running nodes.
 
 ### Solana RPC node
@@ -135,7 +135,7 @@ public provider. The relayer can use a trusted provider as its second source.
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Runtime         | Node 24 plus the `contracts/solana` artifact; no validator                                                                                          |
 | Config          | JSON file, see [operators](operators.md#configure) (`relayer/config.example.json`)                                                                  |
-| Inputs          | Its Akash node (proof queries), Solana RPC                                                                                                          |
+| Inputs          | Its Aura node (proof queries), Solana RPC                                                                                                          |
 | Key             | Solana fee payer keypair file, mode 0600. Hot key holding a few days of spend                                                                       |
 | State directory | Header-upload journals, upload lock, spend ledger. One running relayer per directory                                                                |
 | Process         | `akt-relayer.service` runs `deploy/service.sh relayer` and restarts on failure; see [service deployment](deploy-services.md#supervise-and-activate) |
@@ -159,7 +159,7 @@ this section.
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Runtime | The static `akt-reporter` binary or the `ghcr.io/akash-network/akt-reporter` image; see [operator releases](operator-releases.md)                                                                                         |
 | Config  | `reporter.toml` in the reporter home, plus `AKT_REPORTER_*` variables and flags; see the [configuration reference](operator-configuration.md#reporter-configuration)                                                      |
-| Inputs  | Its own Akash node with gRPC enabled and a transaction index, where `node` and `grpc-addr` reach the same node ([node requirements](reporter.md#akash-node)), and its own Solana RPC node                                 |
+| Inputs  | Its own Aura node with gRPC enabled and a transaction index, where `node` and `grpc-addr` reach the same node ([node requirements](reporter.md#aura-node)), and its own Solana RPC node                                 |
 | Key     | A keyring key (`test` or `file` backend) or a Cosmos-KMS signer ([key custody](reporter.md#key-custody))                                                                                                                  |
 | Funds   | AKT for transaction fees in the reporter account                                                                                                                                                                          |
 | Process | `akt-reporter start --home …` (`akt-reporter.service`, or the image's default command) starts in preview. After governance adds the reporter, set `broadcast = true` as the [migration guide](reporter-migration.md) says |
@@ -179,9 +179,9 @@ owns:
 
 | Signal                                                                                                                                         | Alert                               |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Light-client age (now minus latest verified Akash time)                                                                                        | Warn at 25% of 14 days, page at 50% |
-| Transfer pending on Akash too long                                                                                                             | Page well past a few minutes        |
-| Supply mismatch (Solana supply vs AKT locked on Akash)                                                                                         | Page on any mismatch                |
+| Light-client age (now minus latest verified Aura time)                                                                                        | Warn at 25% of 14 days, page at 50% |
+| Transfer pending on Aura too long                                                                                                             | Page well past a few minutes        |
+| Supply mismatch (Solana supply vs AKT locked on Aura)                                                                                         | Page on any mismatch                |
 | Program or configuration change on Solana, any x/sink proposal                                                                                 | Page                                |
 | Relayer alerts (`relay-unbacked-settlement`, `relay-discovery-failed`, `relay-budget-exhausted`, `header-unsupported`, `light-client-changed`) | Page                                |
 | Reporter alerts, including `audit-unavailable` (see [reporter alerts](reporter.md#alerts))                                                     | Page                                |
@@ -195,8 +195,8 @@ owns:
 
 | Need     | Value                                                                                                                                               |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What     | Static web app plus an API that reads Akash and Solana and proxies Akash RPC and REST for Keplr                                                     |
-| Inputs   | Its own Akash node (RPC, REST) and a Solana RPC                                                                                                     |
+| What     | Static web app plus an API that reads Aura and Solana and proxies Aura RPC and REST for Keplr                                                     |
+| Inputs   | Its own Aura node (RPC, REST) and a Solana RPC                                                                                                     |
 | Keys     | None. Production has no faucet                                                                                                                      |
 | Exposure | Public HTTPS behind a CDN or load balancer with rate limits. Only the portal is public, never the nodes behind it                                   |
 | Status   | **TBD**: the portal lives in its own repository. The testnet server includes a faucet and testnet wording; a production server is still to be built |
@@ -216,7 +216,7 @@ See the [metadata launch gate](token-metadata.md#mainnet-launch-gate).
 
 - Only the portal and the metadata files are public. Nodes, relayer and
   reporters accept no inbound connections except from their own operators.
-- Akash and Solana P2P ports must be reachable by peers as each network
+- Aura and Solana P2P ports must be reachable by peers as each network
   requires; RPC ports must not be.
 - Run NTP on every host.
 - Separate cloud accounts or credentials for the relayer and our reporter, so
@@ -243,7 +243,7 @@ Guardians can only pause. Practice a pause with them before launch.
 | Relayer payer key                                                                    | Yes, in a secret manager | Losing it only costs its balance, but replacing it needs a multisig role grant     |
 | Reporter configs                                                                     | Yes                      | Back up keys separately and securely                                               |
 | Launch records (program hashes, checkpoint, transaction signatures, metadata hashes) | Yes, permanently         | Audit trail                                                                        |
-| Akash and Solana node data                                                           | No                       | Restore from snapshots or resync; keep tested snapshot sources                     |
+| Aura and Solana node data                                                           | No                       | Restore from snapshots or resync; keep tested snapshot sources                     |
 | Logs                                                                                 | 30 days or more          | Incident review                                                                    |
 
 Never copy chain data into backup or evidence folders on the same disk. A full
@@ -255,18 +255,18 @@ disk halted the test network for 29 hours and expired its light client.
 | ------------------------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Relayer down                         | Transfers wait; nothing is lost                       | Restart; it resumes an interrupted upload from its state directory; a second relayer covers it                                                                          |
 | Relayer down near 14 days            | Light client expires; mints stop                      | Page early (client age alert). Recovery: deploy a new ICS07 instance, `init-client` from a new checkpoint and `repin` through the multisig; waiting transfers then mint |
-| More than 2 of 7 reporters down      | Transfers mint on Solana but stay pending on Akash    | Restore reporters; governance can settle a stalled transfer with `MsgRestartTransfer`, `MsgConfirmMint` or `MsgConfirmVoid`, using the current `expected_round`         |
-| Daily mint cap reached               | Transfers wait with their AKT locked on Akash         | None needed; they mint once the cap allows                                                                                                                              |
+| More than 2 of 7 reporters down      | Transfers mint on Solana but stay pending on Aura    | Restore reporters; governance can settle a stalled transfer with `MsgRestartTransfer`, `MsgConfirmMint` or `MsgConfirmVoid`, using the current `expected_round`         |
+| Daily mint cap reached               | Transfers wait with their AKT locked on Aura         | None needed; they mint once the cap allows                                                                                                                              |
 | Solana RPC history gap               | Reporters cannot confirm older transfers              | Archive source; never shrink retention                                                                                                                                  |
-| Akash node misses upgrade height     | That service stops following the chain                | Manual cosmovisor switch (above)                                                                                                                                        |
+| Aura node misses upgrade height     | That service stops following the chain                | Manual cosmovisor switch (above)                                                                                                                                        |
 | Portal down                          | Users cannot use the web app; CLI deposits still work | Restart; no keys at risk                                                                                                                                                |
 | Key compromise or suspected bad mint |                                                       | Guardians pause; follow the [runbooks](production-deployment.md#incident-runbooks)                                                                                      |
 
 ## Deployment order
 
-1. Before launch: Akash nodes and Solana RPC nodes synced; relayer and reporter
+1. Before launch: Aura nodes and Solana RPC nodes synced; relayer and reporter
    hosts built; monitoring and paging live; metadata files hosted.
-2. Akash upgrade height: every Akash node switches to the x/sink binary.
+2. Aura upgrade height: every Aura node switches to the x/sink binary.
    x/sink installs with deposits off.
 3. Solana programs after the upgrade, coordinated with the governance proposal
    in step 6 (multisig; see [deploying the programs](deploy-program.md)):

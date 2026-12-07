@@ -1,6 +1,6 @@
-// Package akash is the reporter's only path to Akash: height-pinned state reads, the height tracker, listing and
+// Package aura is the reporter's only path to Aura: height-pinned state reads, the height tracker, listing and
 // the audit cursor, and the CometBFT calls that broadcast and look up transactions (spec §5.3).
-package akash
+package aura
 
 import (
 	"context"
@@ -39,16 +39,16 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/metrics"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/metrics"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 const (
-	metricsChain      = "akash"
+	metricsChain      = "aura"
 	maxRecvBytes      = 64 << 20
 	defaultMinRefresh = time.Second
 	txIndexOn         = "on"
@@ -63,10 +63,10 @@ var (
 	// ErrAccountNotFound reports a reporter address that has no account yet.
 	ErrAccountNotFound = errors.New("reporter account not found")
 
-	errDifferentNodes   = errors.New("Akash RPC and gRPC endpoints are different nodes") //nolint:staticcheck // verbatim spec text
-	errTransferHeight   = errors.New("Akash transfer query height mismatch")             //nolint:staticcheck // verbatim TS text
+	errDifferentNodes   = errors.New("Aura RPC and gRPC endpoints are different nodes") //nolint:staticcheck // verbatim spec text
+	errTransferHeight   = errors.New("Aura transfer query height mismatch")             //nolint:staticcheck // verbatim TS text
 	errTransferMissing  = errors.New("missing sink transfer")
-	errTransferMismatch = errors.New("Akash transfer ID mismatch") //nolint:staticcheck // verbatim TS text
+	errTransferMismatch = errors.New("Aura transfer ID mismatch") //nolint:staticcheck // verbatim TS text
 )
 
 // Options configures a Client.
@@ -93,7 +93,7 @@ type Options struct {
 	Metrics *metrics.Metrics
 }
 
-// Client reads one Akash node through gRPC and CometBFT RPC, or CometBFT RPC alone for legacy JSON.
+// Client reads one Aura node through gRPC and CometBFT RPC, or CometBFT RPC alone for legacy JSON.
 // It is safe for concurrent use.
 type Client struct {
 	chainID    string
@@ -516,7 +516,7 @@ func (c *Client) account(ctx context.Context, addr sdk.AccAddress, height int64)
 		return err
 	}
 	if height > 0 {
-		err = c.pinned(ctx, height, errors.New("Akash account query height mismatch"), query)
+		err = c.pinned(ctx, height, errors.New("Aura account query height mismatch"), query)
 	} else {
 		err = query(ctx)
 	}

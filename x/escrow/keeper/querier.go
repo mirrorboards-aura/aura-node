@@ -1,7 +1,7 @@
 package keeper
 
 import (
-	types "pkg.akt.dev/go/node/escrow/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
 )
 
 func NewQuerier(k Keeper) types.QueryServer {

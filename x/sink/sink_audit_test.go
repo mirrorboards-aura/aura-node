@@ -12,8 +12,8 @@ import (
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 func clearSinkStore(t *testing.T, h *testSuite, ctx sdk.Context) {
@@ -76,7 +76,7 @@ func TestSinkRefundQueueFollowsSettlement(t *testing.T) {
 	}
 
 	require.Equal(t, h.id(1), *h.state().RefundHead)
-	require.NoError(t, h.a.Keepers.Akash.Sink.VetoVoid(h.ctx(), &types.MsgVetoVoid{
+	require.NoError(t, h.a.Keepers.Aura.Sink.VetoVoid(h.ctx(), &types.MsgVetoVoid{
 		Signer: h.reporterAddress(0),
 		ID:     h.id(1),
 		Reason: "review",
@@ -111,7 +111,7 @@ func TestSinkRefundMustReachSender(t *testing.T) {
 	before := captureSinkBankState(t, h, h.ctx())
 	ctx := h.ctx().WithBlockTime(h.now)
 	events := ctx.EventManager().Events()
-	err := h.a.Keepers.Akash.Sink.FinalizeRefund(ctx, &types.MsgFinalizeRefund{
+	err := h.a.Keepers.Aura.Sink.FinalizeRefund(ctx, &types.MsgFinalizeRefund{
 		Executor: h.sender.String(),
 		ID:       h.id(1),
 	})
@@ -132,7 +132,7 @@ func TestSinkDepositEventAndGenesisValidation(t *testing.T) {
 		Amount:    coin(10),
 		Height:    1,
 	}))
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	g, err := k.ExportGenesis(h.ctx())
 	require.NoError(t, err)
 	cache, _ := h.ctx().WithBlockHeight(h.height + 1).CacheContext()
@@ -158,6 +158,6 @@ func TestSinkUpgradeClearsSinkWithdrawAddresses(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, h.sender, withdraw)
 	require.Contains(t, ctx.EventManager().Events(), sdk.NewEvent("sink_withdraw_address_reset", sdk.NewAttribute("delegator", h.sender.String())))
-	require.Equal(t, types.DefaultParams(), sinkParams(t, h.a.Keepers.Akash.Sink, ctx))
+	require.Equal(t, types.DefaultParams(), sinkParams(t, h.a.Keepers.Aura.Sink, ctx))
 	require.Equal(t, authtypes.NewModuleAddress(types.ModuleName), sinkkeeper.Address())
 }

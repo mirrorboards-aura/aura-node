@@ -10,25 +10,25 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	dv1 "pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	eid "pkg.akt.dev/go/node/escrow/id/v1"
-	types "pkg.akt.dev/go/node/escrow/types/v1"
-	"pkg.akt.dev/go/node/escrow/v1"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	deposit "pkg.akt.dev/go/node/types/deposit/v1"
-	"pkg.akt.dev/go/testutil"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	eid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/testutil/state"
-	eimports "pkg.akt.dev/node/v2/x/escrow/imports"
-	ekeeper "pkg.akt.dev/node/v2/x/escrow/keeper"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	eimports "github.com/mirrorboards-aura/aura-node/x/escrow/imports"
+	ekeeper "github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
 )
 
 type grpcTestSuite struct {
 	*state.TestSuite
 	t           *testing.T
-	app         *app.AkashApp
+	app         *app.AuraApp
 	ctx         sdk.Context
 	keeper      ekeeper.Keeper
 	authzKeeper eimports.AuthzKeeper

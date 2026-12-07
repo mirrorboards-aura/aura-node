@@ -1,4 +1,4 @@
-package akash_test
+package aura_test
 
 import (
 	"encoding/json"
@@ -16,12 +16,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/status"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/metrics"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	reportertx "pkg.akt.dev/node/v2/operator/reporter/tx"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/metrics"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	reportertx "github.com/mirrorboards-aura/aura-node/operator/reporter/tx"
 )
 
 func TestLegacySimulationDecoderRetry(t *testing.T) {
@@ -61,7 +61,7 @@ func TestLegacySimulationDecoderRetry(t *testing.T) {
 			}))
 			defer server.Close()
 			reg := prometheus.NewRegistry()
-			c, err := akash.Dial(t.Context(), akash.Options{
+			c, err := aura.Dial(t.Context(), aura.Options{
 				ABCI:           true,
 				Node:           server.URL,
 				RequestTimeout: time.Second,

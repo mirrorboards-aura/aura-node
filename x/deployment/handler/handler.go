@@ -5,10 +5,10 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
-	types "pkg.akt.dev/go/node/deployment/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 
-	dimports "pkg.akt.dev/node/v2/x/deployment/imports"
-	"pkg.akt.dev/node/v2/x/deployment/keeper"
+	dimports "github.com/mirrorboards-aura/aura-node/x/deployment/imports"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper"
 )
 
 // NewHandler returns a handler for "deployment" type messages

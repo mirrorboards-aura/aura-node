@@ -20,7 +20,7 @@ import {
   Sink_Status as Status,
   Totals,
   TransferState,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { CommitmentProof } from "cosmjs-types/cosmos/ics23/v1/proofs";
 import { MerkleProof } from "cosmjs-types/ibc/core/commitment/v1/commitment";
 import { testTransfer } from "../tests/sink-fixtures";
@@ -356,7 +356,7 @@ async function fixture(
   const id = parseSinkId(transfer.id);
   let corrupt: "key" | "value" | "height" | undefined;
   function connect() {
-    context.akash.state = async () => ({
+    context.aura.state = async () => ({
       ...QueryStateResponse.fromPartial({}),
       params: Params.fromPartial({}),
       policy: ReporterPolicy.fromPartial({}),
@@ -366,23 +366,23 @@ async function fixture(
       height: HEIGHT,
       time: BigInt(NOW),
     });
-    context.akash.transfer = async (requested, height) => {
+    context.aura.transfer = async (requested, height) => {
       assert.equal(requested, id);
       assert.ok(height <= HEIGHT);
       return TransferState.fromPartial(transfer);
     };
-    context.akash.disputes = async () => ({
+    context.aura.disputes = async () => ({
       transfers: [],
       nextKey: new Uint8Array(),
     });
-    context.akash.transfers = async (_height, options = {}) => ({
+    context.aura.transfers = async (_height, options = {}) => ({
       transfers:
         options.status === undefined || options.status === transfer.status
           ? [transfer]
           : [],
       nextKey: new Uint8Array(),
     });
-    context.akash.comet.abciQuery = async (query) => {
+    context.aura.comet.abciQuery = async (query) => {
       const key = transfer.settlement?.voidAuthorization
         ? settlementKey(id, transfer.status)
         : transferKey(id);
@@ -671,7 +671,7 @@ test("a retained proof journal resumes a terminal order after the spend ledger r
   await f.restart();
   // The history cursor has already passed this terminal record. Only its
   // proof journal can put it back into the work queue after the reset.
-  f.context.akash.transfers = async () => ({
+  f.context.aura.transfers = async () => ({
     transfers: [],
     nextKey: new Uint8Array(),
   });
@@ -851,18 +851,18 @@ async function prunedUpload(t: TestContext, kind: "mint" | "void") {
     lc.program,
     await lc.client.coder.accounts.encode("consensusStateStore", consensus),
   );
-  const state = f.context.akash.state.bind(f.context.akash);
-  f.context.akash.state = async () => ({
+  const state = f.context.aura.state.bind(f.context.aura);
+  f.context.aura.state = async () => ({
     ...(await state()),
     height: HEIGHT + 1,
   });
-  f.context.akash.transfer = async (id, height) => {
+  f.context.aura.transfer = async (id, height) => {
     assert.equal(id, f.id);
     if (height === TRUSTED - 1) throw new Error("Transfer query failed (38)");
     return TransferState.fromPartial(f.transfer);
   };
-  const query = f.context.akash.comet.abciQuery.bind(f.context.akash.comet);
-  f.context.akash.comet.abciQuery = async (request) => {
+  const query = f.context.aura.comet.abciQuery.bind(f.context.aura.comet);
+  f.context.aura.comet.abciQuery = async (request) => {
     if (request.height !== TRUSTED - 1) return query(request);
     assert.equal(request.path, "/store/sink/key");
     assert.equal(request.prove, false);
@@ -943,7 +943,7 @@ for (const kind of ["mint", "void"] as const) {
     const { f, paths, buffer, advance } = await prunedUpload(t, kind);
     const saved = await readFile(paths.proof, "utf8");
     const balance = f.connection.balance;
-    const probe = f.context.akash.comet.abciQuery.bind(f.context.akash.comet);
+    const probe = f.context.aura.comet.abciQuery.bind(f.context.aura.comet);
     for (const fault of [
       "timeout",
       "unknown-code",
@@ -952,8 +952,8 @@ for (const kind of ["mint", "void"] as const) {
       "unexpected-value",
       "unclassified-log",
     ] as const) {
-      f.context.akash.comet.abciQuery = async (request) => {
-        if (fault === "timeout") throw new Error("Akash RPC unavailable");
+      f.context.aura.comet.abciQuery = async (request) => {
+        if (fault === "timeout") throw new Error("Aura RPC unavailable");
         const response = await probe(request);
         switch (fault) {
           case "unknown-code":

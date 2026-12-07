@@ -34,7 +34,7 @@ type VoidReason uint8
 const (
 	// VoidInvalidRecipient means the proven recipient cannot receive AKT.
 	VoidInvalidRecipient VoidReason = iota
-	// VoidGovernance means Akash governance wrote a void order for the record.
+	// VoidGovernance means Aura governance wrote a void order for the record.
 	VoidGovernance
 )
 

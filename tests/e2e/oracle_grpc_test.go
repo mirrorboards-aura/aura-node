@@ -9,11 +9,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/client"
 	sdktestutil "github.com/cosmos/cosmos-sdk/testutil"
 
-	"pkg.akt.dev/go/cli"
-	clitestutil "pkg.akt.dev/go/cli/testutil"
-	types "pkg.akt.dev/go/node/oracle/v2"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
+	clitestutil "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/testutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
 
-	"pkg.akt.dev/node/v2/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil"
 )
 
 type oracleGRPCRestTestSuite struct {
@@ -54,7 +54,7 @@ func (s *oracleGRPCRestTestSuite) TestQueryParams() {
 	}{
 		{
 			"query params via REST",
-			fmt.Sprintf("%s/akash/oracle/v1/params", val.APIAddress),
+			fmt.Sprintf("%s/aura/oracle/v1/params", val.APIAddress),
 			false,
 		},
 	}
@@ -104,17 +104,17 @@ func (s *oracleGRPCRestTestSuite) TestQueryPrices() {
 	}{
 		{
 			"query prices without filters",
-			fmt.Sprintf("%s/akash/oracle/v1/prices", val.APIAddress),
+			fmt.Sprintf("%s/aura/oracle/v1/prices", val.APIAddress),
 			false,
 		},
 		{
 			"query prices with asset filter",
-			fmt.Sprintf("%s/akash/oracle/v1/prices?filters.asset_denom=uakt", val.APIAddress),
+			fmt.Sprintf("%s/aura/oracle/v1/prices?filters.asset_denom=uakt", val.APIAddress),
 			false,
 		},
 		{
 			"query prices with base filter",
-			fmt.Sprintf("%s/akash/oracle/v1/prices?filters.base_denom=uusd", val.APIAddress),
+			fmt.Sprintf("%s/aura/oracle/v1/prices?filters.base_denom=uusd", val.APIAddress),
 			false,
 		},
 	}
@@ -167,7 +167,7 @@ func (s *oracleGRPCRestTestSuite) TestQueryPriceFeedConfig() {
 	}{
 		{
 			"query price feed config",
-			fmt.Sprintf("%s/akash/oracle/v1/price_feed_config/uakt", val.APIAddress),
+			fmt.Sprintf("%s/aura/oracle/v1/price_feed_config/uakt", val.APIAddress),
 			false,
 		},
 	}

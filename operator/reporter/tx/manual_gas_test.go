@@ -10,26 +10,26 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 // capBuildChain records build's work without emulating native ante. Native coverage is in x/sink.
 type capBuildChain struct {
 	Chain
-	state      *akash.State
+	state      *aura.State
 	sim        func([]byte) (uint64, error)
 	broadcasts [][]byte
 }
 
-func (c *capBuildChain) Latest(context.Context) (*akash.State, error)           { return c.state, nil }
+func (c *capBuildChain) Latest(context.Context) (*aura.State, error)           { return c.state, nil }
 func (c *capBuildChain) Simulate(_ context.Context, raw []byte) (uint64, error) { return c.sim(raw) }
-func (c *capBuildChain) BroadcastSync(_ context.Context, raw []byte) (akash.BroadcastResult, error) {
+func (c *capBuildChain) BroadcastSync(_ context.Context, raw []byte) (aura.BroadcastResult, error) {
 	c.broadcasts = append(c.broadcasts, raw)
-	return akash.BroadcastResult{}, nil
+	return aura.BroadcastResult{}, nil
 }
 
 func TestManualGasKnownCaps(t *testing.T) {
@@ -158,7 +158,7 @@ func TestManualGasKnownCaps(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &recordingSigner{Signer: reporterSigner(t)}
-			st := &akash.State{
+			st := &aura.State{
 				Height: 42,
 				Time:   start,
 				Policy: sinkv1.ReporterPolicy{

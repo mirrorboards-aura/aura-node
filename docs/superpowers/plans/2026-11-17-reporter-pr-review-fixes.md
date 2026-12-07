@@ -6,7 +6,7 @@
 
 **Architecture:** Each task is an independent, test-first fix. It targets the Go reporter (`operator/reporter/...`, `cmd/akt-reporter`), its TypeScript counterpart or tooling (`contracts/solana/...`), the docs, or CI. The tasks run in severity order. Several touch the same files (run.go, broadcaster.go, the spec), so they run one after another. Once earlier tasks have shifted lines, locate code by function name.
 
-**Tech Stack:** Go 1.26.2 (module `pkg.akt.dev/node/v2`), testify, cosmos-sdk fork v0.53.8-akash.1, CometBFT fork v0.38.26-akash.1, grpc v1.84.0, prometheus client_golang v1.23.2, gogoproto. TypeScript (tsx, node:test) in `contracts/solana`.
+**Tech Stack:** Go 1.26.2 (module `github.com/mirrorboards-aura/aura-node`), testify, cosmos-sdk fork v0.53.8-akash.1, CometBFT fork v0.38.26-akash.1, grpc v1.84.0, prometheus client_golang v1.23.2, gogoproto. TypeScript (tsx, node:test) in `contracts/solana`.
 
 **Spec:** `docs/superpowers/specs/2026-11-12-akt-reporter-go-design.md`. Section numbers such as §5.4 refer to it. The findings come from https://github.com/akash-network/node/pull/2095 (CodeRabbit review 5941817762); IDs M1-M6 are its major comments and m1-m19 its minor ones.
 
@@ -21,7 +21,7 @@
 - Keep error, alert and event texts verbatim. Do not reword existing ones.
 - Make one commit per task, using Conventional Commits with scope `reporter`, at most 10 lines in total. Never push.
 - golangci-lint (repo `.golangci.yaml`, v2.3.0 from `.cache/bin`) must report no new finding on changed lines.
-- Do not touch or stage the four untracked files at the repository root (`Akash Mainnet 19 Upgrade Proposal.md`, `mainnet-19.md`, `params-prop.json`, `upgrade-prop-v2.2.0.json`). Stage files by path, never with `git add -A` or `git add .`.
+- Do not touch or stage the four untracked files at the repository root (`Aura Mainnet 19 Upgrade Proposal.md`, `mainnet-19.md`, `params-prop.json`, `upgrade-prop-v2.2.0.json`). Stage files by path, never with `git add -A` or `git add .`.
 
 ## Review Focus
 
@@ -91,8 +91,8 @@ In `solana.test.ts`, same-named test, add after "lines after the truncation mark
 - [ ] Step 5: Commit. `git add operator/reporter/solana/logs.go operator/reporter/solana/logs_test.go contracts/solana/reporter/solana.ts contracts/solana/reporter/solana.test.ts docs/superpowers/specs/2026-11-12-akt-reporter-go-design.md && git commit -m "fix(reporter): keep evidence logged before a log truncation marker" -m "Agave writes \"Log truncated\" once and keeps logging messages that still fit, so a later instruction's oversized log voided the event of an AKT frame that had already closed. Stop at the first marker in Go and TS and ignore the lines after it."`
 
 ### Task 2: M1 Redact RPC endpoints in every mode
-**Finding:** `legacyLogEndpoint` (cmd/akt-reporter/cmd/legacy.go:82-91) redacts only legacy JSON. Canonical runs log the full `node` and `solana.rpc` URLs (run.go:173, 530, 532), and canonical CometBFT transport errors keep the URL path (`comet`, operator/reporter/akash/client.go:338-350).
-**Files:** Modify: `cmd/akt-reporter/cmd/run.go:173,513-540`, `cmd/akt-reporter/cmd/legacy.go:6,81-91`, `operator/reporter/akash/client.go:5-16,337-350`, `contracts/solana/docs/reporter.md:64,268`, `docs/superpowers/specs/2026-11-12-akt-reporter-go-design.md:639` / Test: `operator/reporter/clitest/preview_test.go`
+**Finding:** `legacyLogEndpoint` (cmd/akt-reporter/cmd/legacy.go:82-91) redacts only legacy JSON. Canonical runs log the full `node` and `solana.rpc` URLs (run.go:173, 530, 532), and canonical CometBFT transport errors keep the URL path (`comet`, operator/reporter/aura/client.go:338-350).
+**Files:** Modify: `cmd/akt-reporter/cmd/run.go:173,513-540`, `cmd/akt-reporter/cmd/legacy.go:6,81-91`, `operator/reporter/aura/client.go:5-16,337-350`, `contracts/solana/docs/reporter.md:64,268`, `docs/superpowers/specs/2026-11-12-akt-reporter-go-design.md:639` / Test: `operator/reporter/clitest/preview_test.go`
 - [ ] Step 1: Write the failing test `TestCanonicalEndpointsRedacted`. `reporterArgs` puts overrides last, and simnode serves Solana on any path:
 ```go
 func TestCanonicalEndpointsRedacted(t *testing.T) {
@@ -114,12 +114,12 @@ func TestCanonicalEndpointsRedacted(t *testing.T) {
 		require.NoError(t, l.Close()) // the dial is refused
 		r := runToEnd(t, reporterArgs(n, t.TempDir(), "scan", "--node", origin+"/SOURCE")...)
 		require.Equal(t, 1, r.code, r.stderr)
-		require.Contains(t, r.stderr, `connect to Akash: post failed: Post "`+origin+`": dial tcp`)
+		require.Contains(t, r.stderr, `connect to Aura: post failed: Post "`+origin+`": dial tcp`)
 		require.NotContains(t, r.stderr, "SOURCE")
 	})
 }
 ```
-- [ ] Step 2: Run `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 -run '^TestCanonicalEndpointsRedacted$' ./operator/reporter/clitest/`. Expected: `startup logs` fails with `should not contain "SOURCE"` (stderr shows `node=…?token=SOURCE` and `solana.rpc=…/SECRET?api-key=SECRET`). `CometBFT transport error` fails with `does not contain "connect to Akash: post failed: Post \"http://127.0.0.1:…\": dial tcp"`, because the URL still ends in `/SOURCE`.
+- [ ] Step 2: Run `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 -run '^TestCanonicalEndpointsRedacted$' ./operator/reporter/clitest/`. Expected: `startup logs` fails with `should not contain "SOURCE"` (stderr shows `node=…?token=SOURCE` and `solana.rpc=…/SECRET?api-key=SECRET`). `CometBFT transport error` fails with `does not contain "connect to Aura: post failed: Post \"http://127.0.0.1:…\": dial tcp"`, because the URL still ends in `/SOURCE`.
 - [ ] Step 3: Implement.
   - run.go: add `logEndpoint(raw string) string` beside `logStartup`. It returns `u.Scheme+"://"+u.Host`, or `"invalid URL"` when parsing fails or the host is empty. Use it at :173, :530 and :532. Delete `legacyLogEndpoint` and legacy.go's `net/url` import.
   - client.go `comet` (:344-346): keep `sanitizeLegacyHTTP` for legacy. Otherwise call `err = redactURL(err)`, a new function next to `comet`.
@@ -128,8 +128,8 @@ func TestCanonicalEndpointsRedacted(t *testing.T) {
   - Docs:
     - reporter.md:64 becomes "Keep credentials out of the URL and use a local authenticated proxy: `user:password@` is refused, and a key in the path or query is not detected".
     - reporter.md:268 and spec :639 say startup logs show RPC endpoints as `scheme://host`.
-- [ ] Step 4: Re-run Step 2's command, then `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 ./operator/reporter/clitest/ ./operator/reporter/akash/ ./cmd/akt-reporter/cmd/`.
-- [ ] Step 5: `git add cmd/akt-reporter/cmd/run.go cmd/akt-reporter/cmd/legacy.go operator/reporter/akash/client.go operator/reporter/clitest/preview_test.go contracts/solana/docs/reporter.md docs/superpowers/specs/2026-11-12-akt-reporter-go-design.md`, then
+- [ ] Step 4: Re-run Step 2's command, then `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 ./operator/reporter/clitest/ ./operator/reporter/aura/ ./cmd/akt-reporter/cmd/`.
+- [ ] Step 5: `git add cmd/akt-reporter/cmd/run.go cmd/akt-reporter/cmd/legacy.go operator/reporter/aura/client.go operator/reporter/clitest/preview_test.go contracts/solana/docs/reporter.md docs/superpowers/specs/2026-11-12-akt-reporter-go-design.md`, then
   `git commit -m "fix(reporter): redact RPC endpoints in logs and errors" -m "Providers put API keys in URL paths and queries, which configuration accepts. Log node and solana.rpc as scheme://host in every mode, and cut CometBFT transport errors down to the origin."`
 
 ### Task 3: M2 Metrics server timeouts
@@ -340,7 +340,7 @@ func (s *Scanner) emitReview(r reviewRun, ev events.Review) bool {
 func TestScanSigtermJoinsFollowUp(t *testing.T) {
 	sc := simnode.Scenarios()["refund-queue"]()
 	sc.Solana.Failures = map[string]simnode.Failure{"getBlock": {Code: -32004, Message: "block not available"}}
-	rec, err := sinkid.DecodeRecord(sc.Akash.Transfers[1].Transfer)
+	rec, err := sinkid.DecodeRecord(sc.Aura.Transfers[1].Transfer)
 	require.NoError(t, err)
 	// Blocks come only when the test commits one, so R1's refund is included after the pass.
 	n, err := simnode.Start(t.Context(), sc, simnode.Options{AlignWindow: true, BlockFetchLatency: 3 * time.Second})
@@ -350,7 +350,7 @@ func TestScanSigtermJoinsFollowUp(t *testing.T) {
 	done := make(chan int, 1)
 	go func() { done <- run(t.Context(), &stdout, &stderr, reporterArgs(n, withKey(t), "scan", keyringBroadcast...)...) }()
 	require.Eventually(t, func() bool { return strings.Count(stdout.String(), `"observed"`) >= 3 }, 60*time.Second, 5*time.Millisecond, stderr.String())
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.Transfers[1].Transfer.Settlement.Votes = nil })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.Transfers[1].Transfer.Settlement.Votes = nil })
 	require.Eventually(t, func() bool { n.CommitBlock(); return n.Calls("getBlock") > 0 }, 60*time.Second, 200*time.Millisecond, stderr.String())
 	sigterm(t) // the follow-up now waits on getBlock, and no transaction is in flight
 
@@ -383,7 +383,7 @@ func TestScanSigtermJoinsFollowUp(t *testing.T) {
 - [ ] Step 1: Write the failing test `TestCutoffRecheckedBeforeSigning`. It is a table of `{name string; sim time.Duration; sent bool}`: `{"cutoff passes during simulation", 12 * time.Second, false}` and `{"cutoff still holds after simulation", time.Second, true}`. For each case, build `s`, `vote` and `b` as `TestManualGasKnownCaps` does (manual_gas_test.go:160-201), with `Options{Reporter: s.Address().String(), GasAdjustment: 1.3, GasPrices: testPrices, MaxGas: 20_000_000}` and this chain:
 ```go
 timeout := start.Add(time.Minute)
-st := &akash.State{Height: 42, Time: timeout.Add(-21 * time.Second), Policy: sinkv1.ReporterPolicy{Members: []string{s.Address().String()}}}
+st := &aura.State{Height: 42, Time: timeout.Add(-21 * time.Second), Policy: sinkv1.ReporterPolicy{Members: []string{s.Address().String()}}}
 chain := &capBuildChain{state: st}
 chain.sim = func([]byte) (uint64, error) {
 	later := *chain.state
@@ -406,7 +406,7 @@ require.True(t, res.seen.Time.Equal(timeout.Add(-9*time.Second)), "the owner see
 - [ ] Step 2: Run `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 -run '^TestCutoffRecheckedBeforeSigning$' ./operator/reporter/tx/`. It should fail with `--- FAIL: TestCutoffRecheckedBeforeSigning/cutoff_passes_during_simulation`, `Expected nil, but got: &tx.firstSend{` and `Messages: not signed past the cutoff`. The "still holds" case passes.
 - [ ] Step 3: Implement in `func (b *Broadcaster) build(job buildJob) (res buildResult)`: declare the closure `refresh` below after `retry` (:748), and replace the block at :756-762 with `st, err := refresh()`. Between the sign-bytes block (:839) and `b.b.Build` (:841), call it again and check the cutoff. Latest is cached, so the extra call is cheap; if it fails, the last chain time seen stands.
 ```go
-refresh := func() (*akash.State, error) {
+refresh := func() (*aura.State, error) {
 	st, err := b.chain.Latest(b.work)
 	if err == nil {
 		res.see(st)
@@ -446,7 +446,7 @@ type failingLookups struct {
 	calls atomic.Int64
 }
 
-func (c *failingLookups) Tx(ctx context.Context, hash []byte) (*akash.TxResult, error) {
+func (c *failingLookups) Tx(ctx context.Context, hash []byte) (*aura.TxResult, error) {
 	c.calls.Add(1)
 	if c.down.Load() {
 		return nil, status.Error(codes.Unavailable, "connection refused")
@@ -599,7 +599,7 @@ func TestInitOverwriteReplacesSafely(t *testing.T) {
 **Finding:** `legacy_simulation_test.go:322` sets a 10 s `c.timeout`, but `mockABCI` marshals the 64 MiB+1 reply (~89 MB JSON) inside it, before any headers (`abci_test.go:86-89`). Under `-race` on slow cores that takes 12–15 s, so `Simulate` returns `context.DeadlineExceeded` (`abci.go:397-398`) and `:324` sees `codes.Unknown` (0x2) instead of `ResourceExhausted` (0x8).
 
 **Files:**
-- Modify: `operator/reporter/akash/legacy_simulation_test.go:15-16` (import) and `:310-326` (`TestLegacySimulationBounds` only; `mockABCI` and its other callers stay unchanged)
+- Modify: `operator/reporter/aura/legacy_simulation_test.go:15-16` (import) and `:310-326` (`TestLegacySimulationBounds` only; `mockABCI` and its other callers stay unchanged)
 
 **Sufficiency (measured at 29c14c35 with the Step 2 code as a scratch `-overlay` test, `-race`):** with the reply pre-built, the deadline covers only headers and body read. Throttled (`taskpolicy -b`): first byte 1 ms, body written 182–248 ms; passed 3/3, one run with a 1 s deadline. Pre-build (7.6–7.8 s) and Comet's post-read decode (~52 s) run outside the deadline. Normal cores: 3.1 s pre-build, 68 ms under the deadline, 24 s total. Pre-building is enough.
 
@@ -607,7 +607,7 @@ func TestInitOverwriteReplacesSafely(t *testing.T) {
 
 ```bash
 export PATH="$(brew --prefix)/opt/make/libexec/gnubin:$PATH"; eval "$(direnv export bash 2>/dev/null)"
-GOWORK=off CGO_ENABLED=1 GO111MODULE=on taskpolicy -b go test -mod=readonly -race -count=3 -v -run '^TestLegacySimulationBounds$' ./operator/reporter/akash/
+GOWORK=off CGO_ENABLED=1 GO111MODULE=on taskpolicy -b go test -mod=readonly -race -count=3 -v -run '^TestLegacySimulationBounds$' ./operator/reporter/aura/
 ```
 Expected: 3/3 `--- FAIL: TestLegacySimulationBounds` (~12 s each) at `legacy_simulation_test.go:324` with `expected: 0x8` / `actual  : 0x2`.
 
@@ -643,12 +643,12 @@ Expected: 3/3 `--- FAIL: TestLegacySimulationBounds` (~12 s each) at `legacy_sim
 	defer c.Close()
 ```
 
-- [ ] **Step 3: Verify GREEN.** Rerun the Step 1 command. Expected: 3/3 `--- PASS` (~60 s each, ~3 min total). Then run `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 ./operator/reporter/akash/`. Expected: `ok` (this test ≈ 24 s).
+- [ ] **Step 3: Verify GREEN.** Rerun the Step 1 command. Expected: 3/3 `--- PASS` (~60 s each, ~3 min total). Then run `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 ./operator/reporter/aura/`. Expected: `ok` (this test ≈ 24 s).
 
 - [ ] **Step 4: Commit.**
 
 ```bash
-git add operator/reporter/akash/legacy_simulation_test.go
+git add operator/reporter/aura/legacy_simulation_test.go
 git commit -m "test(reporter): marshal oversized ABCI reply outside the deadline" -m "The mock marshalled the ~89 MB reply inside the 10 s simulate deadline, so
 -race CI runs timed out with codes.Unknown instead of ResourceExhausted.
 Build it once beforehand so the deadline covers only the transfer."
@@ -668,11 +668,11 @@ Note: the test stays slow (~24 s local, ~60 s throttled) because Comet's post-re
 - [ ] Step 5: Commit. `git add operator/reporter/sinkid/record_test.go && git commit -m "test(reporter): make the noncanonical recipient case deterministic" -m "Appending \"1\" to a random key multiplies it by 58, which about once in 75 runs is another canonical 32-byte key. \"0\" is not base58."`
 
 ### Task 12: m12 wait for the in-flight reads before shutdown
-**Finding:** `operator/reporter/akash/akash_test.go:562` sleeps 100 ms instead of proving that the two permitted reads reached `hungSink`.
-**Files:** Modify: `operator/reporter/akash/akash_test.go:516-524,537-538,551,562` (test only)
+**Finding:** `operator/reporter/aura/aura_test.go:562` sleeps 100 ms instead of proving that the two permitted reads reached `hungSink`.
+**Files:** Modify: `operator/reporter/aura/aura_test.go:516-524,537-538,551,562` (test only)
 - [ ] Step 1: Write the failing check. The flake did not reproduce: 80 runs under `taskpolicy -b … -count=40 -cpu 1,2` all passed. Late reads still win the free permits, because `Acquire` checks before AfterFunc's cancel goroutine runs, so only the 1 s bound breaks under starvation. Use a mutation instead: temporarily make `time.Sleep(700 * time.Millisecond)` the first statement of the read goroutine (line 558).
 - [ ] Step 2: Run and confirm failure.
-  `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 -run '^TestShutdownCancelsQueuedReads$' ./operator/reporter/akash/`
+  `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 -run '^TestShutdownCancelsQueuedReads$' ./operator/reporter/aura/`
   It fails at line 583 with `"1.1…s" is not less than "1s"` and the message "shutdown takes about one request timeout", or at 584/585 if a late read lost its permit race.
 - [ ] Step 3: Implement. Give `hungSink` an `entered chan struct{}` field. `Transfer` sends `s.entered <- struct{}{}` before `<-ctx.Done()`. Move `const calls = 20` above the server setup, create `sink := &hungSink{entered: make(chan struct{}, calls)}` and register `sink`. Replace line 562 with:
 ```go
@@ -686,9 +686,9 @@ Note: the test stays slow (~24 s local, ~60 s throttled) because Comet's post-re
 	}
 ```
 - [ ] Step 4: Run and confirm pass. The Step 2 command passes with the mutation still in place. Remove the mutation, then run:
-  `GOWORK=off CGO_ENABLED=1 GO111MODULE=on taskpolicy -b go test -mod=readonly -race -count=40 -cpu 1,2 -run '^TestShutdownCancelsQueuedReads$' ./operator/reporter/akash/`
-  `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 ./operator/reporter/akash/`
-- [ ] Step 5: Commit, with the mutation removed. `git add operator/reporter/akash/akash_test.go && git commit -m "test(reporter): wait for the in-flight reads before shutting down" -m "The test slept 100 ms and assumed both permitted reads were in flight. hungSink now signals each query it receives, and the test waits for two, bounded, so a slow scheduler cannot break the timeout bound or the counts."`
+  `GOWORK=off CGO_ENABLED=1 GO111MODULE=on taskpolicy -b go test -mod=readonly -race -count=40 -cpu 1,2 -run '^TestShutdownCancelsQueuedReads$' ./operator/reporter/aura/`
+  `GOWORK=off CGO_ENABLED=1 GO111MODULE=on go test -mod=readonly -race -count=1 ./operator/reporter/aura/`
+- [ ] Step 5: Commit, with the mutation removed. `git add operator/reporter/aura/aura_test.go && git commit -m "test(reporter): wait for the in-flight reads before shutting down" -m "The test slept 100 ms and assumed both permitted reads were in flight. hungSink now signals each query it receives, and the test waits for two, bounded, so a slow scheduler cannot break the timeout bound or the counts."`
 
 ### Task 13: m19 Check each veto in the no-repeat test
 **Finding:** `operator/reporter/tx/norepeat_test.go:412` (`len(ex) >= headRefund`, which is 44) still passes when a veto never executed, because refunds 44/45 and the round-2 veto add entries.
@@ -736,13 +736,13 @@ executed. Check each veto transfer in round 1 or 2."
 
 ### Task 15: m14 Detach gRPC replies while the read lock is held
 **Finding:** `operator/reporter/internal/simnode/grpc.go:126-141` releases `n.mu` before gRPC encodes the reply (grpc v1.84.0 `server.go:1284-1289` calls `SendMsg` after the handler returns). Replies alias scenario memory: `grpc.go:171` copies `Params` shallowly, and `Params.Reporters` shares its array with `Policies[].Members` (`scenarios.go:231,273`).
-**Files:** Modify: `operator/reporter/internal/simnode/grpc.go:3-14` (import `reflect`), `:141` / Test: `operator/reporter/internal/simnode/akash_test.go` (new test after `TestBlockIntervalAndLatency`; add imports `sync` and `github.com/stretchr/testify/assert`)
+**Files:** Modify: `operator/reporter/internal/simnode/grpc.go:3-14` (import `reflect`), `:141` / Test: `operator/reporter/internal/simnode/aura_test.go` (new test after `TestBlockIntervalAndLatency`; add imports `sync` and `github.com/stretchr/testify/assert`)
 - [ ] Step 1: Write the failing test `TestGRPCRepliesAreSnapshots`. Inside goroutines use `assert`, as `solana_test.go:651-671` does; use `require` only on the test goroutine.
   ```go
   c := newChain(t)
   sc := c.scenario(t)
-  sc.Akash.Params.Reporters = []string{"0", "r1", "r2"} // Enabled is true and 0 is even: consistent
-  n, _ := startAkash(t, sc, simnode.Options{})
+  sc.Aura.Params.Reporters = []string{"0", "r1", "r2"} // Enabled is true and 0 is even: consistent
+  n, _ := startAura(t, sc, simnode.Options{})
   q := sinkv1.NewQueryClient(grpcConn(t, n))
   stop := make(chan struct{})
   var wg sync.WaitGroup
@@ -768,8 +768,8 @@ executed. Check each veto transfer in round 1 or 2."
   }
   for i := range 2000 { // in place, as any Mutate callback may edit
   	n.Mutate(func(sc *simnode.Scenario) {
-  		sc.Akash.Params.Enabled = i%2 == 0
-  		sc.Akash.Params.Reporters[0] = strconv.Itoa(i)
+  		sc.Aura.Params.Enabled = i%2 == 0
+  		sc.Aura.Params.Reporters[0] = strconv.Itoa(i)
   	})
   }
   close(stop)
@@ -800,7 +800,7 @@ executed. Check each veto transfer in round 1 or 2."
   return out, nil
   ```
 - [ ] Step 4: Run and confirm it passes: the Step 2 command; `gt ./operator/reporter/internal/simnode/`; `gt -run '^TestGoldens$' ./operator/reporter/scan/` (wire replies unchanged). Optional: `REPORTER_PERF=1 gt -run '^TestSteady100k$' -timeout 60m ./operator/reporter/scan/`. It rebuilds simnode from source, so it covers the extra encode.
-- [ ] Step 5: Commit: `git add operator/reporter/internal/simnode/grpc.go operator/reporter/internal/simnode/akash_test.go && git commit -m "fix(reporter): detach simnode gRPC replies under the read lock" -m "gRPC encodes a reply after the interceptor returns, outside the lock, so a Mutate that edits scenario memory in place raced the encoding and could tear a reply. Copy each reply through its encoding first, as abci_query and the Solana endpoint already encode under the lock."`
+- [ ] Step 5: Commit: `git add operator/reporter/internal/simnode/grpc.go operator/reporter/internal/simnode/aura_test.go && git commit -m "fix(reporter): detach simnode gRPC replies under the read lock" -m "gRPC encodes a reply after the interceptor returns, outside the lock, so a Mutate that edits scenario memory in place raced the encoding and could tear a reply. Copy each reply through its encoding first, as abci_query and the Solana endpoint already encode under the lock."`
 
 ### Task 16: m7 Fail the golden generator when simnode exits before it is ready
 **Finding:** `contracts/solana/reporter/goldens.ts:60` uses `once(lines, "line")`, which never settles at EOF. The event loop then drains and the script exits 0, so the `finally` check at `:63-66` never runs.

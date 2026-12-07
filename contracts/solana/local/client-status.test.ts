@@ -116,9 +116,9 @@ test("Clock is read at confirmed commitment and RPC failures stop uploads", asyn
   await assert.rejects(check, /Clock RPC unavailable/);
 });
 
-test("a different Akash chain remains rejected", async (t) => {
+test("a different Aura chain remains rejected", async (t) => {
   const { wallet, client } = await fixture(t);
   await assert.rejects(() =>
-    assertClientActive(wallet, client, "another-akash-chain"),
+    assertClientActive(wallet, client, "another-aura-chain"),
   );
 });

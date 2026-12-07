@@ -15,7 +15,7 @@ import {
   type LightClientIds,
 } from "./light-client";
 
-export function decodePacket(value: unknown, chainId = "akash-scale-1") {
+export function decodePacket(value: unknown, chainId = "aura-scale-1") {
   const packet = object(value),
     consensus = object(packet.consensus);
   assert.equal(packet.chainId, chainId);

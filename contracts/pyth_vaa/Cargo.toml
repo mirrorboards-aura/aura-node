@@ -3,7 +3,7 @@ name = "pyth_vaa"
 version = "1.0.1"
 authors = ["Artur Troian <troian.ap@gmail.com"]
 edition = "2021"
-description = "Pyth router-signed VAA verifier contract for Akash Network"
+description = "Pyth router-signed VAA verifier contract for Aura Network"
 license = "Apache-2.0"
 
 [lib]

@@ -1,4 +1,4 @@
-module pkg.akt.dev/node/v2
+module github.com/mirrorboards-aura/aura-node
 
 go 1.26.2
 
@@ -37,6 +37,9 @@ require (
 	github.com/grpc-ecosystem/grpc-gateway v1.16.0
 	github.com/hashicorp/golang-lru/v2 v2.0.7
 	github.com/ianlancetaylor/cgosymbolizer v0.0.0-20260903193033-d2f22a62e960
+	github.com/mirrorboards-aura/aura-chain-sdk/go v0.6.1
+	github.com/mirrorboards-aura/aura-chain-sdk/go/cli v0.4.1
+	github.com/mirrorboards-aura/aura-chain-sdk/go/sdl v0.4.6
 	github.com/mr-tron/base58 v1.2.0
 	github.com/pkg/errors v0.9.1
 	github.com/prometheus/client_golang v1.23.2
@@ -57,12 +60,7 @@ require (
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
 	gotest.tools/v3 v3.5.2
-	pkg.akt.dev/go v0.6.1
-	pkg.akt.dev/go/cli v0.4.1
-	pkg.akt.dev/go/sdl v0.4.6
 )
-
-retract v2.0.0
 
 replace (
 	// use cosmos fork of keyring
@@ -70,20 +68,19 @@ replace (
 
 	github.com/bytedance/sonic => github.com/bytedance/sonic v1.15.0
 
-	// use akash fork of cometbft
+	// use aura fork of cometbft
 	github.com/cometbft/cometbft => github.com/akash-network/cometbft v0.38.27-akash.0
-	// use akash fork of cosmos sdk
+	// use aura fork of cosmos sdk
 	github.com/cosmos/cosmos-sdk => github.com/akash-network/cosmos-sdk v0.53.9-akash.0
 
 	github.com/cosmos/gogoproto => github.com/akash-network/gogoproto v1.7.0-akash.2
 
-	// use akash version of cosmos ledger api
+	// use aura version of cosmos ledger api
 	github.com/cosmos/ledger-cosmos-go => github.com/akash-network/ledger-go/cosmos v0.16.0
 
 	// Use regen gogoproto fork
 	// To be replaced by cosmos/gogoproto in future versions
 	github.com/gogo/protobuf => github.com/regen-network/protobuf v1.3.3-alpha.regen.1
-
 	// as per v0.53.x migration guide goleveldb version must be pinned for the app to work correctly
 	github.com/syndtr/goleveldb => github.com/syndtr/goleveldb v1.0.1-0.20210819022825-2ae1ddf74ef7
 
@@ -229,6 +226,7 @@ require (
 	github.com/mattn/go-isatty v0.0.20 // indirect
 	github.com/mdp/qrterminal/v3 v3.2.1 // indirect
 	github.com/minio/highwayhash v1.0.4 // indirect
+	github.com/mirrorboards-aura/aura-chain-sdk/specs v0.0.1 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/mitchellh/go-testing-interface v1.14.1 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
@@ -306,7 +304,6 @@ require (
 	k8s.io/utils v0.0.0-20241104100929-3ea5e8cea738 // indirect
 	nhooyr.io/websocket v1.8.17 // indirect
 	pgregory.net/rapid v1.2.0 // indirect
-	pkg.akt.dev/specs v0.0.1 // indirect
 	rsc.io/qr v0.2.0 // indirect
 	sigs.k8s.io/json v0.0.0-20241010143419-9aa6b5e7a4b3 // indirect
 	sigs.k8s.io/randfill v1.0.0 // indirect

@@ -2,8 +2,8 @@ package simulation
 
 import (
 	"github.com/cosmos/cosmos-sdk/types/module"
-	"pkg.akt.dev/go/node/deployment/v1"
-	types "pkg.akt.dev/go/node/deployment/v1beta4"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 )
 
 // RandomizedGenState generates a random GenesisState for supply

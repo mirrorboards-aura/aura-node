@@ -3,7 +3,7 @@ package keys
 import (
 	"cosmossdk.io/collections"
 
-	v1 "pkg.akt.dev/go/node/deployment/v1"
+	v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 )
 
 // GroupPrimaryKey is the composite primary key for a group: (owner, dseq, gseq)

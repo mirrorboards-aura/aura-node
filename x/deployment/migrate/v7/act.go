@@ -5,15 +5,15 @@ import (
 
 	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	dv1 "pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	etypes "pkg.akt.dev/go/node/escrow/types/v1"
-	ev1 "pkg.akt.dev/go/node/escrow/v1"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	mvbeta "pkg.akt.dev/go/node/market/v1beta5"
-	deposit "pkg.akt.dev/go/node/types/deposit/v1"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	ev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
 
-	dimports "pkg.akt.dev/node/v2/x/deployment/imports"
+	dimports "github.com/mirrorboards-aura/aura-node/x/deployment/imports"
 )
 
 type migrationGrant struct {

@@ -7,7 +7,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 
-	types "pkg.akt.dev/go/node/hold/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 )
 
 // FreezeDecorator rejects a transaction with ErrFrozenWallet when a frozen

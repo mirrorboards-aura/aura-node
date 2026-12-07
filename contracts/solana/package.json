@@ -63,7 +63,7 @@
     "test:build": "python3 scripts/test-build-conventions.py && python3 scripts/test-temp-paths.py"
   },
   "dependencies": {
-    "@akashnetwork/chain-sdk": "file:../../.cache/solana/chain-sdk.tgz",
+    "@mirrorboards-aura/chain-sdk": "file:../../.cache/solana/chain-sdk.tgz",
     "@bufbuild/protobuf": "2.11.0",
     "@coral-xyz/anchor": "0.32.1",
     "@cosmjs/encoding": "0.39.0",

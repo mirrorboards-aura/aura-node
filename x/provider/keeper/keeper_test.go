@@ -7,11 +7,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/provider/v1beta4"
-	"pkg.akt.dev/go/testutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	"pkg.akt.dev/node/v2/testutil/state"
-	"pkg.akt.dev/node/v2/x/provider/keeper"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	"github.com/mirrorboards-aura/aura-node/x/provider/keeper"
 )
 
 func TestProviderCreate(t *testing.T) {
@@ -86,7 +86,7 @@ func TestProviderUpdateExisting(t *testing.T) {
 	err := keeper.Create(ctx, prov)
 	require.NoError(t, err)
 
-	prov.HostURI = "akash.domain.com"
+	prov.HostURI = "aura.domain.com"
 	err = keeper.Update(ctx, prov)
 	require.NoError(t, err)
 

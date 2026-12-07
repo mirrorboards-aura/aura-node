@@ -9,7 +9,7 @@ import (
 	crisistypes "github.com/cosmos/cosmos-sdk/x/crisis/types"
 	minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
 	"github.com/spf13/cobra"
-	"pkg.akt.dev/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	tmtypes "github.com/cometbft/cometbft/types"
 
@@ -41,7 +41,7 @@ Examples include:
 	- Setting module initial params
 	- Setting denom metadata
 Example:
-	akash prepare-genesis mainnet akash-1
+	aura prepare-genesis mainnet aura-1
 	- Check input genesis:
 		file is at ~/.aura/config/genesis.json
 `,
@@ -223,7 +223,7 @@ func MainnetGenesisParams() GenesisParams {
 
 	genParams.NativeCoinMetadatas = []banktypes.Metadata{
 		{
-			Description: "The native token of Akash",
+			Description: "The native token of Aura",
 			DenomUnits: []*banktypes.DenomUnit{
 				{
 					Denom:    sdkutil.DenomUakt,
@@ -238,11 +238,11 @@ func MainnetGenesisParams() GenesisParams {
 			},
 			Base:    sdkutil.DenomUakt,
 			Display: sdkutil.DenomAkt,
-			Name:    "Akash Native Token",
+			Name:    "Aura Native Token",
 			Symbol:  "AKT",
 		},
 		{
-			Description: "Akash Compute Token",
+			Description: "Aura Compute Token",
 			DenomUnits: []*banktypes.DenomUnit{
 				{
 					Denom:    sdkutil.DenomAct,
@@ -259,7 +259,7 @@ func MainnetGenesisParams() GenesisParams {
 			},
 			Base:    sdkutil.DenomUact,
 			Display: sdkutil.DenomUact,
-			Name:    "Akash Compute Token",
+			Name:    "Aura Compute Token",
 			Symbol:  "ACT",
 		},
 	}

@@ -16,7 +16,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 
-	"pkg.akt.dev/node/v2/operator/reporter/signer"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer"
 )
 
 const legacyConfigLimit = 1 << 20
@@ -69,9 +69,9 @@ func parseLegacy(data []byte, network string, broadcast bool) (Config, error) {
 	}
 
 	var input struct {
-		AkashRPC    string `json:"akashRpc"`
+		AuraRPC    string `json:"auraRpc"`
 		SolanaRPC   string `json:"solanaRpc"`
-		ChainID     string `json:"akashChainId"`
+		ChainID     string `json:"auraChainId"`
 		Reporter    string `json:"reporter"`
 		Genesis     string `json:"solanaGenesisHash"`
 		Program     string `json:"programId"`
@@ -86,7 +86,7 @@ func parseLegacy(data []byte, network string, broadcast bool) (Config, error) {
 		return Config{}, errors.New("legacy string fields must be JSON strings")
 	}
 
-	for _, key := range []string{"akashRpc", "solanaRpc", "akashChainId", "reporter", "solanaGenesisHash", "programId", "mint", "feeAmountUakt", "gasLimit", "keyFile", "lightClientProgram"} {
+	for _, key := range []string{"auraRpc", "solanaRpc", "auraChainId", "reporter", "solanaGenesisHash", "programId", "mint", "feeAmountUakt", "gasLimit", "keyFile", "lightClientProgram"} {
 		if raw, ok := fields[key]; ok {
 			var value string
 			if json.Unmarshal(raw, &value) != nil || value == "" {
@@ -95,7 +95,7 @@ func parseLegacy(data []byte, network string, broadcast bool) (Config, error) {
 		}
 	}
 
-	for _, key := range []string{"akashRpc", "solanaRpc"} {
+	for _, key := range []string{"auraRpc", "solanaRpc"} {
 		var raw string
 		_ = json.Unmarshal(fields[key], &raw)
 		u, err := url.Parse(raw)
@@ -145,7 +145,7 @@ func parseLegacy(data []byte, network string, broadcast bool) (Config, error) {
 	c.Broadcast = broadcast
 	c.Reporter = input.Reporter
 	c.ChainID = input.ChainID
-	c.Node = input.AkashRPC
+	c.Node = input.AuraRPC
 	c.GRPCAddr = ""
 	c.Solana = Solana{
 		RPC:                input.SolanaRPC,
@@ -183,9 +183,9 @@ func legacyInteger(fields map[string]json.RawMessage, key string, max, fallback 
 // Decode keys explicitly: encoding/json's struct decoder accepts case-folded and duplicate keys.
 func legacyFields(data []byte) (map[string]json.RawMessage, error) {
 	required := map[string]bool{
-		"akashRpc":           true,
+		"auraRpc":           true,
 		"solanaRpc":          true,
-		"akashChainId":       true,
+		"auraChainId":       true,
 		"reporter":           true,
 		"solanaGenesisHash":  true,
 		"programId":          true,
@@ -328,7 +328,7 @@ func parseExternalSigner(data []byte, reporter string) (*ExternalSigner, error) 
 		}
 
 		hrp, address, err := bech32.DecodeAndConvert(reporter)
-		if err != nil || hrp != "akash" || len(address) != 20 {
+		if err != nil || hrp != "aura" || len(address) != 20 {
 			return nil, errors.New("externalSigner requires a valid reporter address")
 		}
 		out.PublicKey, err = signer.ParseCommandPublicKey(*encoded, sdk.AccAddress(address))

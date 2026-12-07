@@ -18,14 +18,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/metrics"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/scan"
-	"pkg.akt.dev/node/v2/operator/reporter/signer"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/metrics"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/scan"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 const (
@@ -39,17 +39,17 @@ const (
 	errRemoved = "reporter was removed"
 )
 
-// Chain is what the broadcaster reads and sends through: the methods of *akash.Client it uses.
+// Chain is what the broadcaster reads and sends through: the methods of *aura.Client it uses.
 type Chain interface {
-	Latest(ctx context.Context) (*akash.State, error)
+	Latest(ctx context.Context) (*aura.State, error)
 	Simulate(ctx context.Context, txBytes []byte) (uint64, error)
-	BroadcastSync(ctx context.Context, txBytes []byte) (akash.BroadcastResult, error)
-	Tx(ctx context.Context, hash []byte) (*akash.TxResult, error)
-	TxIndexedBelow(ctx context.Context, hash []byte, height int64) (*akash.TxResult, bool, error)
+	BroadcastSync(ctx context.Context, txBytes []byte) (aura.BroadcastResult, error)
+	Tx(ctx context.Context, hash []byte) (*aura.TxResult, error)
+	TxIndexedBelow(ctx context.Context, hash []byte, height int64) (*aura.TxResult, bool, error)
 	TxIndexEnabled() bool
 }
 
-var _ Chain = (*akash.Client)(nil)
+var _ Chain = (*aura.Client)(nil)
 
 // Reviewer runs the follow-up reviews of spec §6.6; *scan.Scanner satisfies it.
 type Reviewer interface {
@@ -336,7 +336,7 @@ func (b *Broadcaster) Run(ctx context.Context) error {
 	b.log = zerolog.Ctx(ctx)
 	b.st.indexed = b.chain.TxIndexEnabled()
 	if !b.st.indexed {
-		b.log.Warn().Msg("the Akash node does not index transactions; transaction outcomes cannot be observed")
+		b.log.Warn().Msg("the Aura node does not index transactions; transaction outcomes cannot be observed")
 	}
 
 	work, cancelWork := context.WithCancel(context.WithoutCancel(ctx))
@@ -510,7 +510,7 @@ func (b *Broadcaster) lookup(e *slotEntry, tx *liveTx) {
 
 	b.spawn(func() {
 		var (
-			r     *akash.TxResult
+			r     *aura.TxResult
 			final bool
 			err   error
 		)
@@ -723,7 +723,7 @@ type firstSend struct {
 
 // buildResult is what a worker decided for a transaction's messages before and at its first broadcast.
 type buildResult struct {
-	seen     *akash.State
+	seen     *aura.State
 	failed   []msgFailure
 	deferred []msgDeferral
 	released []policy.Planned
@@ -748,7 +748,7 @@ func (r *buildResult) deferAll(ps []policy.Planned, reason string) {
 	}
 }
 
-func (r *buildResult) see(st *akash.State) {
+func (r *buildResult) see(st *aura.State) {
 	if r.seen == nil || st.Time.After(r.seen.Time) {
 		r.seen = st
 	}
@@ -769,7 +769,7 @@ func (b *Broadcaster) build(job buildJob) (res buildResult) {
 		}
 	}
 
-	refresh := func() (*akash.State, error) {
+	refresh := func() (*aura.State, error) {
 		st, err := b.chain.Latest(b.work)
 		if err == nil {
 			res.see(st)

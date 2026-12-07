@@ -2,7 +2,7 @@ package keys
 
 import (
 	"cosmossdk.io/collections"
-	mv1 "pkg.akt.dev/go/node/market/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 )
 
 // LeasePrimaryKey is the full composite primary key for a lease in the IndexedMap

@@ -9,7 +9,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
-	types "pkg.akt.dev/go/node/hold/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 )
 
 // IsFrozen reports whether wallet is frozen: it may sign, and pay fees for,

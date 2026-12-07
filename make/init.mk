@@ -3,21 +3,21 @@ UNAME_ARCH            := $(shell uname -m)
 
 # certain targets need to use bash
 # detect where bash is installed
-# use akash-node-ready target as example
+# use aura-node-ready target as example
 BASH_PATH := $(shell which bash)
 
 ifeq (, $(shell which direnv))
 $(error "No direnv in $(PATH), consider installing. https://direnv.net")
 endif
 
-ifneq (1, $(AKASH_DIRENV_SET))
+ifneq (1, $(AURA_DIRENV_SET))
 $(error "no envrc detected. might need to run \"direnv allow\"")
 endif
 
-# AKASH_ROOT may not be set if environment does not support/use direnv
+# AURA_ROOT may not be set if environment does not support/use direnv
 # in this case define it manually as well as all required env variables
-ifndef AKASH_ROOT
-$(error "AKASH_ROOT is not set. might need to run \"direnv allow\"")
+ifndef AURA_ROOT
+$(error "AURA_ROOT is not set. might need to run \"direnv allow\"")
 endif
 
 ifeq (, $(GOTOOLCHAIN))
@@ -78,21 +78,21 @@ COSMWASM_OPTIMIZER_IMAGE     := $(COSMWASM_OPTIMIZER_IMAGE):$(COSMWASM_OPTIMIZER
 # ==== Build tools version tracking ====
 # <TOOL>_VERSION_FILE points to the marker file for the installed version.
 # If <TOOL>_VERSION_FILE is changed, the binary will be re-downloaded.
-GIT_CHGLOG_VERSION_FILE          := $(AKASH_DEVCACHE_VERSIONS)/git-chglog/$(GIT_CHGLOG_VERSION)
-MOCKERY_VERSION_FILE             := $(AKASH_DEVCACHE_VERSIONS)/mockery/v$(MOCKERY_VERSION)
-GOLANGCI_LINT_VERSION_FILE       := $(AKASH_DEVCACHE_VERSIONS)/golangci-lint/$(GOLANGCI_LINT_VERSION)
-STATIK_VERSION_FILE              := $(AKASH_DEVCACHE_VERSIONS)/statik/$(STATIK_VERSION)
-COSMOVISOR_VERSION_FILE          := $(AKASH_DEVCACHE_VERSIONS)/cosmovisor/$(COSMOVISOR_VERSION)
-COSMOVISOR_DEBUG_VERSION_FILE    := $(AKASH_DEVCACHE_VERSIONS)/cosmovisor/debug/$(COSMOVISOR_VERSION)
+GIT_CHGLOG_VERSION_FILE          := $(AURA_DEVCACHE_VERSIONS)/git-chglog/$(GIT_CHGLOG_VERSION)
+MOCKERY_VERSION_FILE             := $(AURA_DEVCACHE_VERSIONS)/mockery/v$(MOCKERY_VERSION)
+GOLANGCI_LINT_VERSION_FILE       := $(AURA_DEVCACHE_VERSIONS)/golangci-lint/$(GOLANGCI_LINT_VERSION)
+STATIK_VERSION_FILE              := $(AURA_DEVCACHE_VERSIONS)/statik/$(STATIK_VERSION)
+COSMOVISOR_VERSION_FILE          := $(AURA_DEVCACHE_VERSIONS)/cosmovisor/$(COSMOVISOR_VERSION)
+COSMOVISOR_DEBUG_VERSION_FILE    := $(AURA_DEVCACHE_VERSIONS)/cosmovisor/debug/$(COSMOVISOR_VERSION)
 
 # ==== Build tools executables ====
-GIT_CHGLOG                       := $(AKASH_DEVCACHE_BIN)/git-chglog
-MOCKERY                          := $(AKASH_DEVCACHE_BIN)/mockery
+GIT_CHGLOG                       := $(AURA_DEVCACHE_BIN)/git-chglog
+MOCKERY                          := $(AURA_DEVCACHE_BIN)/mockery
 NPM                              := npm
-GOLANGCI_LINT                    := $(AKASH_DEVCACHE_BIN)/golangci-lint
-STATIK                           := $(AKASH_DEVCACHE_BIN)/statik
-COSMOVISOR                       := $(AKASH_DEVCACHE_BIN)/cosmovisor
-COSMOVISOR_DEBUG                 := $(AKASH_RUN_BIN)/cosmovisor
+GOLANGCI_LINT                    := $(AURA_DEVCACHE_BIN)/golangci-lint
+STATIK                           := $(AURA_DEVCACHE_BIN)/statik
+COSMOVISOR                       := $(AURA_DEVCACHE_BIN)/cosmovisor
+COSMOVISOR_DEBUG                 := $(AURA_RUN_BIN)/cosmovisor
 
 RELEASE_TAG                      ?= $(shell git describe --tags --match 'v[0-9]*' --abbrev=0)
 
@@ -103,4 +103,4 @@ libwasmvm.aarch64.so \
 libwasmvm.dylib \
 libwasmvm.x86_64.so
 
-include $(AKASH_ROOT)/make/setup-cache.mk
+include $(AURA_ROOT)/make/setup-cache.mk

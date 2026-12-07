@@ -8,21 +8,21 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { web3 } from "@coral-xyz/anchor";
 import { toBech32 } from "@cosmjs/encoding";
-import { AkashClient } from "../reporter/akash";
+import { AuraClient } from "../reporter/aura";
 import {
   ROOT,
   PROFILE,
-  AKASH_RPC_PORT,
-  AKASH_GRPC_PORT,
-  AKASH_REST_PORT,
+  AURA_RPC_PORT,
+  AURA_GRPC_PORT,
+  AURA_REST_PORT,
   SOLANA_RPC_PORT,
   REPO,
   DEPS,
   TARGET,
   AURA,
-  AKASH_HOME,
+  AURA_HOME,
   CHAIN,
-  AKASH_RPC,
+  AURA_RPC,
   SOLANA_RPC,
   PROGRAM_ID,
   CLIENT_ID,
@@ -161,10 +161,10 @@ export async function init() {
   }
   if (existsSync(join(ROOT, "initialized.json"))) return;
   const cli = (args: string[]) =>
-    exec(AURA, [...args, "--home", AKASH_HOME], {
+    exec(AURA, [...args, "--home", AURA_HOME], {
       maxBuffer: 4 * 1024 * 1024,
     });
-  const genesisPath = join(AKASH_HOME, "config/genesis.json");
+  const genesisPath = join(AURA_HOME, "config/genesis.json");
   if (!existsSync(genesisPath))
     await cli(["genesis", "init", "akt-bridge-local", "--chain-id", CHAIN]);
   let validator: string;
@@ -260,7 +260,7 @@ export async function init() {
   await save(genesisPath, genesis);
   const gentxs = object(app.genutil).gen_txs;
   if (Array.isArray(gentxs) && gentxs.length === 0) {
-    const gentxDir = join(AKASH_HOME, "config/gentx");
+    const gentxDir = join(AURA_HOME, "config/gentx");
     if (
       !existsSync(gentxDir) ||
       !(await readdir(gentxDir)).some((name) => name.endsWith(".json"))
@@ -288,14 +288,14 @@ export async function init() {
     await cli(["genesis", "collect"]);
   }
   await cli(["genesis", "validate"]);
-  const configPath = join(AKASH_HOME, "config/config.toml");
+  const configPath = join(AURA_HOME, "config/config.toml");
   let config = await readFile(configPath, "utf8");
   config = config
     .replace(/^timeout_commit = .*$/m, 'timeout_commit = "1s"')
     .replace(/^timeout_propose = .*$/m, 'timeout_propose = "1s"');
   await writeFile(configPath, config);
   const sinkAddress = toBech32(
-    "akash",
+    "aura",
     createHash("sha256").update("sink").digest().subarray(0, 20),
   );
   await save(join(ROOT, "initialized.json"), {
@@ -316,21 +316,21 @@ export async function up(signal?: AbortSignal) {
     await (await import("./testnetify")).startNetwork();
   } else
     await start(
-      "akash",
+      "aura",
       AURA,
       [
         "start",
         "--home",
-        AKASH_HOME,
+        AURA_HOME,
         "--rpc.laddr",
-        `tcp://127.0.0.1:${AKASH_RPC_PORT}`,
+        `tcp://127.0.0.1:${AURA_RPC_PORT}`,
         "--p2p.laddr",
-        `tcp://127.0.0.1:${AKASH_RPC_PORT - 1}`,
+        `tcp://127.0.0.1:${AURA_RPC_PORT - 1}`,
         "--grpc.address",
-        `127.0.0.1:${AKASH_GRPC_PORT}`,
+        `127.0.0.1:${AURA_GRPC_PORT}`,
         "--api.enable",
         "--api.address",
-        `tcp://127.0.0.1:${AKASH_REST_PORT}`,
+        `tcp://127.0.0.1:${AURA_REST_PORT}`,
         "--minimum-gas-prices",
         "0.025uakt",
         "--pruning",
@@ -338,8 +338,8 @@ export async function up(signal?: AbortSignal) {
         "--log_level",
         "warn",
       ],
-      AKASH_HOME,
-      [AKASH_RPC_PORT, AKASH_RPC_PORT - 1, AKASH_GRPC_PORT, AKASH_REST_PORT],
+      AURA_HOME,
+      [AURA_RPC_PORT, AURA_RPC_PORT - 1, AURA_GRPC_PORT, AURA_REST_PORT],
     );
   const ledger = join(ROOT, "solana");
   await start(
@@ -386,11 +386,11 @@ export async function up(signal?: AbortSignal) {
     ledger,
     [SOLANA_RPC_PORT, SOLANA_RPC_PORT + 1],
   );
-  const akash = new AkashClient(AKASH_RPC, CHAIN, 60);
+  const aura = new AuraClient(AURA_RPC, CHAIN, 60);
   try {
-    await ready("akash", () => akash.state());
+    await ready("aura", () => aura.state());
   } finally {
-    akash.close();
+    aura.close();
   }
   await ready("solana", async () => {
     assert.ok((await wallet.connection.getSlot("confirmed")) > 1);
@@ -452,8 +452,8 @@ export async function up(signal?: AbortSignal) {
     }
     const config = join(ROOT, `reporter${i}.json`);
     await save(config, {
-      akashRpc: AKASH_RPC,
-      akashChainId: CHAIN,
+      auraRpc: AURA_RPC,
+      auraChainId: CHAIN,
       solanaRpc: SOLANA_RPC,
       solanaGenesisHash: genesisHash,
       programId: PROGRAM_ID.toBase58(),
@@ -514,8 +514,8 @@ async function goReporterHome(
       "broadcast = true",
       `reporter = ${quote(reporter)}`,
       `chain-id = ${quote(CHAIN)}`,
-      `node = ${quote(`tcp://127.0.0.1:${AKASH_RPC_PORT}`)}`,
-      `grpc-addr = ${quote(`127.0.0.1:${AKASH_GRPC_PORT}`)}`,
+      `node = ${quote(`tcp://127.0.0.1:${AURA_RPC_PORT}`)}`,
+      `grpc-addr = ${quote(`127.0.0.1:${AURA_GRPC_PORT}`)}`,
       'from = "reporter"',
       "",
       "[solana]",
@@ -567,13 +567,13 @@ async function status() {
       `${entry.name}: ${(await running(entry)) ? "running" : "stopped"} (PID ${entry.pid})`,
     );
   }
-  const client = new AkashClient(AKASH_RPC, CHAIN, 60);
+  const client = new AuraClient(AURA_RPC, CHAIN, 60);
   try {
     const state = await client.state();
     console.log(
       JSON.stringify(
         {
-          akash: AKASH_RPC,
+          aura: AURA_RPC,
           height: state.height,
           totals: state.totals,
         },

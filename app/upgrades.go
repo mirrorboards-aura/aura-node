@@ -5,12 +5,12 @@ import (
 
 	upgradetypes "cosmossdk.io/x/upgrade/types"
 
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 	// nolint: revive
-	_ "pkg.akt.dev/node/v2/upgrades"
+	_ "github.com/mirrorboards-aura/aura-node/upgrades"
 )
 
-func (app *AkashApp) registerUpgradeHandlers() error {
+func (app *AuraApp) registerUpgradeHandlers() error {
 	upgradeInfo, err := app.Keepers.Cosmos.Upgrade.ReadUpgradeInfoFromDisk()
 	if err != nil {
 		return err
@@ -58,5 +58,5 @@ func (app *AkashApp) registerUpgradeHandlers() error {
 	return nil
 }
 
-func (app *AkashApp) customPreUpgradeHandler(_ upgradetypes.Plan) {
+func (app *AuraApp) customPreUpgradeHandler(_ upgradetypes.Plan) {
 }

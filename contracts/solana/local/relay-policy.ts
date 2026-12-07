@@ -11,7 +11,7 @@ import {
   Sink_Status as Status,
   SettlementData,
   type TransferState,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 
 // Relayer decisions without RPC access, so they can be tested directly.
 
@@ -144,20 +144,20 @@ function ataUsable(
   );
 }
 
-// In the honest flow an Akash void or refund follows a Solana void. With no
+// In the honest flow an Aura void or refund follows a Solana void. With no
 // Solana status, that state comes from false void reports or a governance
 // confirmation, and minting would leave the refund as unbacked supply. A void
 // order is still relayed: a void creates no supply and blocks a later mint.
 export function unbackedMint(
-  akash: Pick<TransferState, "status" | "settlement">,
+  aura: Pick<TransferState, "status" | "settlement">,
 ) {
-  if (akash.settlement?.voidAuthorization) return undefined;
-  if (akash.status === Status.STATUS_VOIDED)
-    return "akash-void-request-without-authorization";
-  if (akash.status === Status.STATUS_REFUND_PENDING)
-    return "akash-voided-without-solana-status";
-  if (akash.status === Status.STATUS_REFUNDED)
-    return "akash-refunded-without-solana-status";
+  if (aura.settlement?.voidAuthorization) return undefined;
+  if (aura.status === Status.STATUS_VOIDED)
+    return "aura-void-request-without-authorization";
+  if (aura.status === Status.STATUS_REFUND_PENDING)
+    return "aura-voided-without-solana-status";
+  if (aura.status === Status.STATUS_REFUNDED)
+    return "aura-refunded-without-solana-status";
   return undefined;
 }
 

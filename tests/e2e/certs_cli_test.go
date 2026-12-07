@@ -4,12 +4,12 @@ package e2e
 
 import (
 	"github.com/stretchr/testify/require"
-	clitestutil "pkg.akt.dev/go/cli/testutil"
+	clitestutil "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/testutil"
 
-	"pkg.akt.dev/node/v2/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil"
 
-	"pkg.akt.dev/go/cli"
-	utiltls "pkg.akt.dev/go/util/tls"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
+	utiltls "github.com/mirrorboards-aura/aura-chain-sdk/go/util/tls"
 )
 
 const certTestHost = "foobar.dev"

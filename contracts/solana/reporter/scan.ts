@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { Sink_Status as Status } from "@akashnetwork/chain-sdk/private-types/akash.v1";
-import type { AkashClient } from "./akash";
+import { Sink_Status as Status } from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
+import type { AuraClient } from "./aura";
 import {
   planOutcome,
   reportedObservations,
@@ -18,8 +18,8 @@ import {
   type DiscoveryCursor,
 } from "../local/open-transfers";
 import type { SinkId } from "../shared/id";
-export type ScanAkash = Pick<
-  AkashClient,
+export type ScanAura = Pick<
+  AuraClient,
   "state" | "transfer" | "snapshot" | "transfers" | "disputes"
 >;
 export type ScanObserver = Pick<
@@ -41,7 +41,7 @@ const PENDING = [
 export class Scanner {
   private auditCursor?: DiscoveryCursor;
   constructor(
-    private readonly akash: ScanAkash,
+    private readonly aura: ScanAura,
     private readonly observer: ScanObserver,
     private readonly options: ScanOptions,
   ) {}
@@ -56,7 +56,7 @@ export class Scanner {
   }
   private async review(id: SinkId, audit: boolean) {
     const { reporter, output, signal, submit } = this.options;
-    const snapshot = await this.akash.snapshot(id),
+    const snapshot = await this.aura.snapshot(id),
       record = decodeRecord(snapshot.transfer),
       settlement = snapshot.transfer.settlement;
     assert.ok(settlement, "missing sink settlement");
@@ -101,17 +101,17 @@ export class Scanner {
     try {
       const lightClientProgram = await this.observer.lightClient();
       this.changes();
-      const state = await this.akash.state();
+      const state = await this.aura.state();
       assert.ok(
         state.policy.members.includes(reporter),
         "not a current reporter",
       );
-      const open = await openTransfers(this.akash, state.height);
+      const open = await openTransfers(this.aura, state.height);
       const queue = new Map(open.map((entry) => [entry.id, false]));
       let audited = 0;
       try {
         const audit = await discoverTransfers(
-          this.akash,
+          this.aura,
           state.height,
           this.auditCursor,
           Math.min(500, this.options.auditPerScan),

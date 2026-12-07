@@ -21,17 +21,17 @@ import (
 	"github.com/gagliardetto/solana-go"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/observe"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/scan"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/observe"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/scan"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 // start is a whole second, so block times and freshness bounds are exact.
@@ -43,10 +43,10 @@ const (
 	// head is the latest height of the named scenarios.
 	head = int64(100)
 
-	pathState    = "/akash.sink.v1.Query/State"
-	pathTransfer = "/akash.sink.v1.Query/Transfer"
-	pathDisputes = "/akash.sink.v1.Query/Disputes"
-	pathList     = "/akash.sink.v1.Query/Transfers"
+	pathState    = "/aura.sink.v1.Query/State"
+	pathTransfer = "/aura.sink.v1.Query/Transfer"
+	pathDisputes = "/aura.sink.v1.Query/Disputes"
+	pathList     = "/aura.sink.v1.Query/Transfers"
 
 	alertChanged = "light-client-changed"
 	// deploymentKeys is the key count of a getMultipleAccounts call without status accounts.
@@ -120,7 +120,7 @@ type harness struct {
 	t        *testing.T
 	node     *simnode.Node
 	clock    *clock.Fake
-	akash    *akash.Client
+	aura    *aura.Client
 	out      *output
 	ev       *events.Writer
 	scanner  *scan.Scanner
@@ -136,7 +136,7 @@ func newHarness(t *testing.T, sc simnode.Scenario, s setup) *harness {
 	require.NoError(t, err)
 	t.Cleanup(n.Close)
 
-	a, err := akash.Dial(t.Context(), akash.Options{
+	a, err := aura.Dial(t.Context(), aura.Options{
 		Node:           n.CometURL,
 		GRPCAddr:       n.GRPCAddr,
 		ChainID:        simnode.ChainID,
@@ -154,7 +154,7 @@ func newHarness(t *testing.T, sc simnode.Scenario, s setup) *harness {
 	}
 	rpc := aktsolana.NewRPC(aktsolana.RPCOptions{URL: solanaURL, Timeout: 5 * time.Second, Concurrency: 8, BlockConcurrency: 2})
 
-	h := &harness{t: t, node: n, clock: fake, akash: a, out: &output{}}
+	h := &harness{t: t, node: n, clock: fake, aura: a, out: &output{}}
 	h.ev = events.NewWriter(h.out)
 	t.Cleanup(func() { _ = h.ev.Close() })
 
@@ -355,9 +355,9 @@ func summary(scanned, audited, failures int) events.Summary {
 // scenario is the clean scenario serving transfers instead of its own.
 func scenario(transfers ...sinkv1.TransferState) simnode.Scenario {
 	sc := simnode.Scenarios()["clean"]()
-	sc.Akash.Transfers = nil
+	sc.Aura.Transfers = nil
 	for _, t := range transfers {
-		sc.Akash.Transfers = append(sc.Akash.Transfers, simnode.Transfer{Transfer: t})
+		sc.Aura.Transfers = append(sc.Aura.Transfers, simnode.Transfer{Transfer: t})
 	}
 
 	return sc
@@ -367,7 +367,7 @@ func newID(t *testing.T, fill byte, height int64, sequence uint64) sinkid.ID {
 	t.Helper()
 
 	raw := bytes.Repeat([]byte{fill}, 20)
-	owner, err := bech32.ConvertAndEncode("akash", raw)
+	owner, err := bech32.ConvertAndEncode("aura", raw)
 	require.NoError(t, err)
 
 	return sinkid.ID{Owner: owner, OwnerBytes: raw, Height: height, Sequence: sequence}
@@ -379,7 +379,7 @@ func transfer(id sinkid.ID, st sinkv1.Status, hold sinkv1.Hold) sinkv1.TransferS
 		ID:         id.Proto(),
 		Data:       sinkv1.RecordData{Dest: recipient.String(), Amount: sdk.NewInt64Coin("uakt", 1_000)},
 		Status:     st,
-		Settlement: sinkv1.SettlementData{Round: 1, Policy: simnode.Scenarios()["clean"]().Akash.Policies[0], Hold: hold},
+		Settlement: sinkv1.SettlementData{Round: 1, Policy: simnode.Scenarios()["clean"]().Aura.Policies[0], Hold: hold},
 	}
 }
 
@@ -409,8 +409,8 @@ func texts(ids []sinkid.ID) []string {
 func idsOf(t *testing.T, sc simnode.Scenario) []sinkid.ID {
 	t.Helper()
 
-	ids := make([]sinkid.ID, len(sc.Akash.Transfers))
-	for i, tr := range sc.Akash.Transfers {
+	ids := make([]sinkid.ID, len(sc.Aura.Transfers))
+	for i, tr := range sc.Aura.Transfers {
 		id, err := sinkid.FromProto(tr.Transfer.ID)
 		require.NoError(t, err)
 		ids[i] = id
@@ -442,9 +442,9 @@ func resolution(s *simnode.Solana, st simnode.TransferStatus, sigFill byte) {
 
 func setTransfer(n *simnode.Node, id sinkid.ID, change func(*sinkv1.TransferState)) {
 	n.Mutate(func(sc *simnode.Scenario) {
-		for i := range sc.Akash.Transfers {
-			if got, err := sinkid.FromProto(sc.Akash.Transfers[i].Transfer.ID); err == nil && sinkid.Compare(got, id) == 0 {
-				change(&sc.Akash.Transfers[i].Transfer)
+		for i := range sc.Aura.Transfers {
+			if got, err := sinkid.FromProto(sc.Aura.Transfers[i].Transfer.ID); err == nil && sinkid.Compare(got, id) == 0 {
+				change(&sc.Aura.Transfers[i].Transfer)
 			}
 		}
 	})
@@ -483,12 +483,12 @@ func TestScanFromTS(t *testing.T) {
 		h := newHarness(t, scenario(transfer(id, sinkv1.StatusTransferPending, sinkv1.HoldNone)), setup{})
 
 		// The tracker keeps its snapshot of height 100 while the node prunes that height.
-		st, err := h.akash.Latest(t.Context())
+		st, err := h.aura.Latest(t.Context())
 		require.NoError(t, err)
 		require.Equal(t, head, st.Height)
 		h.node.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.Height = head + 1
-			sc.Akash.BlockTimes = map[int64]time.Duration{head + 1: -time.Second}
+			sc.Aura.Height = head + 1
+			sc.Aura.BlockTimes = map[int64]time.Duration{head + 1: -time.Second}
 		})
 
 		require.Equal(t, 1, h.scanner.Pass(t.Context(), nil))
@@ -570,7 +570,7 @@ func TestScanFromTS(t *testing.T) {
 		require.Equal(t, summary(2, 2, 0), summaryOf(t, lines[len(lines)-1]))
 
 		// The checkpoint disappears: the audit fails, open work is still reviewed, and the cursor is kept.
-		h.node.Mutate(func(sc *simnode.Scenario) { sc.Akash.Transfers = sc.Akash.Transfers[:2] })
+		h.node.Mutate(func(sc *simnode.Scenario) { sc.Aura.Transfers = sc.Aura.Transfers[:2] })
 		require.Equal(t, 1, h.scanner.Pass(t.Context(), nil))
 		lines = h.lines()
 		require.JSONEq(t, `{"alert":"audit-unavailable","error":"chronological checkpoint disappeared"}`, lines[0])
@@ -578,7 +578,7 @@ func TestScanFromTS(t *testing.T) {
 		require.Equal(t, summary(2, 0, 1), summaryOf(t, lines[len(lines)-1]))
 
 		// The window is retried from the kept cursor.
-		h.node.Mutate(func(sc *simnode.Scenario) { sc.Akash.Transfers = append(sc.Akash.Transfers, terminalRow) })
+		h.node.Mutate(func(sc *simnode.Scenario) { sc.Aura.Transfers = append(sc.Aura.Transfers, terminalRow) })
 		require.Equal(t, 0, h.scanner.Pass(t.Context(), nil))
 		lines = h.lines()
 		require.Equal(t, []string{held.String(), waiting.String(), terminal.String()}, reviews(t, lines))
@@ -607,7 +607,7 @@ func TestScanFromTS(t *testing.T) {
 		require.Equal(t, []any{}, review["alerts"])
 
 		// Every member, this reporter included, already voted the finalized void.
-		st, err := h.akash.Latest(t.Context())
+		st, err := h.aura.Latest(t.Context())
 		require.NoError(t, err)
 		observation := sinkv1.Observation{Outcome: sinkv1.OutcomeVoided, Slot: 900, TransactionSignature: bytes.Repeat([]byte{1}, 64)}
 		setTransfer(h.node, id, func(tr *sinkv1.TransferState) {
@@ -775,7 +775,7 @@ func TestPinMismatchStopsAfterRunningChunks(t *testing.T) {
 					ID: id, ProofHeight: 6, ResolvedAtSlot: 900 + uint64(i), Outcome: simnode.Outcome{Voided: &voided}, //nolint:gosec // small
 				}, byte(i%250+1)) //nolint:gosec // small
 			}
-			sc.Akash.Transfers = append(sc.Akash.Transfers, simnode.Transfer{Transfer: transfers[i]})
+			sc.Aura.Transfers = append(sc.Aura.Transfers, simnode.Transfer{Transfer: transfers[i]})
 		}
 
 		// The chunk whose snapshot passes holds its block fetch; the other snapshot then sees a new light client, and
@@ -867,7 +867,7 @@ func TestOneMismatchAlertPerPass(t *testing.T) {
 	votes := idsOf(t, sc)
 	waiting, transfers := pending(t, 2*chunkSize)
 	for _, tr := range transfers {
-		sc.Akash.Transfers = append(sc.Akash.Transfers, simnode.Transfer{Transfer: tr})
+		sc.Aura.Transfers = append(sc.Aura.Transfers, simnode.Transfer{Transfer: tr})
 	}
 	first := aktsolana.StatusAddress(simnode.ProgramID, votes[0]).String()
 
@@ -1071,13 +1071,13 @@ func TestCancelledPassReportsListedCount(t *testing.T) {
 	lines := h.lines()
 	require.Len(t, reviews(t, lines), 1, "no review starts after the cancel")
 	require.Len(t, q.all(), 1)
-	require.Equal(t, len(sc.Akash.Transfers), summaryOf(t, lines[len(lines)-1]).Scanned)
+	require.Equal(t, len(sc.Aura.Transfers), summaryOf(t, lines[len(lines)-1]).Scanned)
 
 	// Cancelled before it starts, a pass still lists, then reviews nothing.
 	require.Equal(t, 0, h.scanner.Pass(ctx, nil))
 	lines = h.lines()
 	require.Len(t, lines, 1)
-	require.Equal(t, len(sc.Akash.Transfers), summaryOf(t, lines[0]).Scanned)
+	require.Equal(t, len(sc.Aura.Transfers), summaryOf(t, lines[0]).Scanned)
 	require.Len(t, q.all(), 1)
 }
 
@@ -1090,10 +1090,10 @@ func TestPlannedCarriesSnapshot(t *testing.T) {
 
 	require.Equal(t, 0, h.scanner.Pass(t.Context(), nil))
 
-	st, err := h.akash.Latest(t.Context())
+	st, err := h.aura.Latest(t.Context())
 	require.NoError(t, err)
 	planned := q.all()
-	require.Len(t, planned, len(sc.Akash.Transfers))
+	require.Len(t, planned, len(sc.Aura.Transfers))
 	for _, p := range planned {
 		require.Equal(t, st.Height, p.PlanHeight)
 		require.True(t, st.Time.Equal(p.PlanTime))
@@ -1104,7 +1104,7 @@ func TestPlannedCarriesSnapshot(t *testing.T) {
 	}
 
 	lines := h.lines()
-	require.Len(t, reviews(t, lines), len(sc.Akash.Transfers))
+	require.Len(t, reviews(t, lines), len(sc.Aura.Transfers))
 	reviewed := map[string]bool{}
 	for _, l := range lines {
 		m := decode(t, l)
@@ -1134,7 +1134,7 @@ func TestReviewIDs(t *testing.T) {
 	require.Len(t, lines, 2)
 	require.Equal(t, texts(ids[:2]), reviews(t, lines), "a transfer no longer open writes no event")
 
-	st, err := h.akash.Latest(t.Context())
+	st, err := h.aura.Latest(t.Context())
 	require.NoError(t, err)
 	planned := q.all()
 	require.Len(t, planned, 2)
@@ -1168,7 +1168,7 @@ func TestReviewRefundHead(t *testing.T) {
 	require.NoError(t, h.scanner.ReviewRefundHead(t.Context(), head))
 	require.Empty(t, h.lines(), "no refund head, nothing to review")
 
-	st, err := h.akash.Latest(t.Context())
+	st, err := h.aura.Latest(t.Context())
 	require.NoError(t, err)
 	setTransfer(h.node, ids[4], func(tr *sinkv1.TransferState) {
 		tr.Status = sinkv1.StatusRefundPending
@@ -1240,7 +1240,7 @@ func TestReviewRetriesFailedSnapshot(t *testing.T) {
 	sc := simnode.Scenarios()["votes"]()
 	ids := idsOf(t, sc)
 	h := newHarness(t, sc, setup{queue: &recorder{}})
-	syncing := func(on bool) { h.node.Mutate(func(sc *simnode.Scenario) { sc.Akash.CatchingUp = on }) }
+	syncing := func(on bool) { h.node.Mutate(func(sc *simnode.Scenario) { sc.Aura.CatchingUp = on }) }
 
 	// The node fails the first snapshot, then recovers.
 	syncing(true)
@@ -1288,7 +1288,7 @@ func TestReviewRetriesFailedSnapshot(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("Review did not return after its context ended")
 	}
-	require.EqualError(t, err, "Akash node is syncing")
+	require.EqualError(t, err, "Aura node is syncing")
 	require.Empty(t, h.lines())
 }
 

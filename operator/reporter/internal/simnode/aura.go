@@ -22,10 +22,10 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 // The chain's unordered-transaction limits (x/auth/ante/sigverify.go) and window alignment for AlignWindow.
@@ -41,8 +41,8 @@ const (
 	gasPerMsg = 40_000
 )
 
-// Akash is the state of the Akash chain and of the node serving it. Every time in it is an offset from Start.
-type Akash struct {
+// Aura is the state of the Aura chain and of the node serving it. Every time in it is an offset from Start.
+type Aura struct {
 	ChainID string `json:"chainId"`
 	// NodeID is the CometBFT node ID in hex, reported by status and GetNodeInfo.
 	NodeID string `json:"nodeId"`
@@ -174,13 +174,13 @@ var encoding = sync.OnceValue(func() sdkutil.EncodingConfig {
 	return cfg
 })
 
-// TxConfig is the transaction configuration the node decodes broadcasts with: akash's encoding config with the
+// TxConfig is the transaction configuration the node decodes broadcasts with: aura's encoding config with the
 // sink, auth and bank types.
 func TxConfig() client.TxConfig { return encoding().TxConfig }
 
-// akashRuntime is the node's state beyond the scenario: its mempool, results and replay keys.
-type akashRuntime struct {
-	// shift rebases every Akash time for AlignWindow; lead is the latest block time minus the clock at Start, which
+// auraRuntime is the node's state beyond the scenario: its mempool, results and replay keys.
+type auraRuntime struct {
+	// shift rebases every Aura time for AlignWindow; lead is the latest block time minus the clock at Start, which
 	// new blocks keep.
 	shift, lead time.Duration
 	lag         int64
@@ -188,7 +188,7 @@ type akashRuntime struct {
 	earliest    int64
 	index       transferIndex
 
-	pending []*akashTx
+	pending []*auraTx
 	// known holds the hashes of pending and included transactions, which admission refuses as already in cache.
 	known   map[string]struct{}
 	results map[string]*txRecord
@@ -217,8 +217,8 @@ type execResult struct {
 	gasWanted, gasUsed int64
 }
 
-// akashTx is a broadcast or gossiped transaction, decoded with TxConfig.
-type akashTx struct {
+// auraTx is a broadcast or gossiped transaction, decoded with TxConfig.
+type auraTx struct {
 	raw       []byte
 	hash      string
 	decodeErr error
@@ -231,8 +231,8 @@ type akashTx struct {
 	local bool
 }
 
-func decodeTx(raw []byte) *akashTx {
-	tx := &akashTx{raw: bytes.Clone(raw), hash: string(cmttypes.Tx(raw).Hash())}
+func decodeTx(raw []byte) *auraTx {
+	tx := &auraTx{raw: bytes.Clone(raw), hash: string(cmttypes.Tx(raw).Hash())}
 
 	decoded, err := TxConfig().TxDecoder()(raw)
 	if err != nil {
@@ -256,7 +256,7 @@ func decodeTx(raw []byte) *akashTx {
 	return tx
 }
 
-func (tx *akashTx) keys() []replayKey {
+func (tx *auraTx) keys() []replayKey {
 	keys := make([]replayKey, len(tx.signers))
 	for i, s := range tx.signers {
 		keys[i] = replayKey{timeout: tx.timeout.UnixNano(), signer: string(s)}
@@ -267,14 +267,14 @@ func (tx *akashTx) keys() []replayKey {
 
 func gasFor(msgs int) int64 { return gasPerTx + gasPerMsg*int64(msgs) }
 
-// initAkash prepares the Akash runtime at Start; the caller owns n.
-func (n *Node) initAkash() {
-	if n.sc.Akash == nil {
-		n.sc.Akash = &Akash{}
+// initAura prepares the Aura runtime at Start; the caller owns n.
+func (n *Node) initAura() {
+	if n.sc.Aura == nil {
+		n.sc.Aura = &Aura{}
 	}
 
-	a := n.sc.Akash
-	n.ak = akashRuntime{
+	a := n.sc.Aura
+	n.ak = auraRuntime{
 		known:      map[string]struct{}{},
 		results:    map[string]*txRecord{},
 		blocks:     map[int64][][]byte{},
@@ -289,7 +289,7 @@ func (n *Node) initAkash() {
 		n.ak.lead = off + n.ak.shift
 	}
 
-	n.indexAkash()
+	n.indexAura()
 }
 
 // aligned returns the time in the first minute of a Unix-aligned two-minute window that is at most 70 s before now.
@@ -302,13 +302,13 @@ func aligned(now time.Time) time.Time {
 	return now.Add(-min(into, alignMaxBehind))
 }
 
-// indexAkash rebuilds the transfer index and the earliest height; the caller holds n.mu or owns n.
-func (n *Node) indexAkash() {
-	if n.sc.Akash == nil {
-		n.sc.Akash = &Akash{}
+// indexAura rebuilds the transfer index and the earliest height; the caller holds n.mu or owns n.
+func (n *Node) indexAura() {
+	if n.sc.Aura == nil {
+		n.sc.Aura = &Aura{}
 	}
 
-	a := n.sc.Akash
+	a := n.sc.Aura
 
 	n.ak.earliest = 0
 	for h := range a.BlockTimes {
@@ -320,28 +320,28 @@ func (n *Node) indexAkash() {
 	n.ak.index = buildIndex(a.Transfers)
 }
 
-func (n *Node) akashTime(off time.Duration) time.Time { return n.base.Add(n.ak.shift + off) }
+func (n *Node) auraTime(off time.Duration) time.Time { return n.base.Add(n.ak.shift + off) }
 
-func (n *Node) akashBlockTime(h int64) (time.Time, bool) {
-	off, ok := n.sc.Akash.BlockTimes[h]
+func (n *Node) auraBlockTime(h int64) (time.Time, bool) {
+	off, ok := n.sc.Aura.BlockTimes[h]
 	if !ok {
 		return time.Time{}, false
 	}
 
-	return n.akashTime(off), true
+	return n.auraTime(off), true
 }
 
 // latestTime is the latest block's time, which admission checks timeouts against.
 func (n *Node) latestTime() time.Time {
-	t, _ := n.akashBlockTime(n.sc.Akash.Height)
+	t, _ := n.auraBlockTime(n.sc.Aura.Height)
 	return t
 }
 
 // servedHeight is the latest height the node reports, SetLag blocks behind the chain.
 func (n *Node) servedHeight() int64 {
-	h := n.sc.Akash.Height - n.ak.lag
+	h := n.sc.Aura.Height - n.ak.lag
 	if h < n.ak.earliest {
-		return min(n.ak.earliest, n.sc.Akash.Height)
+		return min(n.ak.earliest, n.sc.Aura.Height)
 	}
 
 	return h
@@ -349,9 +349,9 @@ func (n *Node) servedHeight() int64 {
 
 // appHeight is the application's last committed height as the node reports it.
 func (n *Node) appHeight() int64 {
-	app := n.sc.Akash.Height
-	if n.sc.Akash.AppHeight != 0 {
-		app = n.sc.Akash.AppHeight
+	app := n.sc.Aura.Height
+	if n.sc.Aura.AppHeight != 0 {
+		app = n.sc.Aura.AppHeight
 	}
 
 	return min(app, n.servedHeight())
@@ -365,7 +365,7 @@ func (n *Node) queryHeight(h int64) (int64, error) {
 	case h < 0:
 		return 0, errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "cannot query with height < 0; please provide a valid height")
 	case app <= 0:
-		return 0, errorsmod.Wrap(sdkerrors.ErrInvalidHeight, "akash is not ready; please wait for first block")
+		return 0, errorsmod.Wrap(sdkerrors.ErrInvalidHeight, "aura is not ready; please wait for first block")
 	case h == 0:
 		return app, nil
 	case h > app:
@@ -380,7 +380,7 @@ func (n *Node) queryHeight(h int64) (int64, error) {
 
 // policy returns the retained policy of version.
 func (n *Node) policy(version uint64) (sinkv1.ReporterPolicy, bool) {
-	for _, p := range n.sc.Akash.Policies {
+	for _, p := range n.sc.Aura.Policies {
 		if p.Version == version {
 			return p, true
 		}
@@ -391,7 +391,7 @@ func (n *Node) policy(version uint64) (sinkv1.ReporterPolicy, bool) {
 
 func (n *Node) currentPolicy() uint64 {
 	var v uint64
-	for _, p := range n.sc.Akash.Policies {
+	for _, p := range n.sc.Aura.Policies {
 		v = max(v, p.Version)
 	}
 
@@ -500,7 +500,7 @@ func (n *Node) Resolve(id sinkid.ID, status sinkv1.Status, evidence ...sinkv1.Ob
 			st.GovernanceObservation = &observed
 		}
 		if status == sinkv1.StatusRefundPending {
-			st.ChallengeEnd = deadline(s.time, n.sc.Akash.Params.ReporterChallengePeriod)
+			st.ChallengeEnd = deadline(s.time, n.sc.Aura.Params.ReporterChallengePeriod)
 		}
 		s.put(key, &next)
 	})
@@ -527,7 +527,7 @@ func deadline(now time.Time, period time.Duration) int64 {
 // or pending replay key, staying clear of the SDK boundary that TestUnorderedReplayKeyBoundary covers.
 func (n *Node) nextBlockTime() time.Time {
 	t := n.opts.Clock.Now().Add(n.ak.lead)
-	if n.sc.Akash.Height > 0 {
+	if n.sc.Aura.Height > 0 {
 		if prev := n.latestTime(); !t.After(prev) {
 			t = prev.Add(minBlockStep)
 		}
@@ -548,12 +548,12 @@ func (n *Node) isReplayTimeout(t time.Time) bool {
 		}
 	}
 
-	return slices.ContainsFunc(n.ak.pending, func(tx *akashTx) bool { return tx.unordered && tx.timeout.UnixNano() == ns })
+	return slices.ContainsFunc(n.ak.pending, func(tx *auraTx) bool { return tx.unordered && tx.timeout.UnixNano() == ns })
 }
 
 // commit produces one block, executing the pending pool when withTxs and then effect; the caller holds n.mu.
 func (n *Node) commit(withTxs bool, effect func(*stage)) {
-	a := n.sc.Akash
+	a := n.sc.Aura
 	h := a.Height + 1
 	t := n.nextBlockTime()
 
@@ -610,7 +610,7 @@ func (n *Node) commit(withTxs bool, effect func(*stage)) {
 }
 
 // deliver executes one transaction in a block at time t.
-func (n *Node) deliver(s *stage, tx *akashTx, t time.Time) execResult {
+func (n *Node) deliver(s *stage, tx *auraTx, t time.Time) execResult {
 	gasWanted := int64(tx.gas) //nolint:gosec // gas limits fit int64
 	fail := func(err error) execResult {
 		space, code, log := errorsmod.ABCIInfo(err, false)
@@ -634,9 +634,9 @@ func (n *Node) deliver(s *stage, tx *akashTx, t time.Time) execResult {
 	}
 
 	used := gasFor(len(tx.msgs))
-	if len(n.sc.Akash.Deliveries) > 0 {
-		d := n.sc.Akash.Deliveries[0]
-		n.sc.Akash.Deliveries = n.sc.Akash.Deliveries[1:]
+	if len(n.sc.Aura.Deliveries) > 0 {
+		d := n.sc.Aura.Deliveries[0]
+		n.sc.Aura.Deliveries = n.sc.Aura.Deliveries[1:]
 		if d.Code != 0 {
 			return execResult{code: d.Code, codespace: d.Codespace, log: d.Log, gasWanted: gasWanted, gasUsed: used}
 		}
@@ -658,13 +658,13 @@ func (n *Node) deliver(s *stage, tx *akashTx, t time.Time) execResult {
 }
 
 // anteError applies the unordered-transaction checks of x/auth/ante/sigverify.go against a block time.
-func (n *Node) anteError(tx *akashTx, blockTime time.Time) error {
+func (n *Node) anteError(tx *auraTx, blockTime time.Time) error {
 	switch {
 	case tx.decodeErr != nil:
 		return errorsmod.Wrap(sdkerrors.ErrTxDecode, tx.decodeErr.Error())
-	case n.sc.Akash.BlockMaxGas > 0 && tx.gas > uint64(n.sc.Akash.BlockMaxGas): //nolint:gosec // positive
-		return errorsmod.Wrapf(sdkerrors.ErrInvalidGasLimit, "tx gas limit %d exceeds block max gas %d", tx.gas, n.sc.Akash.BlockMaxGas)
-	case n.sc.Akash.UnorderedDisabled:
+	case n.sc.Aura.BlockMaxGas > 0 && tx.gas > uint64(n.sc.Aura.BlockMaxGas): //nolint:gosec // positive
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidGasLimit, "tx gas limit %d exceeds block max gas %d", tx.gas, n.sc.Aura.BlockMaxGas)
+	case n.sc.Aura.UnorderedDisabled:
 		return errorsmod.Wrap(sdkerrors.ErrNotSupported, "unordered transactions are not enabled")
 	case !tx.unordered:
 		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "simnode accepts unordered transactions only")
@@ -680,7 +680,7 @@ func (n *Node) anteError(tx *akashTx, blockTime time.Time) error {
 }
 
 func nonceError(k replayKey) error {
-	sender, err := bech32.ConvertAndEncode("akash", []byte(k.signer))
+	sender, err := bech32.ConvertAndEncode("aura", []byte(k.signer))
 	if err != nil {
 		sender = fmt.Sprintf("%X", k.signer)
 	}
@@ -694,7 +694,7 @@ var errInCache = errors.New("tx already exists in cache")
 
 // checkTx admits tx to the pending pool as CometBFT and the ante handler do; the caller holds n.mu. A non-nil error
 // is a JSON-RPC error, not a CheckTx result.
-func (n *Node) checkTx(tx *akashTx) (execResult, error) {
+func (n *Node) checkTx(tx *auraTx) (execResult, error) {
 	if _, ok := n.ak.known[tx.hash]; ok {
 		return execResult{}, errInCache
 	}
@@ -727,7 +727,7 @@ func (n *Node) replayKeyHeld(k replayKey) bool {
 		return true
 	}
 
-	return slices.ContainsFunc(n.ak.pending, func(tx *akashTx) bool {
+	return slices.ContainsFunc(n.ak.pending, func(tx *auraTx) bool {
 		return tx.local && slices.Contains(tx.keys(), k)
 	})
 }
@@ -950,7 +950,7 @@ func (n *Node) writeStage(s *stage, h int64) {
 	keys := slices.Sorted(maps.Keys(s.changes))
 	for _, key := range keys {
 		t := s.changes[key]
-		n.sc.Akash.Transfers = append(n.sc.Akash.Transfers, Transfer{Height: h, Transfer: *t})
+		n.sc.Aura.Transfers = append(n.sc.Aura.Transfers, Transfer{Height: h, Transfer: *t})
 		n.ak.index.add(key, h, t)
 	}
 }

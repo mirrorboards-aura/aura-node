@@ -193,7 +193,7 @@ mod tests {
 
     fn client() -> ClientState {
         ClientState {
-            chain_id: "akash-local-1".into(),
+            chain_id: "aura-local-1".into(),
             trust_level_numerator: 1,
             trust_level_denominator: 3,
             trusting_period: 100,
@@ -213,7 +213,7 @@ mod tests {
     #[test]
     fn frozen_and_wrong_chain_clients_are_rejected() {
         let mut client = client();
-        assert!(check_client_state(&client, "akash-local-1").is_ok());
+        assert!(check_client_state(&client, "aura-local-1").is_ok());
         assert_eq!(
             check_client_state(&client, "other-chain").unwrap_err(),
             AktError::WrongChain.into()
@@ -223,7 +223,7 @@ mod tests {
             revision_height: 42,
         };
         assert_eq!(
-            check_client_state(&client, "akash-local-1").unwrap_err(),
+            check_client_state(&client, "aura-local-1").unwrap_err(),
             AktError::ClientFrozen.into()
         );
     }
@@ -237,7 +237,7 @@ mod tests {
                 ..client()
             };
             assert_eq!(
-                check_client_state(&client, "akash-local-1").unwrap_err(),
+                check_client_state(&client, "aura-local-1").unwrap_err(),
                 AktError::InvalidLightClient.into()
             );
         }

@@ -12,11 +12,11 @@ import (
 	simtypes "github.com/cosmos/cosmos-sdk/types/simulation"
 	gwruntime "github.com/grpc-ecosystem/grpc-gateway/runtime"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/x/sink/handler"
-	"pkg.akt.dev/node/v2/x/sink/keeper"
-	"pkg.akt.dev/node/v2/x/sink/simulation"
+	"github.com/mirrorboards-aura/aura-node/x/sink/handler"
+	"github.com/mirrorboards-aura/aura-node/x/sink/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/sink/simulation"
 )
 
 const ModuleName = types.ModuleName

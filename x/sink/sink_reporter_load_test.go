@@ -27,7 +27,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 const (

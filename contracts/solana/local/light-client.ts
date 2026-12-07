@@ -71,7 +71,7 @@ export function decodeAppStateAccessManager(data: Buffer) {
 }
 
 export interface LightClient extends LightClientIds {
-  chainId: string; // the Akash chain the bridge accepts
+  chainId: string; // the Aura chain the bridge accepts
   slot: number; // context slot of the bridge read
 }
 
@@ -156,7 +156,7 @@ export async function readRelayerAccess(
 }
 
 // Why a discovered light client must not be used: the bridge accepts another
-// Akash chain, or governance pinned a program other than the operator's pin.
+// Aura chain, or governance pinned a program other than the operator's pin.
 export function lightClientProblem(
   found: { program: web3.PublicKey; chainId: string },
   expected: { chainId: string; pin?: web3.PublicKey },

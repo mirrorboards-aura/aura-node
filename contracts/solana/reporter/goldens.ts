@@ -11,7 +11,7 @@ import { createInterface } from "node:readline";
 import { web3 } from "@coral-xyz/anchor";
 import { toBech32 } from "@cosmjs/encoding";
 import Long from "long";
-import { AkashClient } from "./akash";
+import { AuraClient } from "./aura";
 import { Scanner } from "./scan";
 import { SolanaObserver } from "./solana";
 import { statusAddress } from "../shared/proof";
@@ -79,7 +79,7 @@ async function golden(scenario: string) {
   let programId = "";
   await serve(scenario, async (ready) => {
     programId = ready.programId;
-    const akash = new AkashClient(
+    const aura = new AuraClient(
       ready.comet,
       ready.chainId,
       ready.maxAgeSeconds,
@@ -97,10 +97,10 @@ async function golden(scenario: string) {
       lightClientProgram: ready.lightClientPin
         ? new web3.PublicKey(ready.lightClientPin)
         : undefined,
-      akashChainId: ready.chainId,
+      auraChainId: ready.chainId,
       maxAgeSeconds: ready.maxAgeSeconds,
     });
-    const scanner = new Scanner(akash, observer, {
+    const scanner = new Scanner(aura, observer, {
       reporter: ready.reporter,
       auditPerScan: 100,
       output: (value) => events.push(encode(value)),
@@ -109,7 +109,7 @@ async function golden(scenario: string) {
     try {
       for (let pass = 0; pass < ready.passes; pass++) await scanner.scan();
     } finally {
-      akash.close();
+      aura.close();
     }
   });
   await writeFile(
@@ -122,7 +122,7 @@ async function golden(scenario: string) {
 
 function owner(length: number, fill: (i: number) => number) {
   return toBech32(
-    "akash",
+    "aura",
     Uint8Array.from({ length }, (_, i) => fill(i)),
     OWNER_BECH32_LIMIT,
   );

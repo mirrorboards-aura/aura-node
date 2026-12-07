@@ -1,9 +1,9 @@
 package cert
 
 import (
-	types "pkg.akt.dev/go/node/cert/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 
-	"pkg.akt.dev/node/v2/x/cert/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/cert/keeper"
 )
 
 const (

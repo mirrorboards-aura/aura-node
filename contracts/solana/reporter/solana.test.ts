@@ -1,10 +1,10 @@
-import type { TransferState } from "@akashnetwork/chain-sdk/private-types/akash.v1";
+import type { TransferState } from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import {
   Observation,
   Outcome,
   SettlementData,
   Sink_Status as Status,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { BN, Program, utils, web3, type IdlAccounts } from "@coral-xyz/anchor";
 import { MintLayout, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import assert from "node:assert/strict";
@@ -41,7 +41,7 @@ async function fixture(
     programId: program.programId,
     mint: pda("mint"),
     lightClientProgram: web3.Keypair.generate().publicKey,
-    akashChainId: "akash-1",
+    auraChainId: "aura-1",
     maxAgeSeconds: 60,
   };
   const raw = testTransfer();
@@ -67,7 +67,7 @@ async function fixture(
     info(
       await program.coder.accounts.encode("bridgeConfig", {
         lightClientProgram,
-        chainId: config.akashChainId,
+        chainId: config.auraChainId,
         policy: {
           perTransferMax: new BN(100),
           dailyMintCap: new BN(1000),
@@ -734,7 +734,7 @@ test("a fabricated slot beyond any plausible finalized slot cannot block a veto"
   });
   assert.equal(f.lookup.mock.callCount(), 0);
   const plan = planOutcome("reporter", snapshot, observed);
-  assert.equal(plan.messages[0]?.typeUrl, "/akash.sink.v1.MsgVetoVoid");
+  assert.equal(plan.messages[0]?.typeUrl, "/aura.sink.v1.MsgVetoVoid");
   assert.match(plan.alerts.join(), /beyond any plausible finalized slot/);
   // A configured lead replaces the default derived from maxAgeSeconds.
   const strict = new SolanaObserver(f.rpc, { ...f.config, maxSlotLead: 50 });
@@ -745,7 +745,7 @@ test("a fabricated slot beyond any plausible finalized slot cannot block a veto"
       near,
       await strict.observe(f.record, reportedObservations(near.transfer)),
     ).messages[0]?.typeUrl,
-    "/akash.sink.v1.MsgVetoVoid",
+    "/aura.sink.v1.MsgVetoVoid",
   );
   assert.throws(
     () => new SolanaObserver(f.rpc, { ...f.config, maxSlotLead: 0 }),
@@ -792,7 +792,7 @@ test("a reported void signature missing at a passed slot is vetoed", async (t) =
     assert.ok(observed.kind === "absent");
     assert.equal(
       planOutcome("reporter", snapshot, observed).messages[0]?.typeUrl,
-      "/akash.sink.v1.MsgVetoVoid",
+      "/aura.sink.v1.MsgVetoVoid",
     );
   }
   // A finalized transaction that does show the reported outcome means this

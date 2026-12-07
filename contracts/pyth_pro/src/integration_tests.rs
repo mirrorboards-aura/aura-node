@@ -189,7 +189,7 @@ fn e2e_update_config() {
 #[test]
 fn e2e_oracle_message_encoding() {
     let msg = MsgAddPriceEntry::new(
-        "akash1abc123def456".to_string(),
+        "aura1abc123def456".to_string(),
         "akt".to_string(),
         "usd".to_string(),
         "524683000000000000".to_string(),

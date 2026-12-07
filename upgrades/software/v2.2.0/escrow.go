@@ -6,12 +6,12 @@ import (
 	storetypes "cosmossdk.io/store/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	escrowid "pkg.akt.dev/go/node/escrow/id/v1"
-	etypes "pkg.akt.dev/go/node/escrow/types/v1"
-	mv1 "pkg.akt.dev/go/node/market/v1"
+	escrowid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 
-	ekeeper "pkg.akt.dev/node/v2/x/escrow/keeper"
-	mkeeper "pkg.akt.dev/node/v2/x/market/keeper"
+	ekeeper "github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
+	mkeeper "github.com/mirrorboards-aura/aura-node/x/market/keeper"
 )
 
 // EscrowRepairResult reports containment, not reimbursement. Missing leases do

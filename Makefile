@@ -67,9 +67,9 @@ GORELEASER_LDFLAGS := $(ldflags)
 ldflags += -linkmode=external
 
 ifeq (static-link,$(findstring static-link,$(BUILD_OPTIONS)))
-	ldflags += -extldflags "-L$(AKASH_DEVCACHE_LIB) -lm -Wl,-z,muldefs -Wl,-z,noexecstack"
+	ldflags += -extldflags "-L$(AURA_DEVCACHE_LIB) -lm -Wl,-z,muldefs -Wl,-z,noexecstack"
 else
-	ldflags += -extldflags "-L$(AKASH_DEVCACHE_LIB)"
+	ldflags += -extldflags "-L$(AURA_DEVCACHE_LIB)"
 endif
 
 ifeq (nopie,$(findstring nopie,$(BUILD_OPTIONS)))

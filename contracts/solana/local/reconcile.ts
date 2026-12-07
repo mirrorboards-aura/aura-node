@@ -1,4 +1,4 @@
-import { Sink_Status as Status } from "@akashnetwork/chain-sdk/private-types/akash.v1";
+import { Sink_Status as Status } from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { Program, utils, web3 } from "@coral-xyz/anchor";
 import { TOKEN_PROGRAM_ID, unpackMint } from "@solana/spl-token";
 import {
@@ -10,11 +10,11 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import idl from "../../../.cache/solana/target/idl/akt.json";
 import type { Akt } from "../../../.cache/solana/target/types/akt";
-import { AkashClient } from "../reporter/akash";
+import { AuraClient } from "../reporter/aura";
 import { decodeRecord } from "../reporter/solana";
 import { coinAmount, matchesAnchorId, statusAddress } from "../shared/proof";
 import {
-  AKASH_RPC,
+  AURA_RPC,
   CHAIN,
   PROGRAM_ID,
   ROOT,
@@ -189,12 +189,12 @@ async function reconcileSnapshot() {
   const { reportLagSeconds } = reconcileSettings(process.env);
   const wallet = await provider();
   const program = new Program<Akt>(idl, wallet);
-  const akash = new AkashClient(AKASH_RPC, CHAIN, 60);
+  const aura = new AuraClient(AURA_RPC, CHAIN, 60);
   try {
-    const state = await akash.state();
+    const state = await aura.state();
     const records = (
       await collectPages((key) =>
-        akash.transfers(state.height, { key, limit: 500 }),
+        aura.transfers(state.height, { key, limit: 500 }),
       )
     ).map(({ transfer }) => ({ transfer, record: decodeRecord(transfer) }));
     const mint = pda("mint");
@@ -217,11 +217,11 @@ async function reconcileSnapshot() {
       assert.ok(page.context.slot >= snapshot.context.slot);
       infos.push(...page.value);
     }
-    // Deposits created after the Akash snapshot could already have minted. Retry
+    // Deposits created after the Aura snapshot could already have minted. Retry
     // rather than report a false supply gap from mismatched chain snapshots.
-    const freshState = await akash.state();
+    const freshState = await aura.state();
     const freshHistory = await collectPages((key) =>
-      akash.transfers(freshState.height, { key, limit: 500 }),
+      aura.transfers(freshState.height, { key, limit: 500 }),
     );
     assert.deepEqual(
       freshHistory.map((entry) => entry.id),
@@ -282,7 +282,7 @@ async function reconcileSnapshot() {
       alerts.push(
         ...transferAlerts({
           id: record.id,
-          akash: transfer.status,
+          aura: transfer.status,
           hold: settlement.hold,
           solana,
           resolvedAtSlot,
@@ -295,7 +295,7 @@ async function reconcileSnapshot() {
       await optionalJson(join(ROOT, "initialized.json")),
     );
     assert.ok(typeof initialized.sinkAddress === "string");
-    const balanceReply = await akash.comet.abciQuery({
+    const balanceReply = await aura.comet.abciQuery({
       path: "/cosmos.bank.v1beta1.Query/Balance",
       data: QueryBalanceRequest.encode({
         address: initialized.sinkAddress,
@@ -314,14 +314,14 @@ async function reconcileSnapshot() {
       coinAmount(state.totals.voidedAmount) +
       coinAmount(state.totals.refundPendingAmount);
     if (balance !== accounted)
-      alerts.push("Akash bank escrow differs from sink totals");
+      alerts.push("Aura bank escrow differs from sink totals");
     const burnIndex = await indexBurns(
       wallet.connection,
       mint,
       snapshot.context.slot,
     );
     // Every SPL AKT was minted for a proven record whose escrow stays locked
-    // on Akash: supply plus burns equals the escrow behind Minted records.
+    // on Aura: supply plus burns equals the escrow behind Minted records.
     const backing = observedMinted;
     const supplyAndBurns = mintInfo.supply + BigInt(burnIndex.burned);
     if (backing !== supplyAndBurns)
@@ -333,7 +333,7 @@ async function reconcileSnapshot() {
       chainId: CHAIN,
       genesis: burnIndex.genesis,
       status: alerts.length ? "mismatch" : "healthy",
-      akashHeight: state.height,
+      auraHeight: state.height,
       solanaSlot: snapshot.context.slot,
       lockedUakt: balance.toString(),
       observedMintedUakt: observedMinted.toString(),
@@ -348,7 +348,7 @@ async function reconcileSnapshot() {
     await atomicJson(join(ROOT, "reconciliation.json"), report);
     return report;
   } finally {
-    akash.close();
+    aura.close();
   }
 }
 async function main() {

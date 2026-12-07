@@ -7,9 +7,9 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
-	types "pkg.akt.dev/go/node/wasm/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/wasm/v1"
 
-	"pkg.akt.dev/node/v2/x/wasm/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/wasm/keeper"
 )
 
 // ValidateGenesis does validation check of the Genesis and return error incase of failure

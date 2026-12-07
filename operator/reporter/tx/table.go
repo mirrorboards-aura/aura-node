@@ -9,10 +9,10 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 // Deferral reasons, the reason label of akt_reporter_deferred_messages_total (spec §9.3).
@@ -387,7 +387,7 @@ func (b *Broadcaster) applyAbandoned(e *slotEntry, tx *liveTx, res buildResult) 
 // applyLookup records the answer of a lookup at height h. past means chain time had passed the timeout when the lookup
 // started. final means the node had then also indexed every block below pastAt, so a transaction still missing can
 // never be included; a missing one is looked up again at the next refresh until then.
-func (b *Broadcaster) applyLookup(e *slotEntry, tx *liveTx, h int64, past, final bool, r *akash.TxResult, err error) {
+func (b *Broadcaster) applyLookup(e *slotEntry, tx *liveTx, h int64, past, final bool, r *aura.TxResult, err error) {
 	tx.busy = false
 	if err != nil || (r == nil && past && !final) {
 		tx.lookupFailed = true

@@ -1,11 +1,11 @@
 {
     "messages": [
         {
-            "@type": "/akash.oracle.v2.MsgUpdateParams",
-            "authority": "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f",
+            "@type": "/aura.oracle.v2.MsgUpdateParams",
+            "authority": "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852",
             "params": {
                 "sources": [
-                    "akash1kwngmq9s7mfs6x7aes5t0jcm5yvmd7367jm3ke"
+                    "aura1kwngmq9s7mfs6x7aes5t0jcm5yvmd736glp5d6"
                 ],
                 "min_price_sources": 1,
                 "max_price_staleness_period": "60s",

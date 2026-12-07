@@ -32,24 +32,24 @@ import (
 	ibc "github.com/cosmos/ibc-go/v10/modules/core"
 	ibctm "github.com/cosmos/ibc-go/v10/modules/light-clients/07-tendermint"
 
-	"pkg.akt.dev/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/x/audit"
-	"pkg.akt.dev/node/v2/x/bme"
-	"pkg.akt.dev/node/v2/x/cert"
-	"pkg.akt.dev/node/v2/x/deployment"
-	"pkg.akt.dev/node/v2/x/epochs"
-	"pkg.akt.dev/node/v2/x/escrow"
-	"pkg.akt.dev/node/v2/x/hold"
-	"pkg.akt.dev/node/v2/x/market"
-	"pkg.akt.dev/node/v2/x/oracle"
-	"pkg.akt.dev/node/v2/x/provider"
-	"pkg.akt.dev/node/v2/x/sink"
-	awasm "pkg.akt.dev/node/v2/x/wasm"
+	"github.com/mirrorboards-aura/aura-node/x/audit"
+	"github.com/mirrorboards-aura/aura-node/x/bme"
+	"github.com/mirrorboards-aura/aura-node/x/cert"
+	"github.com/mirrorboards-aura/aura-node/x/deployment"
+	"github.com/mirrorboards-aura/aura-node/x/epochs"
+	"github.com/mirrorboards-aura/aura-node/x/escrow"
+	"github.com/mirrorboards-aura/aura-node/x/hold"
+	"github.com/mirrorboards-aura/aura-node/x/market"
+	"github.com/mirrorboards-aura/aura-node/x/oracle"
+	"github.com/mirrorboards-aura/aura-node/x/provider"
+	"github.com/mirrorboards-aura/aura-node/x/sink"
+	awasm "github.com/mirrorboards-aura/aura-node/x/wasm"
 )
 
 func appModules(
-	app *AkashApp,
+	app *AuraApp,
 	encodingConfig sdkutil.EncodingConfig,
 ) []module.AppModule {
 	cdc := encodingConfig.Codec
@@ -153,71 +153,71 @@ func appModules(
 		),
 		escrow.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Escrow,
+			app.Keepers.Aura.Escrow,
 			app.Keepers.Cosmos.Authz,
 			app.Keepers.Cosmos.Bank,
-			app.Keepers.Akash.Oracle,
+			app.Keepers.Aura.Oracle,
 		),
 		deployment.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Deployment,
-			app.Keepers.Akash.Market,
-			app.Keepers.Akash.Escrow,
-			app.Keepers.Akash.Bme,
+			app.Keepers.Aura.Deployment,
+			app.Keepers.Aura.Market,
+			app.Keepers.Aura.Escrow,
+			app.Keepers.Aura.Bme,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
 		),
 		market.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Market,
-			app.Keepers.Akash.Escrow,
-			app.Keepers.Akash.Audit,
-			app.Keepers.Akash.Deployment,
-			app.Keepers.Akash.Provider,
+			app.Keepers.Aura.Market,
+			app.Keepers.Aura.Escrow,
+			app.Keepers.Aura.Audit,
+			app.Keepers.Aura.Deployment,
+			app.Keepers.Aura.Provider,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Authz,
 			app.Keepers.Cosmos.Bank,
 		),
 		provider.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Provider,
+			app.Keepers.Aura.Provider,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
-			app.Keepers.Akash.Market,
+			app.Keepers.Aura.Market,
 		),
 		audit.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Audit,
+			app.Keepers.Aura.Audit,
 		),
 		cert.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Cert,
+			app.Keepers.Aura.Cert,
 		),
 		awasm.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Wasm,
+			app.Keepers.Aura.Wasm,
 		),
 		epochs.NewAppModule(
-			app.Keepers.Akash.Epochs,
+			app.Keepers.Aura.Epochs,
 		),
 		oracle.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Oracle,
+			app.Keepers.Aura.Oracle,
 		),
 		bme.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Bme,
+			app.Keepers.Aura.Bme,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
 		),
 		sink.NewAppModule(
-			app.Keepers.Akash.Sink,
+			app.Keepers.Aura.Sink,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
 		),
 		hold.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Hold,
+			app.Keepers.Aura.Hold,
 		),
 		wasm.NewAppModule(
 			app.cdc,
@@ -232,7 +232,7 @@ func appModules(
 }
 
 func appSimModules(
-	app *AkashApp,
+	app *AuraApp,
 	encodingConfig sdkutil.EncodingConfig,
 ) []module.AppModuleSimulation {
 	return []module.AppModuleSimulation{
@@ -312,59 +312,59 @@ func appSimModules(
 		transfer.NewAppModule(
 			app.Keepers.Cosmos.Transfer,
 		),
-		// akash sim modules
+		// aura sim modules
 		deployment.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Deployment,
-			app.Keepers.Akash.Market,
-			app.Keepers.Akash.Escrow,
-			app.Keepers.Akash.Bme,
+			app.Keepers.Aura.Deployment,
+			app.Keepers.Aura.Market,
+			app.Keepers.Aura.Escrow,
+			app.Keepers.Aura.Bme,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
 		),
 		market.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Market,
-			app.Keepers.Akash.Escrow,
-			app.Keepers.Akash.Audit,
-			app.Keepers.Akash.Deployment,
-			app.Keepers.Akash.Provider,
+			app.Keepers.Aura.Market,
+			app.Keepers.Aura.Escrow,
+			app.Keepers.Aura.Audit,
+			app.Keepers.Aura.Deployment,
+			app.Keepers.Aura.Provider,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Authz,
 			app.Keepers.Cosmos.Bank,
 		),
 		provider.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Provider,
+			app.Keepers.Aura.Provider,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
-			app.Keepers.Akash.Market,
+			app.Keepers.Aura.Market,
 		),
 		cert.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Cert,
+			app.Keepers.Aura.Cert,
 		),
 		epochs.NewAppModule(
-			app.Keepers.Akash.Epochs,
+			app.Keepers.Aura.Epochs,
 		),
 		oracle.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Oracle,
+			app.Keepers.Aura.Oracle,
 		),
 		bme.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Bme,
+			app.Keepers.Aura.Bme,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
 		),
 		sink.NewAppModule(
-			app.Keepers.Akash.Sink,
+			app.Keepers.Aura.Sink,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
 		),
 		awasm.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Wasm,
+			app.Keepers.Aura.Wasm,
 		),
 		wasm.NewAppModule(
 			app.cdc,
@@ -379,7 +379,7 @@ func appSimModules(
 		// in bank's genesis.
 		hold.NewAppModule(
 			app.cdc,
-			app.Keepers.Akash.Hold,
+			app.Keepers.Aura.Hold,
 		),
 	}
 }

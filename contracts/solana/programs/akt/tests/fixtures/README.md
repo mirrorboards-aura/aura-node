@@ -15,7 +15,7 @@ expected bytes by hand or change native code to fit a Solana assumption.
 
 The record cases cover amounts 1, 127, 128 and maximum uint64, short canonical
 base58 text, and maximum identity components. Settlement cases cover all five
-status keys and a validated 6,519-byte retained certificate with an opposing
+status keys and a validated 6,453-byte retained certificate with an opposing
 witness, veto provenance and permanent governance receipt.
 
 Run `python3 programs/akt/tests/fixtures/verify.py` from `contracts/solana`
@@ -43,4 +43,4 @@ The input fixture file used for canonical acceptance is recorded in the audit
 report. Its native Go IAVL and multistore paths are also used with independently
 recalculated roots for SDK-produced values and intentionally invalid receipts.
 Those reconstructed proofs exercise membership, not header consensus or a
-populated Akash chain.
+populated Aura chain.

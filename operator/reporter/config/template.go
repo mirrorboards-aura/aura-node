@@ -92,8 +92,8 @@ page-size = {{.Scan.PageSize}}
 {{c "scan.workers"}}
 workers = {{.Scan.Workers}}
 
-{{c "scan.akash-concurrency"}}
-akash-concurrency = {{.Scan.AkashConcurrency}}
+{{c "scan.aura-concurrency"}}
+aura-concurrency = {{.Scan.AuraConcurrency}}
 
 {{c "scan.solana-concurrency"}}
 solana-concurrency = {{.Scan.SolanaConcurrency}}

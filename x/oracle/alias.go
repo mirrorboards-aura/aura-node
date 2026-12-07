@@ -1,7 +1,7 @@
 package oracle
 
 import (
-	types "pkg.akt.dev/go/node/oracle/v2"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
 )
 
 const (

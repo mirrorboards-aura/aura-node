@@ -18,13 +18,13 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	mocks "pkg.akt.dev/node/v2/testutil/cosmos/mocks"
-	"pkg.akt.dev/node/v2/testutil/state"
-	"pkg.akt.dev/node/v2/x/sink/handler"
-	"pkg.akt.dev/node/v2/x/sink/keeper"
+	mocks "github.com/mirrorboards-aura/aura-node/testutil/cosmos/mocks"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	"github.com/mirrorboards-aura/aura-node/x/sink/handler"
+	"github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 type testSuite struct {
@@ -91,7 +91,7 @@ func setupTestSuite(t *testing.T) *testSuite {
 			return nil
 		})
 
-	epochs := suite.App().Keepers.Akash.Epochs
+	epochs := suite.App().Keepers.Aura.Epochs
 	epoch, err := epochs.GetEpoch(suite.ctx, "day")
 	require.NoError(t, err)
 	epoch.StartTime = suite.ctx.BlockTime()

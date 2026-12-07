@@ -16,10 +16,10 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	testutilmod "github.com/cosmos/cosmos-sdk/types/module/testutil"
 
-	types "pkg.akt.dev/go/node/cert/v1"
-	"pkg.akt.dev/go/testutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	"pkg.akt.dev/node/v2/x/cert/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/cert/keeper"
 )
 
 func TestCertKeeperCreate(t *testing.T) {

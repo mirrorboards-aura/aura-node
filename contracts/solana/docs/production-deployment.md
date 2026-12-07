@@ -1,10 +1,10 @@
 # Production deployment
 
-This is the launch and operating runbook for Akash Sink on `akashnet-2` and
+This is the launch and operating runbook for Aura Sink on `akashnet-2` and
 Solana mainnet-beta. It is a deployment process, not a record of a mainnet launch.
 Use reviewed node, SDK, Solana and service artifacts together. Read
 [canonical launch and recovery](sink-migration-v2.md) before preparing a new
-program/mint namespace; never reuse one against a reset or forked Akash chain.
+program/mint namespace; never reuse one against a reset or forked Aura chain.
 
 ## Deployment workflow
 
@@ -15,7 +15,7 @@ program/mint namespace; never reuse one against a reset or forked Akash chain.
 3. Build and install the immutable [service release](deploy-services.md).
    Keep reporters in preview until governance authorizes them
    ([reporters](#4-reporters)).
-4. Complete the Akash upgrade, then cluster preflight, the
+4. Complete the Aura upgrade, then cluster preflight, the
    [program deployment ceremony](deploy-program.md), checkpoint, bridge
    configuration and activation sequence below. Record signatures and finalized
    verification after each step.
@@ -53,7 +53,7 @@ operator role without code changes:
 
 | Artifact                    | Existing build path                               | Release input                                          |
 | --------------------------- | ------------------------------------------------- | ------------------------------------------------------ |
-| Akash node                  | Root `make bins` and existing GoReleaser workflow | Committed Go pins, `GOWORK=off`, no `sinkdev`          |
+| Aura node                  | Root `make bins` and existing GoReleaser workflow | Committed Go pins, `GOWORK=off`, no `sinkdev`          |
 | AKT program                 | Anchor and Cargo in this workspace                | Reviewed node commit and Cargo lockfile                |
 | IBC verifier/access manager | Anchor in `akash-network/ibc-contracts`           | Full commit pinned by both Cargo manifests             |
 | Header encoder              | `cargo build --locked --release`                  | Same IBC commit and its own committed lockfile         |
@@ -93,7 +93,7 @@ evidence for the final release:
 - Fresh production program IDs, proven control of the multisig vault, reviewed
   time lock and members, and successful finalized authority handover for all
   three programs. No hot service key holds upgrade authority.
-- The final Akash upgrade name/height and a rehearsal against populated state,
+- The final Aura upgrade name/height and a rehearsal against populated state,
   including a preexisting balance at the sink address. Verify the zero-reserve
   installation, escrow invariant, native epochs and restart behavior.
 - Independent checkpoint agreement and client initialization, then continuous
@@ -117,7 +117,7 @@ it covers. Earlier scalar-ID testnet results do not accept the current native in
 
 Remaining protocol considerations belong in the launch review: reporter slot
 plausibility is measured at observation time; permissionless proof submission
-must be reconciled against Akash refund/dispute state; large validator sets need
+must be reconciled against Aura refund/dispute state; large validator sets need
 the supported verifying signature subset. See [audit](audit.md),
 [reporters](reporter.md) and [header scaling](header-scaling.md).
 
@@ -136,8 +136,8 @@ security tier.
 | `RELAYER_ROLE`                             | Header updates, misbehaviour submission and pruning; it cannot forge headers. Open relaying admits any signer except for pruning                          | One hot key per relayer; also granted to misbehaviour watchers                               |
 | x/sink pause guardian                      | `MsgGuardianPause`: turns deposits and/or refunds off; only governance turns them on                                                                      | An on-call key, multisig or group policy set by governance                                   |
 | Relayer fee payer                          | Proof buffers, status and ATA rent, header updates                                                                                                        | Hot key holding a few days of spend, with a top-up alert                                     |
-| Reporters                                  | `ReportOutcome`, `VetoVoid` and `FinalizeRefund` on Akash                                                                                                 | One per independent operator, in KMS/HSM, each with its own fees                             |
-| Akash governance                           | x/sink parameters, `RequestVoid`, `RestartTransfer`, `ConfirmMint`, `ConfirmVoid`                                                                         | `akashnet-2` governance                                                                      |
+| Reporters                                  | `ReportOutcome`, `VetoVoid` and `FinalizeRefund` on Aura                                                                                                 | One per independent operator, in KMS/HSM, each with its own fees                             |
+| Aura governance                           | x/sink parameters, `RequestVoid`, `RestartTransfer`, `ConfirmMint`, `ConfirmVoid`                                                                         | `akashnet-2` governance                                                                      |
 | Metadata update authority                  | Mint-authority PDA; changes only through `set_token_metadata`                                                                                             | Unchanged                                                                                    |
 
 Keep the upgrade authorities. `repin_light_client` needs the AKT authority, and
@@ -150,7 +150,7 @@ those recovery paths.
 
 | ICS07 `initialize` field | Testnet                          | Production                                                                                         |
 | ------------------------ | -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `chainId`                | `akash-bridge-testnetify-team-1` | `akashnet-2`                                                                                       |
+| `chainId`                | `aura-bridge-testnetify-team-1` | `akashnet-2`                                                                                       |
 | Trust level              | 1/3                              | 1/3                                                                                                |
 | `trustingPeriod`         | 86,400 s                         | At most 1,209,600 s (two thirds of unbonding). This is also the longest outage before recovery     |
 | `unbondingPeriod`        | 1,814,400 s                      | 1,814,400 s, mainnet `unbonding_time`                                                              |
@@ -197,8 +197,8 @@ The reporter challenge period remains an elapsed duration from authorization. An
 
 Change caps in this order:
 
-- **Raising:** Solana first, then Akash.
-- **Lowering:** Akash first. Wait for pending transfers above the new limit to
+- **Raising:** Solana first, then Aura.
+- **Lowering:** Aura first. Wait for pending transfers above the new limit to
   settle, then lower Solana. Lowering the Solana per-transfer maximum first
   stalls those transfers. `set-mint-policy` replaces the whole policy, including
   `vaults`, so pass the treasury vault and any other vault again with `--vault`.
@@ -207,7 +207,7 @@ Change caps in this order:
 
 - Run the relayer, each reporter, monitoring and the portal on separate hosts.
   Keep no keys on the portal host.
-- Each reporter runs its own Akash node and its own Solana RPC node. Finalized
+- Each reporter runs its own Aura node and its own Solana RPC node. Finalized
   commitment does not authenticate a dishonest node, so reporters must not share
   one.
 - Solana transaction history must cover at least the challenge period plus
@@ -230,7 +230,7 @@ Change caps in this order:
   rehearses the Solana steps locally, with a keypair standing in for the vault.
 - Prepare the [metadata gate](token-metadata.md#mainnet-launch-gate) items.
 
-### 1. Akash upgrade
+### 1. Aura upgrade
 
 1. Submit the software-upgrade proposal. Confirm the current governance voting period and upgrade timing. State the
    preexisting-balance disposition.
@@ -240,7 +240,7 @@ Change caps in this order:
 
 ### 2. Solana deployment
 
-Minting stays off throughout. Deploy after the Akash upgrade; step 1 can be
+Minting stays off throughout. Deploy after the Aura upgrade; step 1 can be
 prepared earlier, as in the [deployment workflow](#deployment-workflow).
 Coordinate the token launch, from this deployment through the checkpoint and
 `set_bridge_enabled`, with the governance proposal that enables x/sink
@@ -268,7 +268,7 @@ steps 4 to 9 on a local validator, without the manifest checks
 5. Through the multisig, set token metadata and the pause guardian. Every
    multisig step uses unsigned instructions from the admin CLI's `--emit`,
    which each reviewer decodes ([step 7](deploy-program.md#7-multisig-transactions)).
-   Then publish the canonical mint on official Akash channels.
+   Then publish the canonical mint on official Aura channels.
 
 ### 3. Checkpoint and bridge configuration
 
@@ -332,15 +332,15 @@ events of an executed multisig transaction.
 | Client age, now minus latest consensus time | Warn at 25% of the trusting period, page at 50%                                                                                                                                                                                                     |
 | Client frozen                               | Page                                                                                                                                                                                                                                                |
 | Pending transfer age                        | Page well past the normal 2 to 3 minutes                                                                                                                                                                                                            |
-| Solana status present, Akash still pending  | Page and investigate missing reporter evidence                                                                                                                                                                                                      |
+| Solana status present, Aura still pending  | Page and investigate missing reporter evidence                                                                                                                                                                                                      |
 | Void in its challenge window                | Review every one until the reporters have a track record                                                                                                                                                                                            |
 | Supply                                      | Page on any mismatch in `escrow behind mints = Solana supply + burns` or the x/sink bank invariant                                                                                                                                                  |
 | Authority and configuration changes         | Any `ProgramData` change for the three programs; AKT `BridgeConfigured`, `BridgeEnabledSet`, `MintPolicySet` or `TokenMetadataSet`; access-manager `RoleGrantedEvent`, `RoleRevokedEvent` or `WhitelistedProgramsUpdatedEvent`; any x/sink proposal |
-| Guardian and recovery actions               | AKT `PauseGuardianSet`, `GuardianPaused` or `LightClientRepinned`; `akash.sink.v1.EventGuardianPaused`; open or close relaying, a role change for the light client's own ID                                                                         |
+| Guardian and recovery actions               | AKT `PauseGuardianSet`, `GuardianPaused` or `LightClientRepinned`; `aura.sink.v1.EventGuardianPaused`; open or close relaying, a role change for the light client's own ID                                                                         |
 | Relayer alerts                              | `relay-unbacked-settlement`, `relay-discovery-failed`, `relay-budget-exhausted`, `header-unsupported`, `light-client-changed`, repeated `relay-retry`, `consensus-prune-failed`                                                                     |
 | Fee balances                                | Relayer payer and each reporter account below a few days of spend                                                                                                                                                                                   |
 | Reporter liveness                           | Each reporter's last vote age, `audit-unavailable`, any conflict hold, and each reporter's rate of conflicting votes and vetoes                                                                                                                     |
-| Cap usage                                   | Solana daily mint and Akash native-epoch deposit/refund usage above 80%                                                                                                                                                                             |
+| Cap usage                                   | Solana daily mint and Aura native-epoch deposit/refund usage above 80%                                                                                                                                                                             |
 | Infrastructure                              | Disk above 70%, stalled node height, oldest Solana history within the challenge period of now                                                                                                                                                       |
 
 ## Incident runbooks
@@ -350,9 +350,9 @@ events of an executed multisig transaction.
 | Suspected bad mint or verifier bug | Solana guardian pauses minting; x/sink guardian pauses deposits                                                                                        | Reconcile supply and prepare a fix upgrade or re-pin                                                                                                                                                                                                                                    |
 | Suspicious void quorum             | Any honest reporter vetoes. If evidence cannot be checked, the x/sink guardian pauses refunds                                                          | Governance uses `MsgConfirmMint` or `MsgConfirmVoid` with current `expected_round` and checked evidence                                                                                                                                                                                 |
 | Client close to expiry             | Restart the relayer, switch RPC and check the payer balance                                                                                            | Find why updates stopped                                                                                                                                                                                                                                                                |
-| Client expired or frozen           | Mints and voids stop while Akash still accepts deposits, so disable deposits                                                                           | Re-pin a new client after a new checkpoint ceremony ([commands](deploy-program.md#later-changes))                                                                                                                                                                                       |
+| Client expired or frozen           | Mints and voids stop while Aura still accepts deposits, so disable deposits                                                                           | Re-pin a new client after a new checkpoint ceremony ([commands](deploy-program.md#later-changes))                                                                                                                                                                                       |
 | Relayer key leaked                 | Multisig revokes its `RELAYER_ROLE` and grants a new key                                                                                               | Loss is limited to the payer balance; it cannot forge headers                                                                                                                                                                                                                           |
 | Reporter key leaked                | Governance replaces the reporter. The policy version advances; unpaid quorum refunds need new authorization while governance authorization is retained | Other reporters watch for false votes                                                                                                                                                                                                                                                   |
-| One reporter holds many transfers  | The x/sink guardian pauses deposits, so no new transfers are held                                                                                      | One proposal: `MsgUpdateParams` removing the reporter, then `MsgRestartTransfer` with `expected_round` for each reviewed unpaid transfer from `akash query sink disputes`                                                                                                               |
+| One reporter holds many transfers  | The x/sink guardian pauses deposits, so no new transfers are held                                                                                      | One proposal: `MsgUpdateParams` removing the reporter, then `MsgRestartTransfer` with `expected_round` for each reviewed unpaid transfer from `aura query sink disputes`                                                                                                               |
 | A mint quorum contradicts Solana   | An honest reporter's voided vote holds the Minted transfer                                                                                             | Replace the reporters that voted mint. The transfer stays Minted: AEP-95 treats Minted as final. Do not refund it with `MsgRequestVoid` and `MsgConfirmVoid`; x/sink still accepts that path for a conflict-held Minted transfer, which is a known defect (AEP-95 implementation notes) |
 | Multisig member key leaked         | Rotate the member                                                                                                                                      | Review pending multisig transactions                                                                                                                                                                                                                                                    |

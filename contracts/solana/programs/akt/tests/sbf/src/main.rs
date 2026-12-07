@@ -171,7 +171,7 @@ impl Case {
         let ata = anchor_spl::associated_token::get_associated_token_address(&recipient, &mint);
         let bridge_state = BridgeConfig {
             light_client_program: lc::ID,
-            chain_id: "akash-probe-1".into(),
+            chain_id: "aura-probe-1".into(),
             policy: MintPolicy {
                 per_transfer_max: u64::MAX,
                 daily_mint_cap: u64::MAX,
@@ -188,7 +188,7 @@ impl Case {
             data: proof,
         };
         let client_state = ClientState {
-            chain_id: "akash-probe-1".into(),
+            chain_id: "aura-probe-1".into(),
             trust_level_numerator: 1,
             trust_level_denominator: 3,
             trusting_period: 100,

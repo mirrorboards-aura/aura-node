@@ -7,9 +7,9 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 
-	types "pkg.akt.dev/go/node/hold/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 
-	"pkg.akt.dev/node/v2/x/hold/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/hold/keeper"
 )
 
 var _ types.MsgServer = msgServer{}

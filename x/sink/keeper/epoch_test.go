@@ -11,8 +11,8 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	types "pkg.akt.dev/go/node/sink/v1"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 func TestQuotaEpochFailureIsAtomic(t *testing.T) {

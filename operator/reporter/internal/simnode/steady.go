@@ -6,7 +6,7 @@ import (
 
 	"github.com/gagliardetto/solana-go"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 // The workload of spec §11.4. Open transfers repeat a cycle of steadyCycle: steadyQuiet quiet transfers, then
@@ -35,7 +35,7 @@ const (
 //     Their resolutions are spread over 100 blocks of 1,500 transactions each.
 func Steady100k() Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 	a.Transfers = make([]Transfer, 0, steadyAudited+steadyOpen)
 
 	for i := range steadyAudited {

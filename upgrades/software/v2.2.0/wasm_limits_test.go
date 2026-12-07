@@ -9,8 +9,8 @@ import (
 	wasmvmtypes "github.com/CosmWasm/wasmvm/v3/types"
 	"github.com/stretchr/testify/require"
 
-	akash "pkg.akt.dev/node/v2/app"
-	v220 "pkg.akt.dev/node/v2/upgrades/software/v2.2.0"
+	aura "github.com/mirrorboards-aura/aura-node/app"
+	v220 "github.com/mirrorboards-aura/aura-node/upgrades/software/v2.2.0"
 )
 
 // storePythVaa runs libwasmvm static validation + compilation for the contract stored by
@@ -22,7 +22,7 @@ func storePythVaa(t *testing.T, limits wasmvmtypes.WasmLimits) error {
 		WasmLimits: limits,
 		Cache: wasmvmtypes.CacheOptions{
 			BaseDir:                  t.TempDir(),
-			AvailableCapabilities:    append(wasmkeeper.BuiltInCapabilities(), "akash"),
+			AvailableCapabilities:    append(wasmkeeper.BuiltInCapabilities(), "aura"),
 			MemoryCacheSizeBytes:     wasmvmtypes.NewSize(0),        // in-memory cache disabled
 			InstanceMemoryLimitBytes: wasmvmtypes.NewSize(32 << 20), // 32MiB
 		},
@@ -35,11 +35,11 @@ func storePythVaa(t *testing.T, limits wasmvmtypes.WasmLimits) error {
 }
 
 func TestPythVaaContractPassesCanonicalWasmLimits(t *testing.T) {
-	require.NoError(t, storePythVaa(t, akash.DefaultWasmLimits().ToVM()))
+	require.NoError(t, storePythVaa(t, aura.DefaultWasmLimits().ToVM()))
 }
 
 func TestPythVaaContractRespectsWasmLimits(t *testing.T) {
-	limits := akash.DefaultWasmLimits()
+	limits := aura.DefaultWasmLimits()
 	limits.MaxFunctionLocals = 1
 	err := storePythVaa(t, limits.ToVM())
 	require.ErrorContains(t, err, "more than 1 locals")

@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
 )
 
 func TestFakeClock(t *testing.T) {

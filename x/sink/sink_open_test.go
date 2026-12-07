@@ -10,7 +10,7 @@ import (
 	sdkquery "github.com/cosmos/cosmos-sdk/types/query"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 func TestSinkOpenTransfersFollowSettlement(t *testing.T) {
@@ -22,7 +22,7 @@ func TestSinkOpenTransfersFollowSettlement(t *testing.T) {
 
 	h.quorum(t, 1, types.OutcomeMinted)
 	h.quorum(t, 2, types.OutcomeVoided)
-	q := h.a.Keepers.Akash.Sink.NewQuerier()
+	q := h.a.Keepers.Aura.Sink.NewQuerier()
 	for _, status := range []types.Status{types.StatusTransferPending, types.StatusMinted, types.StatusRefundPending} {
 		res, err := q.Transfers(h.ctx(), &types.QueryTransfersRequest{
 			Owner:  h.sender.String(),
@@ -55,7 +55,7 @@ func TestSinkHistoricalPagesAndChronologicalDiscovery(t *testing.T) {
 		data, err := req.Marshal()
 		require.NoError(t, err)
 		res, err := h.a.Query(context.Background(), &abci.RequestQuery{
-			Path:   "/akash.sink.v1.Query/Transfers",
+			Path:   "/aura.sink.v1.Query/Transfers",
 			Data:   data,
 			Height: height,
 		})
@@ -95,7 +95,7 @@ func TestSinkHistoricalPagesAndChronologicalDiscovery(t *testing.T) {
 	data, err := (&types.QueryTransfersRequest{}).Marshal()
 	require.NoError(t, err)
 	bad, err := h.a.Query(context.Background(), &abci.RequestQuery{
-		Path:   "/akash.sink.v1.Query/Transfers",
+		Path:   "/aura.sink.v1.Query/Transfers",
 		Data:   data,
 		Height: h.height + 100,
 	})
@@ -119,7 +119,7 @@ func TestSinkPrunedSnapshotFails(t *testing.T) {
 	require.NoError(t, err)
 	require.Eventually(t, func() bool {
 		response, err := h.a.Query(context.Background(), &abci.RequestQuery{
-			Path:   "/akash.sink.v1.Query/Transfers",
+			Path:   "/aura.sink.v1.Query/Transfers",
 			Data:   data,
 			Height: 2,
 		})

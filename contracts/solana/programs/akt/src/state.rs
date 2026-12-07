@@ -39,7 +39,7 @@ pub struct BridgeConfig {
     /// ICS07 deployment whose verified state authorizes mints and voids.
     /// Only `repin_light_client` changes it.
     pub light_client_program: Pubkey,
-    /// Akash chain ID the pinned client must track.
+    /// Aura chain ID the pinned client must track.
     #[max_len(MAX_CHAIN_ID_LEN)]
     pub chain_id: String,
     /// Mint limits and vault allowlist.
@@ -166,7 +166,7 @@ impl ProofBuffer {
 pub struct TransferStatus {
     /// x/sink record ID.
     pub id: TransferId,
-    /// Verified Akash height whose state proved the record or void order.
+    /// Verified Aura height whose state proved the record or void order.
     pub proof_height: u64,
     /// Slot of resolution. Reporters read this slot's block for the event.
     pub resolved_at_slot: u64,
@@ -179,7 +179,7 @@ pub enum TransferOutcome {
     /// `amount` base units were minted to the associated token account of
     /// `recipient`.
     Minted { amount: u64, recipient: Pubkey },
-    /// Nothing was minted; Akash may refund the deposit.
+    /// Nothing was minted; Aura may refund the deposit.
     Voided { reason: VoidReason },
 }
 
@@ -188,7 +188,7 @@ pub enum TransferOutcome {
 pub enum VoidReason {
     /// The proven recipient cannot receive AKT; see `mint_transfer`.
     InvalidRecipient,
-    /// Akash governance wrote a void order for the record.
+    /// Aura governance wrote a void order for the record.
     Governance,
 }
 

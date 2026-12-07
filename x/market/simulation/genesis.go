@@ -3,9 +3,9 @@ package simulation
 import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 
-	dtypes "pkg.akt.dev/go/node/deployment/v1beta4"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	mvbeta "pkg.akt.dev/go/node/market/v1beta5"
+	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 )
 
 var minDeposit, _ = dtypes.DefaultParams().MinDepositFor("uakt")

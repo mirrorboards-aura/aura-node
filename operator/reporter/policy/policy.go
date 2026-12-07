@@ -9,15 +9,15 @@ import (
 	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 const (
-	AlertFabricatedSlot   = "Akash reports a Solana slot beyond any plausible finalized slot"
-	AlertNoStatus         = "Akash reports an outcome without a finalized Solana status"
-	AlertContradiction    = "Akash settlement contradicts finalized Solana outcome"
+	AlertFabricatedSlot   = "Aura reports a Solana slot beyond any plausible finalized slot"
+	AlertNoStatus         = "Aura reports an outcome without a finalized Solana status"
+	AlertContradiction    = "Aura settlement contradicts finalized Solana outcome"
 	AlertGovernanceReview = "Transfer requires governance review"
 )
 
@@ -134,7 +134,7 @@ func MinimumSlot(transfer sinkv1.TransferState, slotLimit *uint64) uint64 {
 	return slot
 }
 
-// CompareOutcome tells how a finalized Solana outcome relates to the Akash settlement and its reported observations.
+// CompareOutcome tells how a finalized Solana outcome relates to the Aura settlement and its reported observations.
 func CompareOutcome(transfer sinkv1.TransferState, outcome sinkv1.Outcome) (contradicts, terminalMatches bool) {
 	mint := outcome == sinkv1.OutcomeMinted
 

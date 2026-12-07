@@ -11,15 +11,15 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	simtypes "github.com/cosmos/cosmos-sdk/types/simulation"
 	"github.com/cosmos/cosmos-sdk/x/simulation"
-	mv1 "pkg.akt.dev/go/node/market/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 
-	mtypes "pkg.akt.dev/go/node/market/v1beta5"
-	deposit "pkg.akt.dev/go/node/types/deposit/v1"
-	"pkg.akt.dev/go/sdkutil"
+	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	appparams "pkg.akt.dev/node/v2/app/params"
-	testsim "pkg.akt.dev/node/v2/testutil/sim"
-	keepers "pkg.akt.dev/node/v2/x/market/handler"
+	appparams "github.com/mirrorboards-aura/aura-node/app/params"
+	testsim "github.com/mirrorboards-aura/aura-node/testutil/sim"
+	keepers "github.com/mirrorboards-aura/aura-node/x/market/handler"
 )
 
 // Simulation operation weights constants

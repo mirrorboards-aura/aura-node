@@ -9,8 +9,8 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/runtime"
 	"github.com/stretchr/testify/mock"
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
 	"cosmossdk.io/store"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -18,37 +18,37 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 
-	atypes "pkg.akt.dev/go/node/audit/v1"
-	bmetypes "pkg.akt.dev/go/node/bme/v1"
-	dtypes "pkg.akt.dev/go/node/deployment/v1"
-	emodule "pkg.akt.dev/go/node/escrow/module"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	oracletypes "pkg.akt.dev/go/node/oracle/v2"
-	ptypes "pkg.akt.dev/go/node/provider/v1beta4"
-	"pkg.akt.dev/go/sdkutil"
+	atypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
+	bmetypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	oracletypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
+	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
-	emocks "pkg.akt.dev/node/v2/testutil/cosmos/mocks"
-	oracletestutil "pkg.akt.dev/node/v2/testutil/oracle"
-	akeeper "pkg.akt.dev/node/v2/x/audit/keeper"
-	bmekeeper "pkg.akt.dev/node/v2/x/bme/keeper"
-	dkeeper "pkg.akt.dev/node/v2/x/deployment/keeper"
-	epochskeeper "pkg.akt.dev/node/v2/x/epochs/keeper"
-	ekeeper "pkg.akt.dev/node/v2/x/escrow/keeper"
-	mhooks "pkg.akt.dev/node/v2/x/market/hooks"
-	mkeeper "pkg.akt.dev/node/v2/x/market/keeper"
-	oraclekeeper "pkg.akt.dev/node/v2/x/oracle/keeper"
-	pkeeper "pkg.akt.dev/node/v2/x/provider/keeper"
-	skeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	"github.com/mirrorboards-aura/aura-node/app"
+	emocks "github.com/mirrorboards-aura/aura-node/testutil/cosmos/mocks"
+	oracletestutil "github.com/mirrorboards-aura/aura-node/testutil/oracle"
+	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
+	bmekeeper "github.com/mirrorboards-aura/aura-node/x/bme/keeper"
+	dkeeper "github.com/mirrorboards-aura/aura-node/x/deployment/keeper"
+	epochskeeper "github.com/mirrorboards-aura/aura-node/x/epochs/keeper"
+	ekeeper "github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
+	mhooks "github.com/mirrorboards-aura/aura-node/x/market/hooks"
+	mkeeper "github.com/mirrorboards-aura/aura-node/x/market/keeper"
+	oraclekeeper "github.com/mirrorboards-aura/aura-node/x/oracle/keeper"
+	pkeeper "github.com/mirrorboards-aura/aura-node/x/provider/keeper"
+	skeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
-// TestSuite encapsulates a functional Akash nodes data stores for
+// TestSuite encapsulates a functional Aura nodes data stores for
 // ephemeral testing.
 type TestSuite struct {
 	t           testing.TB
 	ms          store.CommitMultiStore
 	ctx         sdk.Context
-	app         *app.AkashApp
+	app         *app.AuraApp
 	keepers     Keepers
 	priceFeeder *oracletestutil.PriceFeeder
 }
@@ -75,7 +75,7 @@ func SetupTestSuite(t testing.TB) *TestSuite {
 }
 
 func SetupTestSuiteWithKeepers(t testing.TB, keepers Keepers) *TestSuite {
-	dir, err := os.MkdirTemp("", "akashd-test-home")
+	dir, err := os.MkdirTemp("", "aurad-test-home")
 	if err != nil {
 		panic(fmt.Sprintf("failed creating temporary directory: %v", err))
 	}
@@ -271,7 +271,7 @@ func (ts *TestSuite) PrepareMocks(fn func(ts *TestSuite)) {
 	fn(ts)
 }
 
-func (ts *TestSuite) App() *app.AkashApp {
+func (ts *TestSuite) App() *app.AuraApp {
 	return ts.app
 }
 

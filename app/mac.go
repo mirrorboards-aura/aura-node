@@ -7,11 +7,11 @@ import (
 	minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	ibctransfertypes "github.com/cosmos/ibc-go/v10/modules/apps/transfer/types"
-	emodule "pkg.akt.dev/go/node/escrow/module"
-	htypes "pkg.akt.dev/go/node/hold/v1"
+	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
-	bmemodule "pkg.akt.dev/node/v2/x/bme"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	bmemodule "github.com/mirrorboards-aura/aura-node/x/bme"
 )
 
 func ModuleAccountPerms() map[string][]string {

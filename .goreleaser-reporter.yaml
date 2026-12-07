@@ -46,14 +46,14 @@ dockers_v2:
       - linux/arm64
     labels:
       "org.opencontainers.image.title": "akt-reporter"
-      "org.opencontainers.image.description": "Akash sink reporter: reviews Akash-to-Solana transfers and reports the result on Akash"
+      "org.opencontainers.image.description": "Aura sink reporter: reviews Aura-to-Solana transfers and reports the result on Aura"
       "org.opencontainers.image.source": "https://github.com/akash-network/node"
       "org.opencontainers.image.revision": "{{ .FullCommit }}"
       "org.opencontainers.image.version": "{{ .Version }}"
       "org.opencontainers.image.created": "{{ .Date }}"
     annotations:
       "org.opencontainers.image.title": "akt-reporter"
-      "org.opencontainers.image.description": "Akash sink reporter: reviews Akash-to-Solana transfers and reports the result on Akash"
+      "org.opencontainers.image.description": "Aura sink reporter: reviews Aura-to-Solana transfers and reports the result on Aura"
       "org.opencontainers.image.source": "https://github.com/akash-network/node"
       "org.opencontainers.image.revision": "{{ .FullCommit }}"
       "org.opencontainers.image.version": "{{ .Version }}"

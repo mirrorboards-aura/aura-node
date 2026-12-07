@@ -14,10 +14,10 @@ import (
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/hold/v1"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/x/hold/simulation"
+	"github.com/mirrorboards-aura/aura-node/x/hold/simulation"
 )
 
 var holdAddress = authtypes.NewModuleAddress(types.ModuleName).String()

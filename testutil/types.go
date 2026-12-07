@@ -11,11 +11,11 @@ import (
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 
-	cflags "pkg.akt.dev/go/cli/flags"
-	"pkg.akt.dev/go/sdkutil"
+	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/testutil/network"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/testutil/network"
 )
 
 // NewTestNetworkFixture returns a new simapp AppConstructor for network simulation tests

@@ -45,7 +45,7 @@ func UpgradeInfoFromTag(ctx context.Context, tag string, pretty bool) (string, e
 	}
 
 	sTag := strings.TrimPrefix(tag, "v")
-	checksumsAsset := fmt.Sprintf("akash_%s_checksums.txt", sTag)
+	checksumsAsset := fmt.Sprintf("aura_%s_checksums.txt", sTag)
 	var checksumsID int64
 	for _, asset := range rel.Assets {
 		if asset.GetName() == checksumsAsset {
@@ -76,11 +76,11 @@ func UpgradeInfoFromTag(ctx context.Context, tag string, pretty bool) (string, e
 		link := fmt.Sprintf("%s/%s?checksum=sha256:%s", urlBase, tuple[1], tuple[0])
 
 		switch tuple[1] {
-		case "akash_linux_amd64.zip":
+		case "aura_linux_amd64.zip":
 			info.Binaries["linux/amd64"] = link
-		case "akash_linux_arm64.zip":
+		case "aura_linux_arm64.zip":
 			info.Binaries["linux/arm64"] = link
-		case "akash_darwin_all.zip":
+		case "aura_darwin_all.zip":
 			info.Binaries["darwin/amd64"] = link
 			info.Binaries["darwin/arm64"] = link
 		}

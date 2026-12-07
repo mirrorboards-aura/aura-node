@@ -11,9 +11,9 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/types/kv"
 
-	types "pkg.akt.dev/go/node/cert/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 
-	"pkg.akt.dev/node/v2/util/validation"
+	"github.com/mirrorboards-aura/aura-node/util/validation"
 )
 
 const (

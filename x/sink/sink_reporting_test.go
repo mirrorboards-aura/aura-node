@@ -12,9 +12,9 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 func setupReportingTestSuite(t *testing.T) *testSuite {
@@ -35,7 +35,7 @@ func observation(outcome types.Outcome) types.Observation {
 
 func (h *testSuite) reportMsg(t *testing.T, reporter, id int, outcome types.Outcome) *types.MsgReportOutcome {
 	t.Helper()
-	entry, err := h.a.Keepers.Akash.Sink.GetTransfer(h.ctx(), h.id(id))
+	entry, err := h.a.Keepers.Aura.Sink.GetTransfer(h.ctx(), h.id(id))
 	require.NoError(t, err)
 
 	return &types.MsgReportOutcome{
@@ -69,7 +69,7 @@ func (h *testSuite) refund(t *testing.T, id int) *abci.ExecTxResult {
 
 func (h *testSuite) transfer(t *testing.T, id int) types.TransferState {
 	t.Helper()
-	entry, err := h.a.Keepers.Akash.Sink.GetTransfer(h.ctx(), h.id(id))
+	entry, err := h.a.Keepers.Aura.Sink.GetTransfer(h.ctx(), h.id(id))
 	require.NoError(t, err)
 
 	return entry
@@ -78,7 +78,7 @@ func (h *testSuite) transfer(t *testing.T, id int) types.TransferState {
 func (h *testSuite) resolve(t *testing.T, id types.ID, decision types.Decision) error {
 	t.Helper()
 	authority := authtypes.NewModuleAddress(govtypes.ModuleName).String()
-	transfer, err := h.a.Keepers.Akash.Sink.GetTransfer(h.ctx(), id)
+	transfer, err := h.a.Keepers.Aura.Sink.GetTransfer(h.ctx(), id)
 	require.NoError(t, err)
 	round := transfer.Settlement.Round
 	var msg types.Resolution
@@ -120,7 +120,7 @@ func (h *testSuite) resolve(t *testing.T, id types.ID, decision types.Decision) 
 
 func (h *testSuite) checkSettlementExport(t *testing.T) {
 	t.Helper()
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	require.NoError(t, k.CheckBalance(h.ctx()))
 	g, err := k.ExportGenesis(h.ctx())
 	require.NoError(t, err)

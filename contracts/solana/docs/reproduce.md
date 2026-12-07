@@ -41,9 +41,9 @@ npm run test:sink
 | `test:reporter` | Evidence validation, signer boundaries, quorum/veto decisions and own-vote reuse.                                                | Console test results.                                                                                   |
 | `test:durable`  | The OS payer lock excludes another writer and releases after process death.                                                      | Console test results.                                                                                   |
 | `npm test`      | One-time genesis, mint authority, proof rejection, recipient checks, replay, caps, buffers and expiry.                           | Console results; `../../.cache/solana/run/contract-test.*/validator.log`.                               |
-| `test:sink`     | A signed native deposit produces a real multistore proof; Solana verifies it and returns three signed reports accepted by Akash. | Console results; `../../.cache/solana/run/sink-proof-v2.*/` fixtures and a new contract-test directory. |
+| `test:sink`     | A signed native deposit produces a real multistore proof; Solana verifies it and returns three signed reports accepted by Aura. | Console results; `../../.cache/solana/run/sink-proof-v2.*/` fixtures and a new contract-test directory. |
 
-`test:sink` also runs the contract suite, so it intentionally overlaps `npm test`. These proof suites start from explicitly trusted test roots. The live network below separately verifies Akash consensus signatures.
+`test:sink` also runs the contract suite, so it intentionally overlaps `npm test`. These proof suites start from explicitly trusted test roots. The live network below separately verifies Aura consensus signatures.
 
 Run native deposit, settlement and genesis tests against the committed SDK pins (or your explicitly selected development workspace):
 
@@ -52,7 +52,7 @@ Run native deposit, settlement and genesis tests against the committed SDK pins 
   . scripts/workspace.sh
   cd "$NODE_SINK_DIR"
   go test -mod=readonly \
-    ./x/sink/... ./app ./app/types ./cmd/akash/cmd -count=1
+    ./x/sink/... ./app ./app/types ./cmd/aura/cmd -count=1
 )
 ```
 
@@ -153,7 +153,7 @@ npm run test:expiry
 | Misbehaviour       | Two valid conflicting signed headers freeze the client; further updates reject.                     | `misbehaviour-tests.json`.                                    |
 | Expiry             | Driver refuses expired trust before spending; bypassing it still fails on chain.                    | `expiry-tests.json`.                                          |
 
-Benchmark output separates fees, refundable deposits, outstanding lookup rent and permanent rent. See [measurements](header-scaling.md) and [patch rationale](signature-batches.md). Synthetic fixtures use the normal consensus rules; no special Akash validator set is required.
+Benchmark output separates fees, refundable deposits, outstanding lookup rent and permanent rent. See [measurements](header-scaling.md) and [patch rationale](signature-batches.md). Synthetic fixtures use the normal consensus rules; no special Aura validator set is required.
 
 The patch's host verifier tests check malformed account layouts and identities:
 

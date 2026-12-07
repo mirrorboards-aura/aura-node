@@ -8,11 +8,11 @@ import (
 
 	"cosmossdk.io/collections/codec"
 	sdktypes "github.com/cosmos/cosmos-sdk/types"
-	"pkg.akt.dev/go/util/conv"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/util/conv"
 
-	types "pkg.akt.dev/go/node/bme/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
 
-	"pkg.akt.dev/node/v2/util/validation"
+	"github.com/mirrorboards-aura/aura-node/util/validation"
 )
 
 type ledgerRecordIDCodec struct{}

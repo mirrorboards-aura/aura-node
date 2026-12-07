@@ -7,12 +7,12 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
-	"pkg.akt.dev/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	types "pkg.akt.dev/go/node/bme/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
 
-	bmeimports "pkg.akt.dev/node/v2/x/bme/imports"
-	"pkg.akt.dev/node/v2/x/bme/keeper"
+	bmeimports "github.com/mirrorboards-aura/aura-node/x/bme/imports"
+	"github.com/mirrorboards-aura/aura-node/x/bme/keeper"
 )
 
 type msgServer struct {

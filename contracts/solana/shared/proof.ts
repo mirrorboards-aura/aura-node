@@ -9,7 +9,7 @@ import {
   RecordData,
   SettlementData,
   Sink_Status as Status,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import {
   idSuffix,
   MAX_UINT64,
@@ -190,7 +190,7 @@ export function idFromTransferKey(key: Uint8Array): SinkId {
   offset += 8;
   const sequence = bytes.readBigUInt64BE(offset);
   return parseSinkId({
-    owner: toBech32("akash", owner, OWNER_BECH32_LIMIT),
+    owner: toBech32("aura", owner, OWNER_BECH32_LIMIT),
     height,
     sequence,
   });

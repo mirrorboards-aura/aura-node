@@ -17,11 +17,11 @@ import (
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/operator/reporter/signer"
-	reportertx "pkg.akt.dev/node/v2/operator/reporter/tx"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer"
+	reportertx "github.com/mirrorboards-aura/aura-node/operator/reporter/tx"
 )
 
 func TestRawFileIdentityDirectSignatureAndCustody(t *testing.T) {

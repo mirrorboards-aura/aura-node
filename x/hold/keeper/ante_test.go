@@ -17,11 +17,11 @@ import (
 	"github.com/stretchr/testify/require"
 	protov2 "google.golang.org/protobuf/proto"
 
-	dv1 "pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	types "pkg.akt.dev/go/node/hold/v1"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	mvbeta "pkg.akt.dev/go/node/market/v1beta5"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 )
 
 // fakeTx holds msgs, with fees that payer pays and granter grants. Either may
@@ -209,7 +209,7 @@ func TestFreezeDecoratorChecksInsideAllowedContainer(t *testing.T) {
 	env := anteEnv(t, w)
 	require.NoError(t, env.k.SetParams(env.ctx, types.Params{AllowedMsgs: []string{
 		"/cosmos.authz.v1beta1.MsgExec",
-		"/akash.deployment.v1beta4.MsgCloseDeployment",
+		"/aura.deployment.v1beta4.MsgCloseDeployment",
 	}}))
 
 	called, err := anteRun(env, env.ctx, msgExec(w, closeDeployment(w)))
@@ -238,7 +238,7 @@ func TestFreezeDecoratorRejectsUndecodableExec(t *testing.T) {
 			name: "unknown type",
 			exec: &authz.MsgExec{
 				Grantee: n.String(),
-				Msgs:    []*codectypes.Any{{TypeUrl: "/akash.nope.v1.MsgNope", Value: []byte{1, 2, 3}}},
+				Msgs:    []*codectypes.Any{{TypeUrl: "/aura.nope.v1.MsgNope", Value: []byte{1, 2, 3}}},
 			},
 			wantErr: sdkerrors.ErrInvalidRequest,
 			cause:   "not a sdk.MsgRequest",
@@ -343,7 +343,7 @@ func TestFreezeDecoratorTxThatFreezes(t *testing.T) {
 			name:   "w already frozen",
 			frozen: []sdk.AccAddress{w},
 			tx:     fakeTx{payer: w, msgs: []sdk.Msg{msgFreeze(w)}},
-			url:    "/akash.hold.v1.MsgFreeze",
+			url:    "/aura.hold.v1.MsgFreeze",
 		},
 		{name: "n freezes itself", tx: fakeTx{payer: n, msgs: []sdk.Msg{msgFreeze(n)}}},
 	}

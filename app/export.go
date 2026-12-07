@@ -13,8 +13,8 @@ import (
 	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/spf13/viper"
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmproto "github.com/cometbft/cometbft/proto/tendermint/types"
@@ -31,7 +31,7 @@ import (
 
 // ExportAppStateAndValidators exports the state of the application for a genesis
 // file.
-func (app *AkashApp) ExportAppStateAndValidators(
+func (app *AuraApp) ExportAppStateAndValidators(
 	forZeroHeight bool,
 	jailAllowedAddrs []string,
 	modulesToExport []string,
@@ -49,7 +49,7 @@ func (app *AkashApp) ExportAppStateAndValidators(
 		// Sink transfer IDs keep their deposit height, and a chain started from
 		// a zero-height genesis imports only transfers below height 1.
 		if len(modulesToExport) == 0 || slices.Contains(modulesToExport, sinktypes.ModuleName) {
-			err := app.Keepers.Akash.Sink.ValidateExportHeight(ctx, height)
+			err := app.Keepers.Aura.Sink.ValidateExportHeight(ctx, height)
 			if errorsmod.IsOf(err, sinktypes.ErrInvalidGenesis) {
 				return servertypes.ExportedApp{}, fmt.Errorf("zero-height export cannot carry sink transfers; export without --for-zero-height to keep block heights: %w", err)
 			}
@@ -89,7 +89,7 @@ func (app *AkashApp) ExportAppStateAndValidators(
 // NOTE zero height genesis is a temporary feature that will be deprecated
 //
 //	in favour of export at a block height
-func (app *AkashApp) prepForZeroHeightGenesis(ctx sdk.Context, jailAllowedAddrs []string) {
+func (app *AuraApp) prepForZeroHeightGenesis(ctx sdk.Context, jailAllowedAddrs []string) {
 	// Check if there is an allowed address list
 	applyAllowedAddrs := len(jailAllowedAddrs) > 0
 
@@ -296,13 +296,13 @@ func (app *AkashApp) prepForZeroHeightGenesis(ctx sdk.Context, jailAllowedAddrs 
 	}
 }
 
-// Setup initializes a new AkashApp. A Nop logger is set in AkashApp.
-func Setup(opts ...SetupAppOption) *AkashApp {
+// Setup initializes a new AuraApp. A Nop logger is set in AuraApp.
+func Setup(opts ...SetupAppOption) *AuraApp {
 	cfg := &setupAppOptions{
 		encCfg:  sdkutil.MakeEncodingConfig(),
 		home:    DefaultHome,
 		checkTx: false,
-		chainID: "akash-1",
+		chainID: "aura-1",
 	}
 
 	ModuleBasics().RegisterInterfaces(cfg.encCfg.InterfaceRegistry)

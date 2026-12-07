@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	types "pkg.akt.dev/go/node/deployment/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 )
 
 const (

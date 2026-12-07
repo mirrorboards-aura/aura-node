@@ -2,7 +2,7 @@
 // steady-100k benchmark.
 //
 //	simnode list
-//	simnode serve --scenario NAME [--akash-latency D] [--solana-latency D] [--block-fetch-latency D]
+//	simnode serve --scenario NAME [--aura-latency D] [--solana-latency D] [--block-fetch-latency D]
 //
 // list prints the scenarios that have a parity golden; serve also serves the benchmark scenarios, such as steady-100k.
 // serve prints one JSON line with the node's endpoints and the reporter configuration the scenario expects, then
@@ -21,11 +21,11 @@ import (
 	"syscall"
 	"time"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
 )
 
 const usage = "usage: simnode list | simnode serve --scenario NAME " +
-	"[--akash-latency D] [--solana-latency D] [--block-fetch-latency D]"
+	"[--aura-latency D] [--solana-latency D] [--block-fetch-latency D]"
 
 // ready is the line serve prints once the node is listening.
 type ready struct {
@@ -75,7 +75,7 @@ func serve(args []string, stdin io.Reader, stdout io.Writer) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	name := fs.String("scenario", "", "scenario name, from simnode list")
 	var opts simnode.Options
-	fs.DurationVar(&opts.AkashLatency, "akash-latency", 0, "delay of every CometBFT and gRPC request")
+	fs.DurationVar(&opts.AuraLatency, "aura-latency", 0, "delay of every CometBFT and gRPC request")
 	fs.DurationVar(&opts.SolanaLatency, "solana-latency", 0, "delay of every Solana request")
 	fs.DurationVar(&opts.BlockFetchLatency, "block-fetch-latency", 0, "further delay of every getBlock request")
 	if err := fs.Parse(args); err != nil {

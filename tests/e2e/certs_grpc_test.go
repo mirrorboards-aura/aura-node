@@ -7,13 +7,13 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 
-	"pkg.akt.dev/go/cli"
-	clitestutil "pkg.akt.dev/go/cli/testutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
+	clitestutil "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/testutil"
 
 	"github.com/stretchr/testify/require"
-	types "pkg.akt.dev/go/node/cert/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 
-	"pkg.akt.dev/node/v2/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil"
 )
 
 type certsGRPCRestTestSuite struct {
@@ -85,7 +85,7 @@ func (s *certsGRPCRestTestSuite) TestGenerateParse() {
 // 	}{
 // 		{
 // 			"get certificates without filters",
-// 			fmt.Sprintf("%s/akash/cert/%s/certificates/list", val.APIAddress, atypes.ProtoAPIVersion),
+// 			fmt.Sprintf("%s/aura/cert/%s/certificates/list", val.APIAddress, atypes.ProtoAPIVersion),
 // 			false,
 // 			certs,
 // 			1,

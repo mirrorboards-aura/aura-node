@@ -16,9 +16,9 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 	moduletestutil "github.com/cosmos/cosmos-sdk/types/module/testutil"
 
-	types "pkg.akt.dev/go/node/epochs/v1beta1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
 
-	epochskeeper "pkg.akt.dev/node/v2/x/epochs/keeper"
+	epochskeeper "github.com/mirrorboards-aura/aura-node/x/epochs/keeper"
 )
 
 type KeeperTestSuite struct {

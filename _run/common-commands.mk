@@ -246,9 +246,9 @@ query-lease:
 query-leases:
 	$(AURA) query market lease list
 
-.PHONY: akash-node-ready
-akash-node-ready: SHELL=$(BASH_PATH)
-akash-node-ready:
+.PHONY: aura-node-ready
+aura-node-ready: SHELL=$(BASH_PATH)
+aura-node-ready:
 	@( \
 		max_retry=15; \
 		counter=0; \

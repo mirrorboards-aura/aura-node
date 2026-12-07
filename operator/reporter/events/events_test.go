@@ -9,12 +9,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
 )
 
-const owner = "akash1reporterowner"
+const owner = "aura1reporterowner"
 
 var signature = []byte{0xfb, 0xff, 0x00, 0x01, 0x02}
 
@@ -93,7 +93,7 @@ func TestEventsMatchAppendixA(t *testing.T) {
 				Messages: []events.Message{},
 				Alerts:   []string{},
 			},
-			want: `{"id":"akash1reporterowner/1200/3","mode":"preview","audit":false,"observed":{"kind":"absent","contextSlot":"350000000","slotLimit":"350000600"},"messages":[],"alerts":[]}`,
+			want: `{"id":"aura1reporterowner/1200/3","mode":"preview","audit":false,"observed":{"kind":"absent","contextSlot":"350000000","slotLimit":"350000600"},"messages":[],"alerts":[]}`,
 		},
 		{
 			name: "resolved broadcast review",
@@ -108,7 +108,7 @@ func TestEventsMatchAppendixA(t *testing.T) {
 				Messages: []events.Message{report},
 				Alerts:   []string{},
 			},
-			want: `{"id":"akash1reporterowner/1200/4","mode":"broadcast","audit":false,"observed":{"kind":"resolved","contextSlot":"350000000","observation":{"outcome":1,"slot":"349999000","transactionSignature":"` + signatureBase64 + `"}},"messages":[{"typeUrl":"/akash.sink.v1.MsgReportOutcome","value":{"reporter":"akash1reporterowner","id":{"owner":"akash1reporterowner","height":"1200","sequence":"4"},"policyVersion":"2","round":"1","observation":{"outcome":1,"slot":"349999000","transactionSignature":"` + signatureBase64 + `"}}}],"alerts":[]}`,
+			want: `{"id":"aura1reporterowner/1200/4","mode":"broadcast","audit":false,"observed":{"kind":"resolved","contextSlot":"350000000","observation":{"outcome":1,"slot":"349999000","transactionSignature":"` + signatureBase64 + `"}},"messages":[{"typeUrl":"/aura.sink.v1.MsgReportOutcome","value":{"reporter":"aura1reporterowner","id":{"owner":"aura1reporterowner","height":"1200","sequence":"4"},"policyVersion":"2","round":"1","observation":{"outcome":1,"slot":"349999000","transactionSignature":"` + signatureBase64 + `"}}}],"alerts":[]}`,
 		},
 		{
 			name: "audit early exit has no mode",
@@ -119,7 +119,7 @@ func TestEventsMatchAppendixA(t *testing.T) {
 				Messages: []events.Message{},
 				Alerts:   []string{},
 			},
-			want: `{"id":"akash1reporterowner/1100/1","audit":true,"observed":"resolved","messages":[],"alerts":[]}`,
+			want: `{"id":"aura1reporterowner/1100/1","audit":true,"observed":"resolved","messages":[],"alerts":[]}`,
 		},
 		{
 			name: "review with veto, refund and plan alert",
@@ -130,17 +130,17 @@ func TestEventsMatchAppendixA(t *testing.T) {
 				Messages: []events.Message{veto, refund},
 				Alerts:   []string{"Transfer requires governance review"},
 			},
-			want: `{"id":"akash1reporterowner/1200/5","mode":"preview","audit":false,"observed":"resolved","messages":[{"typeUrl":"/akash.sink.v1.MsgVetoVoid","value":{"signer":"akash1reporterowner","id":{"owner":"akash1reporterowner","height":"1200","sequence":"5"},"reason":"contradicts"}},{"typeUrl":"/akash.sink.v1.MsgFinalizeRefund","value":{"executor":"akash1reporterowner","id":{"owner":"akash1reporterowner","height":"1200","sequence":"6"}}}],"alerts":["Transfer requires governance review"]}`,
+			want: `{"id":"aura1reporterowner/1200/5","mode":"preview","audit":false,"observed":"resolved","messages":[{"typeUrl":"/aura.sink.v1.MsgVetoVoid","value":{"signer":"aura1reporterowner","id":{"owner":"aura1reporterowner","height":"1200","sequence":"5"},"reason":"contradicts"}},{"typeUrl":"/aura.sink.v1.MsgFinalizeRefund","value":{"executor":"aura1reporterowner","id":{"owner":"aura1reporterowner","height":"1200","sequence":"6"}}}],"alerts":["Transfer requires governance review"]}`,
 		},
 		{
 			name:  "transaction hash",
 			event: events.TxHash{ID: owner + "/1200/4", TransactionHash: "ABCDEF0123"},
-			want:  `{"id":"akash1reporterowner/1200/4","transactionHash":"ABCDEF0123"}`,
+			want:  `{"id":"aura1reporterowner/1200/4","transactionHash":"ABCDEF0123"}`,
 		},
 		{
 			name:  "transfer error",
 			event: events.TransferError{ID: owner + "/1200/5", Error: "resolution evidence unavailable in its block"},
-			want:  `{"id":"akash1reporterowner/1200/5","error":"resolution evidence unavailable in its block"}`,
+			want:  `{"id":"aura1reporterowner/1200/5","error":"resolution evidence unavailable in its block"}`,
 		},
 		{
 			name: "light client changed",

@@ -11,7 +11,7 @@ import {
   Sink_Status as Status,
   Totals,
   TransferState,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { AnchorProvider, Wallet, web3 } from "@coral-xyz/anchor";
 import { parseSinkId } from "../shared/id";
 import { testTransfer } from "../tests/sink-fixtures";
@@ -74,7 +74,7 @@ test("a discovery failure still relays open transfers and retries history from t
     transfers,
     nextKey,
   });
-  context.akash.state = async () => ({
+  context.aura.state = async () => ({
     ...QueryStateResponse.fromPartial({}),
     params: Params.fromPartial({}),
     policy: ReporterPolicy.fromPartial({}),
@@ -84,11 +84,11 @@ test("a discovery failure still relays open transfers and retries history from t
     height: HEIGHT,
     time: BigInt(NOW),
   });
-  context.akash.disputes = async (height) => {
+  context.aura.disputes = async (height) => {
     assert.equal(height, HEIGHT);
     return page([]);
   };
-  context.akash.transfers = async (height, options = {}) => {
+  context.aura.transfers = async (height, options = {}) => {
     assert.equal(height, HEIGHT);
     if (options.status === Status.STATUS_TRANSFER_PENDING) return page([open]);
     if (options.status !== undefined) return page([]);

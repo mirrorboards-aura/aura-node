@@ -1,11 +1,11 @@
 # Deploy Sink
 
-Upgrade Akash, deploy the Solana programs, then connect the relayer and reporters.
+Upgrade Aura, deploy the Solana programs, then connect the relayer and reporters.
 
 ## Contents
 
 - [Build the release](#build-the-release)
-- [Upgrade Akash](#upgrade-akash)
+- [Upgrade Aura](#upgrade-aura)
 - [Connect Solana](#connect-solana)
 - [Configure and enable Sink](#configure-and-enable-sink)
 - [Verify the deployment](#verify-the-deployment)
@@ -37,7 +37,7 @@ Then build the [service archive](../contracts/solana/docs/deploy-services.md#bui
 from that manifest. Record source commits, program IDs, binary and IDL hashes,
 and archive hashes.
 
-## Upgrade Akash
+## Upgrade Aura
 
 1. Rehearse v2.1.2 to registered `v2.2.0` on an isolated testnetify snapshot fork.
    Use fresh keys, disable public peers and preserve epochs, consensus timing
@@ -95,17 +95,17 @@ epoch schedule used for quotas.
 
 ## Connect Solana
 
-Follow these guides in order, using the same Akash chain ID and Solana genesis:
+Follow these guides in order, using the same Aura chain ID and Solana genesis:
 
 1. [Deploy and initialize the programs](../contracts/solana/docs/deploy-program.md#4-deploy).
-   Verify all three programs and authorities, then trust a post-upgrade Akash checkpoint.
+   Verify all three programs and authorities, then trust a post-upgrade Aura checkpoint.
    Run its step 9, `set_bridge_enabled`, only after the proposal below passes.
 2. [Install the relayer and reporters](../contracts/solana/docs/deploy-services.md).
    Start the relayer promptly to keep the checkpoint fresh. Run reporters in preview.
    Until the proposal below lists them, each pass stops with `not a current reporter`,
    so preview confirms only configuration and connectivity.
 
-Give each production reporter a funded Akash account, external signer and
+Give each production reporter a funded Aura account, external signer and
 independent observation infrastructure. Do not attach a new mint to already
 resolved native deposits without a reviewed migration.
 

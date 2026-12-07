@@ -15,10 +15,10 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	// Registers the akash Bech32 prefixes.
-	_ "pkg.akt.dev/go/sdkutil"
+	// Registers the aura Bech32 prefixes.
+	_ "github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/operator/reporter/config"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/config"
 )
 
 const (
@@ -42,9 +42,9 @@ func (c exitCode) Error() string { return fmt.Sprintf("exit code %d", int(c)) }
 func NewRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:   serviceName,
-		Short: "Akash sink reporter",
-		Long: `akt-reporter reviews open Akash sink transfers against finalized Solana state and, in broadcast mode,
-votes, vetoes and refunds on Akash. Events go to stdout as JSON lines; logs go to stderr.`,
+		Short: "Aura sink reporter",
+		Long: `akt-reporter reviews open Aura sink transfers against finalized Solana state and, in broadcast mode,
+votes, vetoes and refunds on Aura. Events go to stdout as JSON lines; logs go to stderr.`,
 		SilenceErrors:     true,
 		SilenceUsage:      true,
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error { return setupLogger(cmd) },
@@ -139,7 +139,7 @@ func notifyContext(parent context.Context, stderr io.Writer) (context.Context, f
 	}
 }
 
-// setupLogger builds the akash-style zerolog logger on stderr from the log flags and stores it in the command's
+// setupLogger builds the aura-style zerolog logger on stderr from the log flags and stores it in the command's
 // context.
 func setupLogger(cmd *cobra.Command) error {
 	flags := cmd.Flags()

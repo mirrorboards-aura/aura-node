@@ -7,8 +7,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/auth/ante"
 	govkeeper "github.com/cosmos/cosmos-sdk/x/gov/keeper"
 
-	holdkeeper "pkg.akt.dev/node/v2/x/hold/keeper"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	holdkeeper "github.com/mirrorboards-aura/aura-node/x/hold/keeper"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 // HandlerOptions extends the SDK's AnteHandler options
@@ -40,15 +40,15 @@ func NewAnteHandler(options HandlerOptions) (sdk.AnteHandler, error) {
 	}
 
 	if options.GovKeeper == nil {
-		return nil, sdkerrors.ErrLogic.Wrap("akash governance keeper is required for ante builder")
+		return nil, sdkerrors.ErrLogic.Wrap("aura governance keeper is required for ante builder")
 	}
 
 	if options.FeegrantKeeper == nil {
-		return nil, sdkerrors.ErrLogic.Wrap("akash feegrant keeper is required for ante builder")
+		return nil, sdkerrors.ErrLogic.Wrap("aura feegrant keeper is required for ante builder")
 	}
 
 	if options.HoldKeeper == nil {
-		return nil, sdkerrors.ErrLogic.Wrap("akash hold keeper is required for ante builder")
+		return nil, sdkerrors.ErrLogic.Wrap("aura hold keeper is required for ante builder")
 	}
 
 	if options.CDC == nil {

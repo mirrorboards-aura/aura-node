@@ -22,10 +22,10 @@ import (
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	types "pkg.akt.dev/go/node/hold/v1"
-	mvbeta "pkg.akt.dev/go/node/market/v1beta5"
-	"pkg.akt.dev/go/sdkutil"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 // fakeAccounts stands in for the auth keeper's module account lookup, and
@@ -159,7 +159,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		accounts: &fakeAccounts{created: map[string]bool{}, accounts: map[string]sdk.AccountI{}},
 	}
 
-	// Built as the app builds its codec, with akash's custom signers. The
+	// Built as the app builds its codec, with aura's custom signers. The
 	// registry holds the messages the default params allow and those the
 	// tests name.
 	env.cdc = sdkutil.NewCodecOptions().NewCodec()

@@ -1,4 +1,4 @@
-// Package config is the reporter's akash-style configuration: a TOML file at <home>/config/reporter.toml,
+// Package config is the reporter's aura-style configuration: a TOML file at <home>/config/reporter.toml,
 // AKT_REPORTER_* environment variables, flags and validation.
 package config
 
@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	// MainnetChainID is the Akash mainnet chain ID that the mainnet network guard requires.
+	// MainnetChainID is the Aura mainnet chain ID that the mainnet network guard requires.
 	MainnetChainID = "akashnet-2"
 	// MainnetGenesis is the Solana mainnet genesis hash that the mainnet network guard requires.
 	MainnetGenesis = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
@@ -68,7 +68,7 @@ type Scan struct {
 	AuditPerScan      int           `mapstructure:"audit-per-scan"`
 	PageSize          int           `mapstructure:"page-size"`
 	Workers           int           `mapstructure:"workers"`
-	AkashConcurrency  int           `mapstructure:"akash-concurrency"`
+	AuraConcurrency  int           `mapstructure:"aura-concurrency"`
 	SolanaConcurrency int           `mapstructure:"solana-concurrency"`
 	BlockConcurrency  int           `mapstructure:"block-concurrency"`
 }
@@ -123,7 +123,7 @@ func Default() Config {
 			AuditPerScan:      100,
 			PageSize:          500,
 			Workers:           16,
-			AkashConcurrency:  32,
+			AuraConcurrency:  32,
 			SolanaConcurrency: 8,
 			BlockConcurrency:  2,
 		},
@@ -145,10 +145,10 @@ func Default() Config {
 var usages = map[string]string{
 	"network":                     "mainnet or testnet; each refuses the other's identities",
 	"broadcast":                   "send transactions; false previews only",
-	"reporter":                    "reporter akash1... address (required)",
-	"chain-id":                    "Akash chain ID (required)",
-	"node":                        "Akash RPC URL: tcp, http or https, no credentials",
-	"grpc-addr":                   "Akash gRPC host:port",
+	"reporter":                    "reporter aura1... address (required)",
+	"chain-id":                    "Aura chain ID (required)",
+	"node":                        "Aura RPC URL: tcp, http or https, no credentials",
+	"grpc-addr":                   "Aura gRPC host:port",
 	"grpc-insecure":               "use plaintext gRPC for a non-loopback address; loopback always uses plaintext",
 	"max-age":                     "oldest accepted snapshot, above 0 and at most 10m; with broadcast, max-age plus the signer timeout is at most 80s",
 	"request-timeout":             "per-request timeout, 1s to 60s",
@@ -169,7 +169,7 @@ var usages = map[string]string{
 	"scan.audit-per-scan":         "transfer IDs the terminal audit rechecks per pass, 1 to 10000",
 	"scan.page-size":              "page size for list requests, 1 to 5000",
 	"scan.workers":                "pass workers, 1 to 256",
-	"scan.akash-concurrency":      "concurrent Akash requests, 1 to 256",
+	"scan.aura-concurrency":      "concurrent Aura requests, 1 to 256",
 	"scan.solana-concurrency":     "concurrent Solana requests, 1 to 64",
 	"scan.block-concurrency":      "concurrent Solana block fetches, 1 to 16",
 	"tx.max-gas":                  "gas limit cap for a transaction, 1 to 20000000",

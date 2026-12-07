@@ -6,10 +6,10 @@ import (
 	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	oraclev1 "pkg.akt.dev/go/node/oracle/v2"
-	"pkg.akt.dev/go/sdkutil"
+	oraclev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	oraclekeeper "pkg.akt.dev/node/v2/x/oracle/keeper"
+	oraclekeeper "github.com/mirrorboards-aura/aura-node/x/oracle/keeper"
 )
 
 // PriceFeeder is a test utility that manages oracle price feeds for testing

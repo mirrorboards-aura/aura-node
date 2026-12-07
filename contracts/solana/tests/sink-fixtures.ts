@@ -5,12 +5,12 @@ import {
   Sink_Status as Status,
   Totals,
   TransferState,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { web3 } from "@coral-xyz/anchor";
 import { toBech32 } from "@cosmjs/encoding";
 import type { Snapshot } from "../reporter/policy";
 import { parseSinkId, sinkIdParts } from "../shared/id";
-export const TEST_OWNER = toBech32("akash", new Uint8Array(20).fill(42));
+export const TEST_OWNER = toBech32("aura", new Uint8Array(20).fill(42));
 export function testId(
   sequence: bigint | number = 1n,
   height = 1n,

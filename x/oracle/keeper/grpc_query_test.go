@@ -6,17 +6,17 @@ import (
 
 	sdkmath "cosmossdk.io/math"
 	"github.com/stretchr/testify/require"
-	"pkg.akt.dev/go/testutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkquery "github.com/cosmos/cosmos-sdk/types/query"
 
-	oracletypes "pkg.akt.dev/go/node/oracle/v2"
-	"pkg.akt.dev/go/sdkutil"
+	oracletypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/testutil/state"
-	oraclekeeper "pkg.akt.dev/node/v2/x/oracle/keeper"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	oraclekeeper "github.com/mirrorboards-aura/aura-node/x/oracle/keeper"
 )
 
 type grpcTestSuite struct {
@@ -36,7 +36,7 @@ func setupTest(t *testing.T) *grpcTestSuite {
 		t:      t,
 		suite:  ssuite,
 		ctx:    ssuite.Context(),
-		keeper: app.Keepers.Akash.Oracle,
+		keeper: app.Keepers.Aura.Oracle,
 	}
 
 	querier := suite.keeper.NewQuerier()

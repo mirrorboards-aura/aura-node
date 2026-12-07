@@ -13,14 +13,14 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 
-	"pkg.akt.dev/go/cli"
-	clitestutil "pkg.akt.dev/go/cli/testutil"
-	dv1 "pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	ev1 "pkg.akt.dev/go/node/escrow/v1"
-	deposit "pkg.akt.dev/go/node/types/deposit/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
+	clitestutil "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/testutil"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	ev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
 
-	"pkg.akt.dev/node/v2/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil"
 )
 
 type deploymentIntegrationTestSuite struct {
@@ -264,7 +264,7 @@ func (s *deploymentIntegrationTestSuite) TestDeployment() {
 		s.cctx,
 		cli.TestFlags().
 			WithOutputJSON().
-			WithOwner("akash102ruvpv2srmunfffxavttxnhezln6fnc3pf7tt")...,
+			WithOwner("aura102ruvpv2srmunfffxavttxnhezln6fnc3pf7tt")...,
 	)
 	s.Require().Error(err)
 

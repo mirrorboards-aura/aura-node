@@ -27,18 +27,18 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/observe"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/scan"
-	"pkg.akt.dev/node/v2/operator/reporter/signer"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/observe"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/scan"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 // start is 30 s into a two-minute window; the scenario's latest block is a second older.
@@ -97,7 +97,7 @@ type harness struct {
 	node  *simnode.Node
 	clock *clock.Fake
 	clk   clock.Clock
-	chain *akash.Client
+	chain *aura.Client
 	ids   []sinkid.ID
 	// lead is a new block's time minus the clock.
 	lead   time.Duration
@@ -129,7 +129,7 @@ func newHarness(t *testing.T, s setup) *harness {
 	}
 	opts.Clock = h.clk
 
-	for _, tr := range sc.Akash.Transfers {
+	for _, tr := range sc.Aura.Transfers {
 		id, err := sinkid.FromProto(tr.Transfer.ID)
 		require.NoError(t, err)
 		h.ids = append(h.ids, id)
@@ -150,7 +150,7 @@ func newHarness(t *testing.T, s setup) *harness {
 }
 
 // dial connects a new client, which reads the node's transaction index setting now.
-func (h *harness) dial() *akash.Client {
+func (h *harness) dial() *aura.Client {
 	h.t.Helper()
 
 	refresh := time.Nanosecond
@@ -158,7 +158,7 @@ func (h *harness) dial() *akash.Client {
 		refresh = cmp.Or(h.minRefresh, 5*time.Millisecond)
 	}
 
-	a, err := akash.Dial(h.t.Context(), akash.Options{
+	a, err := aura.Dial(h.t.Context(), aura.Options{
 		Node:           h.node.CometURL,
 		GRPCAddr:       h.node.GRPCAddr,
 		ChainID:        simnode.ChainID,
@@ -197,7 +197,7 @@ func (h *harness) builder(s signer.Signer) *Builder {
 	return NewBuilder(simnode.TxConfig(), simnode.ChainID, testAccountNum, s)
 }
 
-func (h *harness) snapshot() *akash.State {
+func (h *harness) snapshot() *aura.State {
 	h.t.Helper()
 
 	st, err := h.chain.Latest(h.t.Context())
@@ -243,7 +243,7 @@ func (h *harness) commit() {
 }
 
 // plan is the message broadcast-mix plans for transfer i, from st.
-func (h *harness) plan(st *akash.State, i int) policy.Planned {
+func (h *harness) plan(st *aura.State, i int) policy.Planned {
 	id := h.ids[i]
 
 	var msg sdk.Msg
@@ -269,14 +269,14 @@ func voteFor(id sinkid.ID, outcome sinkv1.Outcome, round uint64) *sinkv1.MsgRepo
 	}
 }
 
-func plannedAt(st *akash.State, id sinkid.ID, msg sdk.Msg) policy.Planned {
+func plannedAt(st *aura.State, id sinkid.ID, msg sdk.Msg) policy.Planned {
 	return policy.Planned{ID: id, Msg: msg, Key: policy.KeyOf(id, msg), PlanHeight: st.Height, PlanTime: st.Time}
 }
 
 func slotOf(p policy.Planned) int { return SlotOf(p.ID, p.Key) }
 
 // sameSlotVotes returns n valid votes of broadcast-mix, planned from st, that share one slot.
-func (h *harness) sameSlotVotes(st *akash.State, n int) []policy.Planned {
+func (h *harness) sameSlotVotes(st *aura.State, n int) []policy.Planned {
 	h.t.Helper()
 
 	bySlot := map[int][]policy.Planned{}
@@ -493,7 +493,7 @@ type proc struct {
 	h       *harness
 	b       *Broadcaster
 	o       Options
-	chain   *akash.Client
+	chain   *aura.Client
 	out     *output
 	ev      *events.Writer
 	scanner *scan.Scanner
@@ -516,11 +516,11 @@ func (h *harness) options() Options {
 
 // start runs a broadcaster on chain (h.chain when nil) until the test ends; wrap, when given, changes what the
 // broadcaster sees of the chain.
-func (h *harness) start(o Options, s signer.Signer, chain *akash.Client, wrap ...func(Chain) Chain) *proc {
+func (h *harness) start(o Options, s signer.Signer, chain *aura.Client, wrap ...func(Chain) Chain) *proc {
 	return h.startCtx(context.Background(), o, s, chain, wrap...)
 }
 
-func (h *harness) startCtx(ctx context.Context, o Options, s signer.Signer, chain *akash.Client, wrap ...func(Chain) Chain) *proc {
+func (h *harness) startCtx(ctx context.Context, o Options, s signer.Signer, chain *aura.Client, wrap ...func(Chain) Chain) *proc {
 	h.t.Helper()
 
 	if chain == nil {
@@ -568,12 +568,12 @@ func (p *proc) stop() {
 }
 
 // scanner builds a scanner over chain that writes to ev and plans into q.
-func (h *harness) scanner(chain *akash.Client, ev *events.Writer, q scan.Queuer, retry time.Duration) *scan.Scanner {
+func (h *harness) scanner(chain *aura.Client, ev *events.Writer, q scan.Queuer, retry time.Duration) *scan.Scanner {
 	return h.pinnedScanner(chain, ev, q, retry, nil)
 }
 
 // pinnedScanner is scanner with a light-client pin; nil follows the bridge.
-func (h *harness) pinnedScanner(chain *akash.Client, ev *events.Writer, q scan.Queuer, retry time.Duration, pin *solana.PublicKey) *scan.Scanner {
+func (h *harness) pinnedScanner(chain *aura.Client, ev *events.Writer, q scan.Queuer, retry time.Duration, pin *solana.PublicKey) *scan.Scanner {
 	rpc := aktsolana.NewRPC(aktsolana.RPCOptions{URL: h.node.SolanaURL, Timeout: 5 * time.Second, Concurrency: 8, BlockConcurrency: 2})
 
 	var s *scan.Scanner
@@ -1027,7 +1027,7 @@ func TestCutoffRecheckedBeforeSigning(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := &recordingSigner{Signer: reporterSigner(t)}
 			timeout := start.Add(time.Minute)
-			st := &akash.State{Height: 42, Time: timeout.Add(-21 * time.Second), Policy: sinkv1.ReporterPolicy{Members: []string{s.Address().String()}}}
+			st := &aura.State{Height: 42, Time: timeout.Add(-21 * time.Second), Policy: sinkv1.ReporterPolicy{Members: []string{s.Address().String()}}}
 			msg := voteMsg(s).(*sinkv1.MsgReportOutcome)
 			id, err := sinkid.FromProto(msg.ID)
 			require.NoError(t, err)
@@ -1064,7 +1064,7 @@ func TestCutoffRecheckedBeforeSigning(t *testing.T) {
 func TestStopBeforeSigningReleases(t *testing.T) {
 	s := &recordingSigner{Signer: reporterSigner(t)}
 	timeout := start.Add(time.Minute)
-	st := &akash.State{Height: 42, Time: timeout.Add(-21 * time.Second), Policy: sinkv1.ReporterPolicy{Members: []string{s.Address().String()}}}
+	st := &aura.State{Height: 42, Time: timeout.Add(-21 * time.Second), Policy: sinkv1.ReporterPolicy{Members: []string{s.Address().String()}}}
 	msg := voteMsg(s).(*sinkv1.MsgReportOutcome)
 	id, err := sinkid.FromProto(msg.ID)
 	require.NoError(t, err)
@@ -1120,7 +1120,7 @@ func TestEarlierWindowNeverSent(t *testing.T) {
 func TestSlotTaken(t *testing.T) {
 	t.Run("refused on the first send", func(t *testing.T) {
 		h := newHarness(t, setup{change: func(sc *simnode.Scenario) {
-			sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
+			sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
 		}})
 		p := h.start(h.options(), h.signer, nil)
 		veto := h.plan(h.snapshot(), firstVeto)
@@ -1263,7 +1263,7 @@ func (r *gatedReviewer) Review(ctx context.Context, ids []sinkid.ID, minHeight i
 func TestFollowUpSendsOnlyItsBatches(t *testing.T) {
 	t.Run("a pass and a follow-up fill different slots", func(t *testing.T) {
 		h := newHarness(t, setup{change: func(sc *simnode.Scenario) {
-			sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
+			sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
 		}})
 		p := h.start(h.options(), h.signer, nil)
 		rev := &gatedReviewer{gate: make(chan struct{})}
@@ -1361,7 +1361,7 @@ func TestInFlightStates(t *testing.T) {
 		p := h.start(h.options(), h.signer, nil)
 		vote := h.plan(h.snapshot(), 0)
 		h.node.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.SimFailures = []simnode.SimFailure{{ID: vote.ID.String(), Error: "transfer is busy"}}
+			sc.Aura.SimFailures = []simnode.SimFailure{{ID: vote.ID.String(), Error: "transfer is busy"}}
 		})
 
 		require.True(t, p.b.Queue(vote))
@@ -1371,7 +1371,7 @@ func TestInFlightStates(t *testing.T) {
 		require.Contains(t, errs[vote.ID.String()], "message index: 0: transfer is busy")
 		require.Empty(t, h.node.Broadcasts())
 
-		requeue(t, h, p, vote, func() { h.node.Mutate(func(sc *simnode.Scenario) { sc.Akash.SimFailures = nil }) })
+		requeue(t, h, p, vote, func() { h.node.Mutate(func(sc *simnode.Scenario) { sc.Aura.SimFailures = nil }) })
 	})
 
 	t.Run("signing", func(t *testing.T) {
@@ -1396,8 +1396,8 @@ func TestInFlightStates(t *testing.T) {
 		veto := h.plan(h.snapshot(), firstVeto)
 		var members []string
 		h.node.Mutate(func(sc *simnode.Scenario) {
-			members = sc.Akash.Policies[0].Members
-			sc.Akash.Policies[0].Members = members[1:]
+			members = sc.Aura.Policies[0].Members
+			sc.Aura.Policies[0].Members = members[1:]
 		})
 		h.tick()
 
@@ -1406,7 +1406,7 @@ func TestInFlightStates(t *testing.T) {
 		_, errs := outcomes(t, p.lines())
 		require.Equal(t, map[string]string{veto.ID.String(): "reporter was removed"}, errs)
 
-		requeue(t, h, p, veto, func() { h.node.Mutate(func(sc *simnode.Scenario) { sc.Akash.Policies[0].Members = members }) })
+		requeue(t, h, p, veto, func() { h.node.Mutate(func(sc *simnode.Scenario) { sc.Aura.Policies[0].Members = members }) })
 	})
 
 	t.Run("signer identity", func(t *testing.T) {
@@ -1415,7 +1415,7 @@ func TestInFlightStates(t *testing.T) {
 		o.Reporter = h.ids[0].Owner
 		p := h.start(o, h.signer, nil)
 		h.node.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.Policies[0].Members = append(sc.Akash.Policies[0].Members, o.Reporter)
+			sc.Aura.Policies[0].Members = append(sc.Aura.Policies[0].Members, o.Reporter)
 		})
 		h.tick()
 		veto := h.plan(h.snapshot(), firstVeto)
@@ -1475,7 +1475,7 @@ func TestResendsAfterLostResponse(t *testing.T) {
 		{"nonce taken by the earlier copy", []simnode.BroadcastFault{{Kind: simnode.FaultLostResponse}, {Kind: simnode.FaultNonceTaken}}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Akash.BroadcastFaults = c.faults }})
+			h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Aura.BroadcastFaults = c.faults }})
 			p := h.start(h.options(), h.signer, nil)
 			veto := h.plan(h.snapshot(), firstVeto)
 
@@ -1532,7 +1532,7 @@ func TestFirstSendInCache(t *testing.T) {
 func TestFirstSendRejectionIsFinal(t *testing.T) {
 	const log = "insufficient funds: 0uakt is smaller than 3250uakt"
 	h := newHarness(t, setup{change: func(sc *simnode.Scenario) {
-		sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultReject, Code: 5, Codespace: replayCodespace, Log: log}}
+		sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultReject, Code: 5, Codespace: replayCodespace, Log: log}}
 	}})
 	p := h.start(h.options(), h.signer, nil)
 	pair := h.sameSlotVotes(h.snapshot(), 2)
@@ -1563,7 +1563,7 @@ func TestFirstSendRejectionIsFinal(t *testing.T) {
 
 func TestResendRejectionNotFinal(t *testing.T) {
 	h := newHarness(t, setup{change: func(sc *simnode.Scenario) {
-		sc.Akash.BroadcastFaults = []simnode.BroadcastFault{
+		sc.Aura.BroadcastFaults = []simnode.BroadcastFault{
 			{Kind: simnode.FaultLostResponse},
 			{Kind: simnode.FaultReject, Code: 5, Codespace: replayCodespace, Log: "insufficient funds"},
 		}
@@ -1612,7 +1612,7 @@ func TestConfirmationEvents(t *testing.T) {
 
 	t.Run("failed delivery", func(t *testing.T) {
 		h := newHarness(t, setup{change: func(sc *simnode.Scenario) {
-			sc.Akash.Deliveries = []simnode.Delivery{{Code: 5, Codespace: replayCodespace, Log: "insufficient funds"}}
+			sc.Aura.Deliveries = []simnode.Delivery{{Code: 5, Codespace: replayCodespace, Log: "insufficient funds"}}
 		}})
 		p := h.start(h.options(), h.signer, nil)
 		veto := h.plan(h.snapshot(), firstVeto)
@@ -1636,7 +1636,7 @@ type failingLookups struct {
 	calls atomic.Int64
 }
 
-func (c *failingLookups) Tx(ctx context.Context, hash []byte) (*akash.TxResult, error) {
+func (c *failingLookups) Tx(ctx context.Context, hash []byte) (*aura.TxResult, error) {
 	c.calls.Add(1)
 	if c.down.Load() {
 		return nil, status.Error(codes.Unavailable, "connection refused")
@@ -1694,8 +1694,8 @@ func TestExpiryWaitsForTheIndex(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			h := newHarness(t, setup{change: func(sc *simnode.Scenario) {
-				sc.Akash.IndexLag, sc.Akash.TxIndexBehind = c.lag, c.txBehind
-				sc.Akash.BroadcastFaults = c.faults
+				sc.Aura.IndexLag, sc.Aura.TxIndexBehind = c.lag, c.txBehind
+				sc.Aura.BroadcastFaults = c.faults
 			}})
 			p := h.start(h.options(), h.signer, nil)
 			veto := h.plan(h.snapshot(), firstVeto)
@@ -1709,7 +1709,7 @@ func TestExpiryWaitsForTheIndex(t *testing.T) {
 			require.Empty(t, p.lines(), "nothing is decided before the index reaches the first block past the timeout")
 
 			// The index catches up without a new block; the next refresh decides.
-			h.node.Mutate(func(sc *simnode.Scenario) { sc.Akash.IndexLag, sc.Akash.TxIndexBehind = 0, false })
+			h.node.Mutate(func(sc *simnode.Scenario) { sc.Aura.IndexLag, sc.Aura.TxIndexBehind = 0, false })
 			h.eventually(func() bool { return p.count() == 1 }, "resolved")
 			hashes, errs := outcomes(t, p.lines())
 			if c.faults == nil {
@@ -1728,7 +1728,7 @@ func TestExpiryByChainTime(t *testing.T) {
 	for i := range faults {
 		faults[i] = simnode.BroadcastFault{Kind: simnode.FaultTransport}
 	}
-	h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Akash.BroadcastFaults = faults }})
+	h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Aura.BroadcastFaults = faults }})
 	o := h.options()
 	o.RefreshInterval = 10 * time.Millisecond
 	h.step = o.RefreshInterval
@@ -1778,7 +1778,7 @@ func TestHaltedChain(t *testing.T) {
 		require.True(t, p.b.Queue(veto))
 		h.waitBroadcasts(1)
 		h.node.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
+			sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
 		})
 		require.True(t, p.b.Queue(vote))
 		p.b.Flush()
@@ -1889,7 +1889,7 @@ func TestHaltedChain(t *testing.T) {
 
 func TestAbortedScanReportsDeferred(t *testing.T) {
 	h := newHarness(t, setup{change: func(sc *simnode.Scenario) {
-		sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
+		sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
 	}})
 	p := h.start(h.options(), h.signer, nil)
 	pin := simnode.LightClient
@@ -2015,7 +2015,7 @@ func (c *unavailableSim) Simulate(ctx context.Context, txBytes []byte) (uint64, 
 type logBuffer struct{ output }
 
 func TestNoTxIndex(t *testing.T) {
-	h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Akash.NoTxIndex = true }})
+	h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Aura.NoTxIndex = true }})
 	logs := &logBuffer{}
 	ctx := zerolog.New(logs).WithContext(context.Background())
 	p := h.startCtx(ctx, h.options(), h.signer, nil)
@@ -2053,7 +2053,7 @@ func TestNoTxIndex(t *testing.T) {
 }
 
 // voteSlots counts broadcast-mix's votes from st per slot.
-func (h *harness) voteSlots(st *akash.State) map[int]int {
+func (h *harness) voteSlots(st *aura.State) map[int]int {
 	out := map[int]int{}
 	for i := range mixVotes {
 		out[slotOf(h.plan(st, i))]++
@@ -2078,7 +2078,7 @@ func TestCapsSplitBatches(t *testing.T) {
 	}
 	for _, c := range gasCases {
 		t.Run(c.name, func(t *testing.T) {
-			h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Akash.BlockMaxGas = c.blockMaxGas }})
+			h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Aura.BlockMaxGas = c.blockMaxGas }})
 			o := h.options()
 			o.GasAdjustment = 1
 			o.MaxGas = c.maxGas
@@ -2200,7 +2200,7 @@ func TestUnorderedDisabled(t *testing.T) {
 	t.Run("refused at CheckTx", func(t *testing.T) {
 		const log = "unordered transactions are not enabled: feature not supported"
 		h := newHarness(t, setup{change: func(sc *simnode.Scenario) {
-			sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultReject, Code: 37, Codespace: replayCodespace, Log: log}}
+			sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultReject, Code: 37, Codespace: replayCodespace, Log: log}}
 		}})
 		p := h.start(h.options(), h.signer, nil)
 		veto := h.plan(h.snapshot(), firstVeto)
@@ -2218,7 +2218,7 @@ func TestUnorderedDisabled(t *testing.T) {
 	})
 
 	t.Run("refused in simulation", func(t *testing.T) {
-		h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Akash.UnorderedDisabled = true }})
+		h := newHarness(t, setup{change: func(sc *simnode.Scenario) { sc.Aura.UnorderedDisabled = true }})
 		p := h.start(h.options(), h.signer, nil)
 		veto := h.plan(h.snapshot(), firstVeto)
 
@@ -2241,7 +2241,7 @@ func TestShutdownReleasesQueuedSilently(t *testing.T) {
 		require.True(t, p.b.Queue(veto))
 		h.waitBroadcasts(1)
 		h.node.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
+			sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultNonceTaken}}
 		})
 		require.True(t, p.b.Queue(h.plan(st, 1)))
 		p.b.Flush()

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"cosmossdk.io/collections"
-	"pkg.akt.dev/go/util/conv"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/util/conv"
 )
 
 var (

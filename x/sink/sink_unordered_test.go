@@ -17,11 +17,11 @@ import (
 	gogoproto "github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/operator/reporter/signer"
-	reportertx "pkg.akt.dev/node/v2/operator/reporter/tx"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer"
+	reportertx "github.com/mirrorboards-aura/aura-node/operator/reporter/tx"
 )
 
 const unorderedFee = 10
@@ -230,7 +230,7 @@ func TestUnorderedSimulate(t *testing.T) {
 }
 
 func TestUnorderedReplayKeyBoundary(t *testing.T) {
-	t.Skip("the Akash cosmos-sdk fork accepts a timeout equal to the block time; un-skip once it adopts cosmos/cosmos-sdk#26672 (spec §14)")
+	t.Skip("the Aura cosmos-sdk fork accepts a timeout equal to the block time; un-skip once it adopts cosmos/cosmos-sdk#26672 (spec §14)")
 
 	c := newReplayCase(t, time.Minute)
 	res := c.h.deliverBytes(t, c.first)

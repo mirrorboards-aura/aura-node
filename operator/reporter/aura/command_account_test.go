@@ -1,4 +1,4 @@
-package akash
+package aura
 
 import (
 	"bytes"
@@ -19,8 +19,8 @@ import (
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
 )
 
 func TestCommandAccountPublicKeyBoundary(t *testing.T) {
@@ -125,7 +125,7 @@ func TestCommandAccountFreshSnapshot(t *testing.T) {
 				key := sdksecp.GenPrivKeyFromSecret([]byte("R196 auth freshness"))
 				addr := sdk.AccAddress(key.PubKey().Address())
 				sc := simnode.Scenarios()["clean"]()
-				sc.Akash.Accounts = []simnode.AuthAccount{
+				sc.Aura.Accounts = []simnode.AuthAccount{
 					{
 						Address: addr.String(),
 						Number:  196,

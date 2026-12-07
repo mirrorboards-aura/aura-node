@@ -1,8 +1,8 @@
 //! AKT on Solana.
 //!
 //! Genesis creates the AKT mint with zero supply. Every AKT on Solana is then
-//! minted by `mint_transfer`, for an Akash x/sink transfer record whose
-//! membership in Akash state the pinned ICS07 Tendermint light client
+//! minted by `mint_transfer`, for an Aura x/sink transfer record whose
+//! membership in Aura state the pinned ICS07 Tendermint light client
 //! verifies. Each record ID resolves once, as minted or voided.
 //! `docs/audit.md` describes the trust model, accounts and invariants.
 
@@ -55,7 +55,7 @@ pub mod akt {
         instructions::token_metadata::set_token_metadata(ctx, uri)
     }
 
-    /// Pins the light-client deployment and Akash chain ID and sets the first
+    /// Pins the light-client deployment and Aura chain ID and sets the first
     /// mint policy. One-time; minting stays disabled.
     ///
     /// Caller: the upgrade authority. It pays rent.

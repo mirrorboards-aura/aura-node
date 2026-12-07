@@ -20,8 +20,8 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 func TestStrictIDCodec(t *testing.T) {
@@ -305,7 +305,7 @@ func TestSettlementProofVectors(t *testing.T) {
 		require.NoError(t, err)
 
 		if name == "maximum_evidence" {
-			require.Len(t, value, 6519)
+			require.Len(t, value, 6453)
 		}
 
 		js, err := cdc.MarshalJSON(&settlement)

@@ -1,7 +1,7 @@
 import {
   Sink_Status as Status,
   TransferState,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { web3 } from "@coral-xyz/anchor";
 import {
   ACCOUNT_SIZE,
@@ -252,17 +252,17 @@ test("pause and caps wait without paying; invalid recipients still void", () => 
   );
 });
 
-test("records voided or refunded on Akash without a Solana status never mint", () => {
+test("records voided or refunded on Aura without a Solana status never mint", () => {
   assert.equal(
     unbackedMint({
       settlement: undefined,
       status: Status.STATUS_REFUND_PENDING,
     }),
-    "akash-voided-without-solana-status",
+    "aura-voided-without-solana-status",
   );
   assert.equal(
     unbackedMint({ settlement: undefined, status: Status.STATUS_REFUNDED }),
-    "akash-refunded-without-solana-status",
+    "aura-refunded-without-solana-status",
   );
   for (const status of [Status.STATUS_TRANSFER_PENDING, Status.STATUS_MINTED])
     assert.equal(unbackedMint({ settlement: undefined, status }), undefined);
@@ -364,7 +364,7 @@ test("the spend ledger stops paying past the limit and survives restarts", () =>
   assert.equal(restored.reset("all"), false);
 });
 
-test("the final Akash check binds the exact authorization, status and round and refuses unbacked mints", () => {
+test("the final Aura check binds the exact authorization, status and round and refuses unbacked mints", () => {
   const planned = TransferState.fromPartial({
     status: Status.STATUS_TRANSFER_PENDING,
   });
@@ -375,11 +375,11 @@ test("the final Akash check binds the exact authorization, status and round and 
   );
   assert.equal(
     finalCheck(planned, { ...planned, status: Status.STATUS_REFUND_PENDING }),
-    "akash-voided-without-solana-status",
+    "aura-voided-without-solana-status",
   );
   assert.equal(
     finalCheck(planned, { ...planned, status: Status.STATUS_REFUNDED }),
-    "akash-refunded-without-solana-status",
+    "aura-refunded-without-solana-status",
   );
   const ordered = TransferState.fromPartial({
     ...planned,
@@ -494,7 +494,7 @@ test("the bridge account names the light client and chain", () => {
     "light-client-mismatch",
   );
   assert.equal(
-    lightClientProblem(found, { chainId: "akash-1", pin: program })?.event,
+    lightClientProblem(found, { chainId: "aura-1", pin: program })?.event,
     "bridge-chain-mismatch",
   );
 });

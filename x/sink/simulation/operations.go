@@ -16,10 +16,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/simulation"
 	"github.com/mr-tron/base58"
 
-	types "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/x/sink/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 const (

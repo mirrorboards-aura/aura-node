@@ -1,6 +1,6 @@
 # Sink settlement reference
 
-The current service contract is [canonical Sink](sink-migration-v2.md). IDs contain owner, height and sequence. SDK types are `Sink_ID`, `Sink_Status`, `RecordData`, `ReporterPolicy`, `SolanaEvidence` and `TransferState` from the generated Akash v1 barrel.
+The current service contract is [canonical Sink](sink-migration-v2.md). IDs contain owner, height and sequence. SDK types are `Sink_ID`, `Sink_Status`, `RecordData`, `ReporterPolicy`, `SolanaEvidence` and `TransferState` from the generated Aura v1 barrel.
 
 `Transfer` accepts one composite ID. `Transfers` supports owner and financial-status filters with native pagination. Unfiltered global history is chronological. `Disputes` includes every held terminal record. `Account` exposes normalized account amount usage. `State` includes five financial amount/count pairs, the native `day` epoch, normalized send/refund usage and the canonical refund queue head. `Params` supplies params and `Reporters` (version 0) the current reporter policy.
 

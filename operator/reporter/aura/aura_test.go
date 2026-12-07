@@ -1,4 +1,4 @@
-package akash
+package aura
 
 import (
 	"bytes"
@@ -31,11 +31,11 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 // start is a whole second, so the freshness bounds are exact.
@@ -46,10 +46,10 @@ const (
 	// head is the latest height of the named scenarios.
 	head = int64(100)
 
-	pathState     = "/akash.sink.v1.Query/State"
-	pathParams    = "/akash.sink.v1.Query/Params"
-	pathReporters = "/akash.sink.v1.Query/Reporters"
-	pathTransfer  = "/akash.sink.v1.Query/Transfer"
+	pathState     = "/aura.sink.v1.Query/State"
+	pathParams    = "/aura.sink.v1.Query/Params"
+	pathReporters = "/aura.sink.v1.Query/Reporters"
+	pathTransfer  = "/aura.sink.v1.Query/Transfer"
 
 	codespaceSDK = "sdk"
 )
@@ -95,7 +95,7 @@ func owner(t *testing.T, b byte) (string, []byte) {
 	t.Helper()
 
 	raw := bytes.Repeat([]byte{b}, 20)
-	s, err := bech32.ConvertAndEncode("akash", raw)
+	s, err := bech32.ConvertAndEncode("aura", raw)
 	require.NoError(t, err)
 
 	return s, raw
@@ -115,7 +115,7 @@ func record(sc simnode.Scenario, id sinkid.ID, st sinkv1.Status, hold sinkv1.Hol
 		ID:         id.Proto(),
 		Data:       sinkv1.RecordData{Dest: solana.PublicKeyFromBytes(bytes.Repeat([]byte{id.OwnerBytes[0]}, 32)).String(), Amount: sdk.NewInt64Coin("uakt", 1_000)},
 		Status:     st,
-		Settlement: sinkv1.SettlementData{Round: 1, Policy: sc.Akash.Policies[len(sc.Akash.Policies)-1], Hold: hold},
+		Settlement: sinkv1.SettlementData{Round: 1, Policy: sc.Aura.Policies[len(sc.Aura.Policies)-1], Hold: hold},
 	}}
 }
 
@@ -138,7 +138,7 @@ func voteTx(t *testing.T, id sinkv1.ID, timeout time.Time) []byte {
 	b.SetGasLimit(500_000)
 	b.SetFeeAmount(sdk.NewCoins(sdk.NewInt64Coin("uakt", 5_000)))
 	require.NoError(t, b.SetSignatures(signing.SignatureV2{
-		PubKey: secp256k1.GenPrivKeyFromSecret([]byte("akash client test")).PubKey(),
+		PubKey: secp256k1.GenPrivKeyFromSecret([]byte("aura client test")).PubKey(),
 		Data:   &signing.SingleSignatureData{SignMode: signing.SignMode_SIGN_MODE_DIRECT, Signature: []byte("unverified")},
 	}))
 
@@ -157,16 +157,16 @@ func ids(list ...sinkid.ID) []string {
 	return out
 }
 
-func TestAkashFromTS(t *testing.T) {
+func TestAuraFromTS(t *testing.T) {
 	t.Run("queries sink state and transfer at one committed height; rejects stale/wrong-chain RPC", func(t *testing.T) {
 		sc := clean()
 		// CometBFT advertises 100 before the application commits it.
-		sc.Akash.AppHeight = head - 1
+		sc.Aura.AppHeight = head - 1
 		refund := newID(t, 0x31, 20, 1)
 		pending := record(sc, refund, sinkv1.StatusRefundPending, sinkv1.HoldNone)
 		pending.Transfer.Settlement.ChallengeEnd = start.Add(time.Hour).Unix()
-		sc.Akash.Transfers = append(sc.Akash.Transfers, pending)
-		first, err := sinkid.FromProto(sc.Akash.Transfers[0].Transfer.ID)
+		sc.Aura.Transfers = append(sc.Aura.Transfers, pending)
+		first, err := sinkid.FromProto(sc.Aura.Transfers[0].Transfer.ID)
 		require.NoError(t, err)
 
 		n, fake := startNode(t, sc, simnode.Options{})
@@ -189,7 +189,7 @@ func TestAkashFromTS(t *testing.T) {
 
 		transfer, err := c.Transfer(t.Context(), s.Height, first)
 		require.NoError(t, err)
-		require.Equal(t, sc.Akash.Transfers[0].Transfer, transfer)
+		require.Equal(t, sc.Aura.Transfers[0].Transfer, transfer)
 		for _, path := range []string{pathState, pathParams, pathReporters, pathTransfer} {
 			require.Equal(t, 1, n.Calls(path), path)
 		}
@@ -210,84 +210,84 @@ func TestAkashFromTS(t *testing.T) {
 		_, err = c.AccountNumber(t.Context(), bytes.Repeat([]byte{0x99}, 20))
 		require.EqualError(t, err, "reporter account not found")
 
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.State.RefundUsage.Epoch-- })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.State.RefundUsage.Epoch-- })
 		_, err = latest()
 		require.EqualError(t, err, "quota usage epoch mismatch")
 
 		n.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.State.Epoch, sc.Akash.State.SendUsage.Epoch, sc.Akash.State.RefundUsage.Epoch = 0, 0, 0
+			sc.Aura.State.Epoch, sc.Aura.State.SendUsage.Epoch, sc.Aura.State.RefundUsage.Epoch = 0, 0, 0
 		})
 		s, err = latest()
 		require.NoError(t, err)
 		require.Zero(t, s.Epoch)
 
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.State.RefundUsage.Amount = sdk.NewInt64Coin("uakt", 1) })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.State.RefundUsage.Amount = sdk.NewInt64Coin("uakt", 1) })
 		_, err = latest()
 		require.EqualError(t, err, "usage before quota epoch starts")
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.State.RefundUsage.Amount = sdk.NewInt64Coin("uakt", 0) })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.State.RefundUsage.Amount = sdk.NewInt64Coin("uakt", 0) })
 
 		n.Mutate(func(sc *simnode.Scenario) {
 			e := uint64(math.MaxInt64) + 1
-			sc.Akash.State.Epoch, sc.Akash.State.SendUsage.Epoch, sc.Akash.State.RefundUsage.Epoch = e, e, e
+			sc.Aura.State.Epoch, sc.Aura.State.SendUsage.Epoch, sc.Aura.State.RefundUsage.Epoch = e, e, e
 		})
 		_, err = latest()
 		require.EqualError(t, err, "invalid quota epoch")
 		n.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.State.Epoch, sc.Akash.State.SendUsage.Epoch, sc.Akash.State.RefundUsage.Epoch = 7, 7, 7
+			sc.Aura.State.Epoch, sc.Aura.State.SendUsage.Epoch, sc.Aura.State.RefundUsage.Epoch = 7, 7, 7
 		})
 
-		policies := sc.Akash.Policies
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.Policies = nil })
+		policies := sc.Aura.Policies
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.Policies = nil })
 		_, err = latest()
 		require.EqualError(t, err, "missing current reporter policy")
 		n.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.Policies = []sinkv1.ReporterPolicy{{Members: policies[0].Members}}
+			sc.Aura.Policies = []sinkv1.ReporterPolicy{{Members: policies[0].Members}}
 		})
 		_, err = latest()
 		require.EqualError(t, err, "missing sink state")
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.Policies = policies })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.Policies = policies })
 
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.EchoOffset = 1 })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.EchoOffset = 1 })
 		_, err = latest()
-		require.EqualError(t, err, "Akash query height mismatch")
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.EchoOffset = 0 })
+		require.EqualError(t, err, "Aura query height mismatch")
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.EchoOffset = 0 })
 
 		s, err = latest()
 		require.NoError(t, err)
 		require.EqualValues(t, 7, s.Epoch)
 
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.ChainID = "other-chain" })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.ChainID = "other-chain" })
 		_, err = latest()
-		require.EqualError(t, err, "wrong Akash chain")
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.ChainID = simnode.ChainID })
+		require.EqualError(t, err, "wrong Aura chain")
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.ChainID = simnode.ChainID })
 
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.CatchingUp = true })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.CatchingUp = true })
 		_, err = latest()
-		require.EqualError(t, err, "Akash node is syncing")
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.CatchingUp = false })
+		require.EqualError(t, err, "Aura node is syncing")
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.CatchingUp = false })
 
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.BlockTimes[head] = -time.Hour })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.BlockTimes[head] = -time.Hour })
 		_, err = latest()
-		require.EqualError(t, err, "stale Akash node")
+		require.EqualError(t, err, "stale Aura node")
 
 		// The committed height's own block must be fresh too.
 		n.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.BlockTimes[head] = 0
-			sc.Akash.BlockTimes[head-1] = -2 * time.Minute
+			sc.Aura.BlockTimes[head] = 0
+			sc.Aura.BlockTimes[head-1] = -2 * time.Minute
 		})
 		_, err = latest()
-		require.EqualError(t, err, "stale Akash committed state")
+		require.EqualError(t, err, "stale Aura committed state")
 
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.AppHeight = 1 })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.AppHeight = 1 })
 		_, err = latest()
-		require.EqualError(t, err, "Akash node has no queryable committed state")
+		require.EqualError(t, err, "Aura node has no queryable committed state")
 	})
 
 	t.Run("chronological discovery reuses the server's last-page cursor and finds later earlier-sorting owners", func(t *testing.T) {
 		sc := clean()
 		first, second, third := newID(t, 0x09, 10, 1), newID(t, 0x09, 10, 2), newID(t, 0x09, 10, 3)
 		later := newID(t, 0x01, 11, 1)
-		sc.Akash.Transfers = []simnode.Transfer{
+		sc.Aura.Transfers = []simnode.Transfer{
 			record(sc, first, sinkv1.StatusMinted, sinkv1.HoldNone),
 			record(sc, second, sinkv1.StatusMinted, sinkv1.HoldNone),
 			record(sc, third, sinkv1.StatusMinted, sinkv1.HoldNone),
@@ -315,14 +315,14 @@ func TestAkashFromTS(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, again.IDs)
 
-		n.Mutate(func(sc *simnode.Scenario) { sc.Akash.Transfers = append(sc.Akash.Transfers, laterRecord) })
+		n.Mutate(func(sc *simnode.Scenario) { sc.Aura.Transfers = append(sc.Aura.Transfers, laterRecord) })
 		next, err := c.Audit(t.Context(), head, end.Cursor, 2)
 		require.NoError(t, err)
 		require.Equal(t, ids(later), ids(next.IDs...))
 		require.Equal(t, later.String(), next.Cursor.LastID.String())
 
 		n.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.Transfers = []simnode.Transfer{sc.Akash.Transfers[0], sc.Akash.Transfers[1], laterRecord}
+			sc.Aura.Transfers = []simnode.Transfer{sc.Aura.Transfers[0], sc.Aura.Transfers[1], laterRecord}
 		})
 		_, err = c.Audit(t.Context(), head, end.Cursor, 2)
 		require.ErrorContains(t, err, "checkpoint disappeared")
@@ -403,9 +403,9 @@ func TestAkashFromTS(t *testing.T) {
 		require.Equal(t, rows[total-1].String(), history[total-1].String())
 
 		sc := clean()
-		sc.Akash.Transfers = make([]simnode.Transfer, total)
+		sc.Aura.Transfers = make([]simnode.Transfer, total)
 		for i, id := range rows {
-			sc.Akash.Transfers[i] = record(sc, id, sinkv1.StatusTransferPending, sinkv1.HoldNone)
+			sc.Aura.Transfers[i] = record(sc, id, sinkv1.StatusTransferPending, sinkv1.HoldNone)
 		}
 		n, fake := startNode(t, sc, simnode.Options{})
 		c := dial(t, options(n, fake))
@@ -472,28 +472,28 @@ func TestBlockChecks(t *testing.T) {
 	header := cmttypes.Header{ChainID: simnode.ChainID, Height: 42, Time: start}
 
 	require.NoError(t, c.checkBlock(42, header))
-	require.EqualError(t, c.checkBlock(43, header), "Akash block height mismatch")
+	require.EqualError(t, c.checkBlock(43, header), "Aura block height mismatch")
 	header.ChainID = "other-chain"
-	require.EqualError(t, c.checkBlock(42, header), "wrong Akash block chain")
+	require.EqualError(t, c.checkBlock(42, header), "wrong Aura block chain")
 	header.ChainID = simnode.ChainID
 	header.Time = start.Add(-61 * time.Second)
-	require.EqualError(t, c.checkBlock(42, header), "stale Akash committed state")
+	require.EqualError(t, c.checkBlock(42, header), "stale Aura committed state")
 }
 
 func TestDialRejectsDifferentNodes(t *testing.T) {
 	a, fake := startNode(t, clean(), simnode.Options{})
 	other := clean()
-	other.Akash.NodeID = "ffffffffffffffffffffffffffffffffffffffff"
+	other.Aura.NodeID = "ffffffffffffffffffffffffffffffffffffffff"
 	b, _ := startNode(t, other, simnode.Options{})
 
 	opts := options(a, fake)
 	opts.GRPCAddr = b.GRPCAddr
 	_, err := Dial(t.Context(), opts)
-	require.EqualError(t, err, "Akash RPC and gRPC endpoints are different nodes")
+	require.EqualError(t, err, "Aura RPC and gRPC endpoints are different nodes")
 }
 
 func TestTrackerRefreshAtMostOncePerInterval(t *testing.T) {
-	n, fake := startNode(t, clean(), simnode.Options{AkashLatency: 20 * time.Millisecond})
+	n, fake := startNode(t, clean(), simnode.Options{AuraLatency: 20 * time.Millisecond})
 	c := dial(t, options(n, fake))
 	before := n.Calls("status")
 
@@ -656,7 +656,7 @@ func TestBlockMaxGas(t *testing.T) {
 	require.Equal(t, int64(-1), got, "unlimited")
 
 	sc := clean()
-	sc.Akash.BlockMaxGas = 5_000_000
+	sc.Aura.BlockMaxGas = 5_000_000
 	n, fake = startNode(t, sc, simnode.Options{})
 	got, err = dial(t, options(n, fake)).BlockMaxGas(t.Context())
 	require.NoError(t, err)
@@ -664,22 +664,22 @@ func TestBlockMaxGas(t *testing.T) {
 }
 
 func TestTrackerCachesFailure(t *testing.T) {
-	n, fake := startNode(t, simnode.Scenarios()["stale-akash"](), simnode.Options{})
+	n, fake := startNode(t, simnode.Scenarios()["stale-aura"](), simnode.Options{})
 	c := dial(t, options(n, fake))
 	before := n.Calls("status")
 
 	_, err := c.Latest(t.Context())
-	require.EqualError(t, err, "stale Akash node")
+	require.EqualError(t, err, "stale Aura node")
 	fake.Advance(999 * time.Millisecond)
 	_, err = c.Latest(t.Context())
-	require.EqualError(t, err, "stale Akash node")
+	require.EqualError(t, err, "stale Aura node")
 	require.Equal(t, 1, n.Calls("status")-before)
 }
 
 func TestTrackerAcceptsLowerHeight(t *testing.T) {
 	sc := clean()
-	sc.Akash.Height = 10
-	sc.Akash.BlockTimes = map[int64]time.Duration{8: -13 * time.Second, 9: -7 * time.Second, 10: -time.Second}
+	sc.Aura.Height = 10
+	sc.Aura.BlockTimes = map[int64]time.Duration{8: -13 * time.Second, 9: -7 * time.Second, 10: -time.Second}
 	n, fake := startNode(t, sc, simnode.Options{})
 	c := dial(t, options(n, fake))
 
@@ -703,13 +703,13 @@ func TestFreshnessWindow(t *testing.T) {
 		err    string
 	}{
 		{"ten seconds ahead", 10 * time.Second, ""},
-		{"eleven seconds ahead", 11 * time.Second, "stale Akash node"},
+		{"eleven seconds ahead", 11 * time.Second, "stale Aura node"},
 		{"max-age old", -testMaxAge, ""},
-		{"past max-age", -testMaxAge - time.Second, "stale Akash node"},
+		{"past max-age", -testMaxAge - time.Second, "stale Aura node"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sc := clean()
-			sc.Akash.BlockTimes[head] = tc.offset
+			sc.Aura.BlockTimes[head] = tc.offset
 			n, fake := startNode(t, sc, simnode.Options{})
 			c := dial(t, options(n, fake))
 
@@ -726,18 +726,18 @@ func TestFreshnessWindow(t *testing.T) {
 
 func TestHeightEchoMismatch(t *testing.T) {
 	sc := clean()
-	sc.Akash.EchoOffset = 1
-	first, err := sinkid.FromProto(sc.Akash.Transfers[0].Transfer.ID)
+	sc.Aura.EchoOffset = 1
+	first, err := sinkid.FromProto(sc.Aura.Transfers[0].Transfer.ID)
 	require.NoError(t, err)
 	n, fake := startNode(t, sc, simnode.Options{})
 	c := dial(t, options(n, fake))
 
 	_, err = c.Latest(t.Context())
-	require.EqualError(t, err, "Akash query height mismatch")
+	require.EqualError(t, err, "Aura query height mismatch")
 	_, err = c.Transfer(t.Context(), head, first)
-	require.EqualError(t, err, "Akash transfer query height mismatch")
+	require.EqualError(t, err, "Aura transfer query height mismatch")
 	_, err = c.Audit(t.Context(), head, nil, 10)
-	require.EqualError(t, err, "Akash transfers query height mismatch")
+	require.EqualError(t, err, "Aura transfers query height mismatch")
 }
 
 func TestMergeOrder(t *testing.T) {
@@ -748,7 +748,7 @@ func TestMergeOrder(t *testing.T) {
 	refund := newID(t, 0x23, 3, 1)
 	voided := newID(t, 0x24, 2, 1)
 	pendingA, pendingB := newID(t, 0x25, 1, 1), newID(t, 0x26, 1, 1)
-	sc.Akash.Transfers = []simnode.Transfer{
+	sc.Aura.Transfers = []simnode.Transfer{
 		record(sc, pendingB, sinkv1.StatusTransferPending, sinkv1.HoldNone),
 		record(sc, voided, sinkv1.StatusVoided, sinkv1.HoldNone),
 		record(sc, heldRefund, sinkv1.StatusRefundPending, sinkv1.HoldVeto),
@@ -848,7 +848,7 @@ func TestBroadcastInCache(t *testing.T) {
 	sc := clean()
 	n, fake := startNode(t, sc, simnode.Options{})
 	c := dial(t, options(n, fake))
-	raw := voteTx(t, sc.Akash.Transfers[0].Transfer.ID, start.Add(time.Minute))
+	raw := voteTx(t, sc.Aura.Transfers[0].Transfer.ID, start.Add(time.Minute))
 	hash := sha256.Sum256(raw)
 
 	first, err := c.BroadcastSync(t.Context(), raw)
@@ -863,9 +863,9 @@ func TestBroadcastInCache(t *testing.T) {
 
 	// A CheckTx rejection is a result, not an error.
 	n.Mutate(func(sc *simnode.Scenario) {
-		sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultReject, Code: 5, Codespace: codespaceSDK, Log: "insufficient funds"}}
+		sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultReject, Code: 5, Codespace: codespaceSDK, Log: "insufficient funds"}}
 	})
-	rejected, err := c.BroadcastSync(t.Context(), voteTx(t, sc.Akash.Transfers[0].Transfer.ID, start.Add(time.Minute+time.Millisecond)))
+	rejected, err := c.BroadcastSync(t.Context(), voteTx(t, sc.Aura.Transfers[0].Transfer.ID, start.Add(time.Minute+time.Millisecond)))
 	require.NoError(t, err)
 	require.Equal(t, uint32(5), rejected.Code)
 	require.Equal(t, codespaceSDK, rejected.Codespace)
@@ -873,15 +873,15 @@ func TestBroadcastInCache(t *testing.T) {
 
 	// A lost connection is a transport error.
 	n.Mutate(func(sc *simnode.Scenario) {
-		sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultTransport}}
+		sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultTransport}}
 	})
-	_, err = c.BroadcastSync(t.Context(), voteTx(t, sc.Akash.Transfers[0].Transfer.ID, start.Add(time.Minute+2*time.Millisecond)))
+	_, err = c.BroadcastSync(t.Context(), voteTx(t, sc.Aura.Transfers[0].Transfer.ID, start.Add(time.Minute+2*time.Millisecond)))
 	require.Error(t, err)
 }
 
 func TestTxResultCodespace(t *testing.T) {
 	sc := clean()
-	sc.Akash.Deliveries = []simnode.Delivery{
+	sc.Aura.Deliveries = []simnode.Delivery{
 		{Code: 18, Codespace: codespaceSDK, Log: "failed to add unordered nonce: sender has already used timeout"},
 		{Code: 18, Codespace: "sink", Log: "other module error"},
 	}
@@ -889,7 +889,7 @@ func TestTxResultCodespace(t *testing.T) {
 	c := dial(t, options(n, fake))
 	require.True(t, c.TxIndexEnabled())
 
-	id := sc.Akash.Transfers[0].Transfer.ID
+	id := sc.Aura.Transfers[0].Transfer.ID
 	sdkTx, err := c.BroadcastSync(t.Context(), voteTx(t, id, start.Add(time.Minute)))
 	require.NoError(t, err)
 	require.Zero(t, sdkTx.Code, sdkTx.Log)
@@ -914,7 +914,7 @@ func TestTxResultCodespace(t *testing.T) {
 
 	// A node without a transaction index says so at Dial, and its tx lookups fail.
 	noIndex := clean()
-	noIndex.Akash.NoTxIndex = true
+	noIndex.Aura.NoTxIndex = true
 	m, mfake := startNode(t, noIndex, simnode.Options{})
 	d := dial(t, options(m, mfake))
 	require.False(t, d.TxIndexEnabled())
@@ -924,11 +924,11 @@ func TestTxResultCodespace(t *testing.T) {
 
 func TestTxIndexedBelow(t *testing.T) {
 	sc := clean()
-	sc.Akash.IndexLag = 1
+	sc.Aura.IndexLag = 1
 	n, fake := startNode(t, sc, simnode.Options{})
 	c := dial(t, options(n, fake))
 
-	sent, err := c.BroadcastSync(t.Context(), voteTx(t, sc.Akash.Transfers[0].Transfer.ID, start.Add(time.Minute)))
+	sent, err := c.BroadcastSync(t.Context(), voteTx(t, sc.Aura.Transfers[0].Transfer.ID, start.Add(time.Minute)))
 	require.NoError(t, err)
 	require.Zero(t, sent.Code, sent.Log)
 	n.CommitBlock() // includes the vote at head+1; the indexes stop at head
@@ -943,7 +943,7 @@ func TestTxIndexedBelow(t *testing.T) {
 	require.Nil(t, got, "the vote lies above the index")
 	require.True(t, indexed, "every block below head is indexed")
 
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.IndexLag = 0 })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.IndexLag = 0 })
 	got, indexed, err = c.TxIndexedBelow(t.Context(), sent.Hash, head+1)
 	require.NoError(t, err)
 	require.Equal(t, &TxResult{Height: head + 1}, got)
@@ -951,20 +951,20 @@ func TestTxIndexedBelow(t *testing.T) {
 
 	// Answers in reverse order, which JSON-RPC allows, fail the lookup rather than read as an indexed block without
 	// the vote.
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.ReverseBatches = true })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.ReverseBatches = true })
 	_, _, err = c.TxIndexedBelow(t.Context(), sent.Hash, head+1)
 	require.Error(t, err)
 
 	// A gateway's refusal of the batch fails the lookup rather than read as an index not there yet.
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.ReverseBatches, sc.Akash.RefuseBatches = false, true })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.ReverseBatches, sc.Aura.RefuseBatches = false, true })
 	_, _, err = c.TxIndexedBelow(t.Context(), sent.Hash, head+1)
 	require.ErrorContains(t, err, "batch requests are not supported")
 }
 
 func TestSimulate(t *testing.T) {
 	sc := clean()
-	id := sc.Akash.Transfers[0].Transfer.ID
-	sc.Akash.SimFailures = []simnode.SimFailure{{ID: sc.Akash.Transfers[1].Transfer.ID.Owner + "/11/1", Error: "injected failure"}}
+	id := sc.Aura.Transfers[0].Transfer.ID
+	sc.Aura.SimFailures = []simnode.SimFailure{{ID: sc.Aura.Transfers[1].Transfer.ID.Owner + "/11/1", Error: "injected failure"}}
 	n, fake := startNode(t, sc, simnode.Options{})
 	c := dial(t, options(n, fake))
 
@@ -972,7 +972,7 @@ func TestSimulate(t *testing.T) {
 	require.NoError(t, err)
 	require.Positive(t, gas)
 
-	_, err = c.Simulate(t.Context(), voteTx(t, sc.Akash.Transfers[1].Transfer.ID, start.Add(time.Minute)))
+	_, err = c.Simulate(t.Context(), voteTx(t, sc.Aura.Transfers[1].Transfer.ID, start.Add(time.Minute)))
 	require.ErrorContains(t, err, "message index: 0")
 	require.ErrorContains(t, err, "injected failure")
 }

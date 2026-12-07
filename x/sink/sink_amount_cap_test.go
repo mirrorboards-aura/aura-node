@@ -10,7 +10,7 @@ import (
 	"github.com/mr-tron/base58"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 func (h *testSuite) depositFrom(t *testing.T, key *secp256k1.PrivKey, amount int64) *abci.ExecTxResult {
@@ -97,10 +97,10 @@ func TestSinkEpochAmountPerAccount(t *testing.T) {
 	require.Zero(t, res.Code, res.Log)
 	require.Equal(t, coin(110), h.usage(h.sender).EpochSent)
 	ctx := h.ctx().WithBlockTime(epoch.StartTime)
-	_, err := h.a.Keepers.Akash.Sink.NewQuerier().Account(ctx, &types.QueryAccountRequest{Owner: h.sender.String()})
+	_, err := h.a.Keepers.Aura.Sink.NewQuerier().Account(ctx, &types.QueryAccountRequest{Owner: h.sender.String()})
 	require.NoError(t, err)
 	future := h.ctx().WithBlockTime(h.now.Add(24 * time.Hour))
-	q := h.a.Keepers.Akash.Sink.NewQuerier()
+	q := h.a.Keepers.Aura.Sink.NewQuerier()
 	a, err := q.Account(future, &types.QueryAccountRequest{Owner: h.sender.String()})
 	require.NoError(t, err)
 	require.Equal(t, coin(110), a.Usage.EpochSent)

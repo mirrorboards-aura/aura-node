@@ -1,5 +1,5 @@
 // Generates local IAVL + multistore ICS23 proofs. This does not create a signed
-// Akash header; tests explicitly initialize a trusted checkpoint with this root.
+// Aura header; tests explicitly initialize a trusted checkpoint with this root.
 package main
 
 import (

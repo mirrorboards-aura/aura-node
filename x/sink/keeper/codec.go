@@ -8,9 +8,9 @@ import (
 	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/util/validation"
+	"github.com/mirrorboards-aura/aura-node/util/validation"
 )
 
 type recordIDCodec struct{}

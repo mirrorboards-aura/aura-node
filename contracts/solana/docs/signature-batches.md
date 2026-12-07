@@ -28,7 +28,7 @@ limit. The relayer then drops that packet instead of retrying it forever; later
 packets fail the same way until the validator set shrinks or a verifier change
 raises the limit.
 
-Akash mainnet has 100 active validators. Commits above 128 signatures exhaust
+Aura mainnet has 100 active validators. Commits above 128 signatures exhaust
 compute or heap before the batch limit matters: 129/129 runs out of compute and
 134/200 out of heap, so a set above 100 needs quorum-only commits; see
 [sets above 100 validators](header-scaling.md#sets-above-100-validators). The
@@ -44,5 +44,5 @@ signatures per batch, so assembly reads two batches, and checks that a
 - The actual precompile must reject invalid signatures and substitution attempts. Missing precompiles, mismatched hashes, foreign writers, duplicate inserts and capacity overflow must leave correct state.
 - Malformed account layout, owner, discriminator, PDA, version and counts must fail before any hash is trusted.
 - Interrupted uploads, assembly and cleanup must resume without duplicate issuance or lost deposit refunds.
-- Live Akash deposits, mint/void proofs, reporter settlement and restart must continue through the shared uploader.
+- Live Aura deposits, mint/void proofs, reporter settlement and restart must continue through the shared uploader.
 - Conflicting-header and expiry tests must preserve the original consensus safety rules.

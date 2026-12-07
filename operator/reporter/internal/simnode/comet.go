@@ -29,12 +29,12 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 )
 
-// Versions the node reports, as an akash node on CometBFT 0.38 does.
+// Versions the node reports, as an aura node on CometBFT 0.38 does.
 const (
 	cometVersion  = "0.38.26"
 	p2pProtocol   = 8
 	blockProtocol = 11
-	appName       = "akash"
+	appName       = "aura"
 	listenAddr    = "tcp://0.0.0.0:26656"
 	nodeMoniker   = "simnode"
 	txIndexOn     = "on"
@@ -62,7 +62,7 @@ func (n *Node) cometHandler() http.Handler {
 	}, log.NewNopLogger())
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if delay(r.Context(), n.opts.AkashLatency) != nil {
+		if delay(r.Context(), n.opts.AuraLatency) != nil {
 			return
 		}
 		n.serveBatchFaults(mux, w, r)
@@ -73,7 +73,7 @@ func (n *Node) cometHandler() http.Handler {
 // ask.
 func (n *Node) serveBatchFaults(mux http.Handler, w http.ResponseWriter, r *http.Request) {
 	n.mu.RLock()
-	refuse, reverse := n.sc.Akash.RefuseBatches, n.sc.Akash.ReverseBatches
+	refuse, reverse := n.sc.Aura.RefuseBatches, n.sc.Aura.ReverseBatches
 	n.mu.RUnlock()
 	if !refuse && !reverse {
 		mux.ServeHTTP(w, r)
@@ -117,7 +117,7 @@ func (n *Node) serveBatchFaults(mux http.Handler, w http.ResponseWriter, r *http
 }
 
 func digest(kind string, h int64) cmtbytes.HexBytes {
-	sum := sha256.Sum256([]byte("simnode akash " + kind + " " + strconv.FormatInt(h, 10)))
+	sum := sha256.Sum256([]byte("simnode aura " + kind + " " + strconv.FormatInt(h, 10)))
 	return sum[:]
 }
 
@@ -131,15 +131,15 @@ func blockID(h int64) cmttypes.BlockID {
 
 func (n *Node) nodeInfo() p2p.DefaultNodeInfo {
 	index := txIndexOn
-	if n.sc.Akash.NoTxIndex {
+	if n.sc.Aura.NoTxIndex {
 		index = txIndexOff
 	}
 
 	return p2p.DefaultNodeInfo{
 		ProtocolVersion: p2p.NewProtocolVersion(p2pProtocol, blockProtocol, 0),
-		DefaultNodeID:   p2p.ID(n.sc.Akash.NodeID),
+		DefaultNodeID:   p2p.ID(n.sc.Aura.NodeID),
 		ListenAddr:      listenAddr,
-		Network:         n.sc.Akash.ChainID,
+		Network:         n.sc.Aura.ChainID,
 		Version:         cometVersion,
 		Channels:        consensusChannels,
 		Moniker:         nodeMoniker,
@@ -153,8 +153,8 @@ func (n *Node) status(*rpctypes.Context) (*ctypes.ResultStatus, error) {
 	defer n.mu.RUnlock()
 
 	h := n.servedHeight()
-	t, _ := n.akashBlockTime(h)
-	earliest, _ := n.akashBlockTime(n.ak.earliest)
+	t, _ := n.auraBlockTime(h)
+	earliest, _ := n.auraBlockTime(n.ak.earliest)
 
 	return &ctypes.ResultStatus{
 		NodeInfo: n.nodeInfo(),
@@ -167,7 +167,7 @@ func (n *Node) status(*rpctypes.Context) (*ctypes.ResultStatus, error) {
 			EarliestAppHash:     digest("app", n.ak.earliest),
 			EarliestBlockHeight: n.ak.earliest,
 			EarliestBlockTime:   earliest,
-			CatchingUp:          n.sc.Akash.CatchingUp,
+			CatchingUp:          n.sc.Aura.CatchingUp,
 		},
 		ValidatorInfo: ctypes.ValidatorInfo{Address: validatorKey.Address(), PubKey: validatorKey},
 	}, nil
@@ -208,7 +208,7 @@ func (n *Node) block(_ *rpctypes.Context, heightPtr *int64) (*ctypes.ResultBlock
 
 // blockAt builds the block at height h; the caller holds n.mu for reading.
 func (n *Node) blockAt(h int64) (*ctypes.ResultBlock, error) {
-	t, ok := n.akashBlockTime(h)
+	t, ok := n.auraBlockTime(h)
 	if !ok || h < n.ak.earliest {
 		return nil, fmt.Errorf("height %d is not available, lowest height is %d", h, n.ak.earliest)
 	}
@@ -221,7 +221,7 @@ func (n *Node) blockAt(h int64) (*ctypes.ResultBlock, error) {
 	block := &cmttypes.Block{
 		Header: cmttypes.Header{
 			Version:            cmtversion.Consensus{Block: blockProtocol},
-			ChainID:            n.sc.Akash.ChainID,
+			ChainID:            n.sc.Aura.ChainID,
 			Height:             h,
 			Time:               t,
 			LastBlockID:        blockID(h - 1),
@@ -264,7 +264,7 @@ func (n *Node) query(path string, data []byte, height int64) *abci.ResponseQuery
 		return sdkerrors.QueryResult(err, false)
 	}
 
-	t, _ := n.akashBlockTime(h)
+	t, _ := n.auraBlockTime(h)
 	res, err := handler(withView(context.Background(), view{height: h, time: t}), data)
 	if err != nil {
 		r := sdkerrors.QueryResult(grpcErrorToSDK(err), false)
@@ -273,7 +273,7 @@ func (n *Node) query(path string, data []byte, height int64) *abci.ResponseQuery
 		return r
 	}
 
-	return &abci.ResponseQuery{Height: h + n.sc.Akash.EchoOffset, Value: res}
+	return &abci.ResponseQuery{Height: h + n.sc.Aura.EchoOffset, Value: res}
 }
 
 func (n *Node) broadcastTxSync(_ *rpctypes.Context, raw cmttypes.Tx) (*ctypes.ResultBroadcastTx, error) {
@@ -297,9 +297,9 @@ func (n *Node) admit(raw cmttypes.Tx) (res *ctypes.ResultBroadcastTx, abort bool
 	n.ak.broadcasts = append(n.ak.broadcasts, append([]byte(nil), raw...))
 
 	var fault BroadcastFault
-	if len(n.sc.Akash.BroadcastFaults) > 0 {
-		fault = n.sc.Akash.BroadcastFaults[0]
-		n.sc.Akash.BroadcastFaults = n.sc.Akash.BroadcastFaults[1:]
+	if len(n.sc.Aura.BroadcastFaults) > 0 {
+		fault = n.sc.Aura.BroadcastFaults[0]
+		n.sc.Aura.BroadcastFaults = n.sc.Aura.BroadcastFaults[1:]
 	}
 
 	tx := decodeTx(raw)
@@ -337,7 +337,7 @@ func (n *Node) tx(_ *rpctypes.Context, hash []byte, _ bool) (*ctypes.ResultTx, e
 	n.mu.RLock()
 	defer n.mu.RUnlock()
 
-	if n.sc.Akash.NoTxIndex {
+	if n.sc.Aura.NoTxIndex {
 		return nil, errors.New("transaction indexing is disabled")
 	}
 
@@ -363,7 +363,7 @@ func (n *Node) txSearch(_ *rpctypes.Context, query string, _ bool, _, _ *int, _ 
 	n.mu.RLock()
 	defer n.mu.RUnlock()
 
-	if n.sc.Akash.NoTxIndex {
+	if n.sc.Aura.NoTxIndex {
 		return nil, errors.New("transaction indexing is disabled")
 	}
 
@@ -388,7 +388,7 @@ func (n *Node) blockSearch(_ *rpctypes.Context, query string, _, _ *int, _ strin
 	n.mu.RLock()
 	defer n.mu.RUnlock()
 
-	if n.sc.Akash.NoTxIndex {
+	if n.sc.Aura.NoTxIndex {
 		return nil, errors.New("block indexing is disabled")
 	}
 
@@ -404,12 +404,12 @@ func (n *Node) blockSearch(_ *rpctypes.Context, query string, _, _ *int, _ strin
 
 // indexedHeight is the highest block the block index holds, IndexLag blocks below the served height; the caller holds
 // n.mu for reading. A pruned height is not found, where CometBFT counts it with no block, which reads the same.
-func (n *Node) indexedHeight() int64 { return n.servedHeight() - max(n.sc.Akash.IndexLag, 0) }
+func (n *Node) indexedHeight() int64 { return n.servedHeight() - max(n.sc.Aura.IndexLag, 0) }
 
 // indexedTx is the indexed result of the transaction hash, or nil; the caller holds n.mu for reading.
 func (n *Node) indexedTx(hash []byte) *ctypes.ResultTx {
 	txIndexed := n.indexedHeight()
-	if n.sc.Akash.TxIndexBehind {
+	if n.sc.Aura.TxIndexBehind {
 		txIndexed--
 	}
 

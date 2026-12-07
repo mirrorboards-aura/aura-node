@@ -7,11 +7,11 @@ import (
 	"io"
 	"time"
 
-	certerrors "pkg.akt.dev/node/v2/x/cert/errors"
+	certerrors "github.com/mirrorboards-aura/aura-node/x/cert/errors"
 
 	"github.com/cosmos/cosmos-sdk/client"
 
-	ctypes "pkg.akt.dev/go/node/cert/v1"
+	ctypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 )
 
 // LoadAndQueryCertificateForAccount wraps LoadAndQueryPEMForAccount and tls.X509KeyPair

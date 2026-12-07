@@ -33,7 +33,7 @@ import {
   RecordData,
   SettlementData,
   Sink_Status as Status,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import {
   emittedEvent,
   rejectsWithAnchorCode,
@@ -50,7 +50,7 @@ const transferKey = (sequence: number) =>
 const settlementKey = (sequence: number) =>
   canonicalSettlementKey(testId(sequence, 41n), Status.STATUS_VOIDED);
 const HEIGHT = new BN(42);
-const CHAIN = "akash-local-1";
+const CHAIN = "aura-local-1";
 // Upstream's test-cpi-proxy at the pinned revision; scripts/test-contract.sh loads it.
 const CPI_PROXY = new web3.PublicKey(
   "CtQLLKbDMt1XVNXtLKJEt1K8cstbckjqE6zyFqR37KTc",
@@ -247,7 +247,7 @@ export async function runBridgeTests(t: TestContext) {
     })
     .rpc();
 
-  // This is a deliberately chosen local checkpoint, not an authenticated Akash block.
+  // This is a deliberately chosen local checkpoint, not an authenticated Aura block.
   const clock = await connection.getAccountInfo(web3.SYSVAR_CLOCK_PUBKEY);
   assert.ok(clock);
   const timestamp = Number(clock.data.readBigInt64LE(32));
@@ -1422,7 +1422,7 @@ export async function runBridgeTests(t: TestContext) {
         programId: program.programId,
         mint,
         lightClientProgram: client.programId,
-        akashChainId: CHAIN,
+        auraChainId: CHAIN,
         maxAgeSeconds: 600,
       });
       for (const id of [3, 4]) {

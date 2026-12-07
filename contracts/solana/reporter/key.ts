@@ -18,7 +18,7 @@ export async function loadSigner(path: string, expected?: string) {
       "key file must contain a 32-byte lowercase hex secp256k1 key",
     );
     const key = Buffer.from(raw, "hex");
-    const wallet = await DirectSecp256k1Wallet.fromKey(key, "akash");
+    const wallet = await DirectSecp256k1Wallet.fromKey(key, "aura");
     // The wallet retains the key for signing; never write it to output.
     if (expected) {
       assert.equal(

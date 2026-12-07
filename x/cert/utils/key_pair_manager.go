@@ -25,9 +25,9 @@ import (
 	sdkclient "github.com/cosmos/cosmos-sdk/client"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	types "pkg.akt.dev/go/node/cert/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 
-	certerrors "pkg.akt.dev/node/v2/x/cert/errors"
+	certerrors "github.com/mirrorboards-aura/aura-node/x/cert/errors"
 )
 
 var (

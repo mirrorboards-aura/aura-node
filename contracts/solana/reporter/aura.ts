@@ -28,7 +28,7 @@ import {
   QueryReportersResponse,
   QueryTransferRequest,
   QueryTransferResponse,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { sinkRegistry } from "../shared/sink";
 import { coinAmount, decodeRecord } from "../shared/proof";
 import {
@@ -43,13 +43,13 @@ export class SinkRecordNotFoundError extends Error {}
 
 export function reporterRegistry() {
   const registry = sinkRegistry();
-  registry.register("/akash.sink.v1.MsgReportOutcome", MsgReportOutcome);
-  registry.register("/akash.sink.v1.MsgVetoVoid", MsgVetoVoid);
-  registry.register("/akash.sink.v1.MsgFinalizeRefund", MsgFinalizeRefund);
+  registry.register("/aura.sink.v1.MsgReportOutcome", MsgReportOutcome);
+  registry.register("/aura.sink.v1.MsgVetoVoid", MsgVetoVoid);
+  registry.register("/aura.sink.v1.MsgFinalizeRefund", MsgFinalizeRefund);
   return registry;
 }
 
-export class AkashClient {
+export class AuraClient {
   readonly comet: Comet38Client;
   private readonly query: QueryClient;
   constructor(
@@ -66,12 +66,12 @@ export class AkashClient {
 
   async state() {
     const status = await this.comet.status();
-    assert.equal(status.nodeInfo.network, this.chainId, "wrong Akash chain");
-    assert.ok(!status.syncInfo.catchingUp, "Akash node is syncing");
+    assert.equal(status.nodeInfo.network, this.chainId, "wrong Aura chain");
+    assert.ok(!status.syncInfo.catchingUp, "Aura node is syncing");
     const age =
       Date.now() / 1000 -
       Math.floor(status.syncInfo.latestBlockTime.getTime() / 1000);
-    assert.ok(age >= -10 && age <= this.maxAgeSeconds, "stale Akash node");
+    assert.ok(age >= -10 && age <= this.maxAgeSeconds, "stale Aura node");
     // Comet may advertise H while BaseApp is still committing H. Query only a
     // height the application has committed, and use that block's clock.
     const info = await this.comet.abciInfo();
@@ -81,36 +81,36 @@ export class AkashClient {
     );
     assert.ok(
       height > 1 && Number.isSafeInteger(height),
-      "Akash node has no queryable committed state",
+      "Aura node has no queryable committed state",
     );
     const block = (await this.comet.block(height)).block.header;
-    assert.equal(block.height, height, "Akash block height mismatch");
-    assert.equal(block.chainId, this.chainId, "wrong Akash block chain");
+    assert.equal(block.height, height, "Aura block height mismatch");
+    assert.equal(block.chainId, this.chainId, "wrong Aura block chain");
     const time = Math.floor(block.time.getTime() / 1000);
     const committedAge = Date.now() / 1000 - time;
     assert.ok(
       committedAge >= -10 && committedAge <= this.maxAgeSeconds,
-      "stale Akash committed state",
+      "stale Aura committed state",
     );
     const replies = await Promise.all([
       this.query.queryAbci(
-        "/akash.sink.v1.Query/State",
+        "/aura.sink.v1.Query/State",
         new Uint8Array(),
         height,
       ),
       this.query.queryAbci(
-        "/akash.sink.v1.Query/Params",
+        "/aura.sink.v1.Query/Params",
         new Uint8Array(),
         height,
       ),
       this.query.queryAbci(
-        "/akash.sink.v1.Query/Reporters",
+        "/aura.sink.v1.Query/Reporters",
         QueryReportersRequest.encode({ version: 0n }).finish(),
         height,
       ),
     ]);
     for (const reply of replies)
-      assert.equal(reply.height, height, "Akash query height mismatch");
+      assert.equal(reply.height, height, "Aura query height mismatch");
     const state = QueryStateResponse.decode(replies[0].value);
     const { params } = QueryParamsResponse.decode(replies[1].value);
     const { reporters } = QueryReportersResponse.decode(replies[2].value);
@@ -147,7 +147,7 @@ export class AkashClient {
 
   async transfer(id: SinkId, height: number) {
     const reply = await this.comet.abciQuery({
-      path: "/akash.sink.v1.Query/Transfer",
+      path: "/aura.sink.v1.Query/Transfer",
       data: QueryTransferRequest.encode({ id: sinkIdParts(id) }).finish(),
       height,
       prove: false,
@@ -157,10 +157,10 @@ export class AkashClient {
     if (reply.code === 22 && reply.codespace === "sdk")
       throw new SinkRecordNotFoundError("Sink record not found");
     assert.ok(!reply.code, `Transfer query failed (${reply.code})`);
-    assert.equal(reply.height, height, "Akash transfer query height mismatch");
+    assert.equal(reply.height, height, "Aura transfer query height mismatch");
     const transfer = QueryTransferResponse.decode(reply.value).transfer;
     assert.ok(transfer?.settlement, "missing sink transfer");
-    assert.equal(decodeRecord(transfer).id, id, "Akash transfer ID mismatch");
+    assert.equal(decodeRecord(transfer).id, id, "Aura transfer ID mismatch");
     return transfer;
   }
 
@@ -181,7 +181,7 @@ export class AkashClient {
       "invalid page limit",
     );
     const reply = await this.query.queryAbci(
-      "/akash.sink.v1.Query/Transfers",
+      "/aura.sink.v1.Query/Transfers",
       QueryTransfersRequest.encode(
         QueryTransfersRequest.fromPartial({
           owner: options.owner,
@@ -195,7 +195,7 @@ export class AkashClient {
       ).finish(),
       height,
     );
-    assert.equal(reply.height, height, "Akash transfers query height mismatch");
+    assert.equal(reply.height, height, "Aura transfers query height mismatch");
     const result = QueryTransfersResponse.decode(reply.value);
     assert.ok(
       result.pagination && result.transfers.length <= limit,
@@ -224,7 +224,7 @@ export class AkashClient {
     limit = 100,
   ) {
     const reply = await this.query.queryAbci(
-      "/akash.sink.v1.Query/Disputes",
+      "/aura.sink.v1.Query/Disputes",
       QueryDisputesRequest.encode(
         QueryDisputesRequest.fromPartial({
           pagination: { key, limit: BigInt(limit) },
@@ -232,7 +232,7 @@ export class AkashClient {
       ).finish(),
       height,
     );
-    assert.equal(reply.height, height, "Akash disputes query height mismatch");
+    assert.equal(reply.height, height, "Aura disputes query height mismatch");
     const result = QueryDisputesResponse.decode(reply.value);
     assert.ok(
       result.pagination && result.transfers.length <= limit,
@@ -251,11 +251,11 @@ export class AkashClient {
   async account(owner: string, height: number) {
     ownerBytes(owner);
     const reply = await this.query.queryAbci(
-      "/akash.sink.v1.Query/Account",
+      "/aura.sink.v1.Query/Account",
       QueryAccountRequest.encode({ owner }).finish(),
       height,
     );
-    assert.equal(reply.height, height, "Akash account query height mismatch");
+    assert.equal(reply.height, height, "Aura account query height mismatch");
     const result = QueryAccountResponse.decode(reply.value);
     assert.ok(result.usage, "missing account usage");
     return result;
@@ -279,17 +279,17 @@ export class AkashClient {
       AuthAccountRequest.encode({ address }).finish(),
       height,
     );
-    assert.equal(reply.height, height, "Akash account query height mismatch");
+    assert.equal(reply.height, height, "Aura account query height mismatch");
     const { account } = AuthAccountResponse.decode(reply.value);
-    assert.ok(account, "missing Akash account");
+    assert.ok(account, "missing Aura account");
     const parsed = accountFromAny(account);
-    assert.equal(parsed.address, address, "Akash account address mismatch");
+    assert.equal(parsed.address, address, "Aura account address mismatch");
     const { pubkey } = parsed;
     if (!pubkey) return undefined;
     assert.equal(
       pubkey.type,
       "tendermint/PubKeySecp256k1",
-      "Akash account key is not secp256k1",
+      "Aura account key is not secp256k1",
     );
     assert.ok(typeof pubkey.value === "string");
     return Uint8Array.from(Buffer.from(pubkey.value, "base64"));

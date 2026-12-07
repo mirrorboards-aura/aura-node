@@ -4,7 +4,7 @@ import {
   SettlementData,
   Sink_Status as Status,
   TransferState,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import assert from "node:assert/strict";
 import test from "node:test";
 import boundaries from "../programs/akt/tests/fixtures/native_boundary_vectors.json";

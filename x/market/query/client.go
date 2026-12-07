@@ -1,7 +1,7 @@
 package query
 
 import (
-	mtypes "pkg.akt.dev/go/node/market/v1"
+	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 )
 
 // Client interface

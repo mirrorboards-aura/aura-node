@@ -9,9 +9,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/config"
-	"pkg.akt.dev/node/v2/operator/reporter/signer"
-	"pkg.akt.dev/node/v2/operator/reporter/tx"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/config"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/tx"
 )
 
 func TestCommandPackagedCheckAndFlags(t *testing.T) {

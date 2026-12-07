@@ -15,19 +15,19 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	escrowid "pkg.akt.dev/go/node/escrow/id/v1"
-	"pkg.akt.dev/go/node/escrow/module"
-	etypes "pkg.akt.dev/go/node/escrow/types/v1"
-	ev1 "pkg.akt.dev/go/node/escrow/v1"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	mtypes "pkg.akt.dev/go/node/market/v1beta5"
-	deposit "pkg.akt.dev/go/node/types/deposit/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	escrowid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	ev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
 
-	bmetypes "pkg.akt.dev/go/node/bme/v1"
-	"pkg.akt.dev/go/sdkutil"
+	bmetypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/x/escrow/imports"
+	"github.com/mirrorboards-aura/aura-node/x/escrow/imports"
 )
 
 type AccountHook func(sdk.Context, etypes.Account) error

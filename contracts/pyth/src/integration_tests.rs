@@ -25,7 +25,7 @@ use crate::state::{
 
 type MockDeps = OwnedDeps<MockStorage, MockApi, MockQuerier, Empty>;
 
-/// Create mock dependencies with AkashQuery support
+/// Create mock dependencies with AuraQuery support
 fn mock_deps() -> MockDeps {
     OwnedDeps {
         storage: MockStorage::default(),
@@ -227,7 +227,7 @@ fn e2e_oracle_message_encoding() {
     // Test that the MsgAddPriceEntry encoding works correctly
     // Note: Oracle module expects "akt" (not "uakt") for denom
     let msg = MsgAddPriceEntry::new(
-        "akash1abc123def456".to_string(),
+        "aura1abc123def456".to_string(),
         "akt".to_string(),
         "usd".to_string(),
         "524683000000000000".to_string(), // LegacyDec format
@@ -245,7 +245,7 @@ fn e2e_oracle_message_encoding() {
     // Note: MsgAddPriceEntry takes the price as-is; conversion happens before calling this
     // Price should be in Cosmos LegacyDec format (18 decimal integer string)
     let msg = MsgAddPriceEntry::akt_usd(
-        "akash1test".to_string(),
+        "aura1test".to_string(),
         "1234567890000000000".to_string(), // 1.23456789 in LegacyDec format
         1700000000,
     );
@@ -353,7 +353,7 @@ fn e2e_protobuf_encoding_verification() {
     // Create a message with known values
     // Note: Oracle module expects "akt" (not "uakt") for denom
     let msg = MsgAddPriceEntry::new(
-        "akash1test".to_string(),
+        "aura1test".to_string(),
         "akt".to_string(),
         "usd".to_string(),
         "1000000000000000000".to_string(), // 1.0 in LegacyDec format
@@ -364,7 +364,7 @@ fn e2e_protobuf_encoding_verification() {
     let binary = msg.encode_to_protobuf();
 
     // Verify structure:
-    // Field 1 (signer): tag 0x0a, length, "akash1test"
+    // Field 1 (signer): tag 0x0a, length, "aura1test"
     // Field 2 (id): tag 0x12, length, DataID submessage
     // Field 3 (price): tag 0x1a, length, cosmos.Dec string
     // Field 4 (timestamp): tag 0x22, length, google.protobuf.Timestamp

@@ -15,11 +15,11 @@ import {
   ROOT,
   PROFILE,
   AURA,
-  AKASH_HOME,
-  AKASH_RPC,
-  AKASH_RPC_PORT,
-  AKASH_GRPC_PORT,
-  AKASH_REST_PORT,
+  AURA_HOME,
+  AURA_RPC,
+  AURA_RPC_PORT,
+  AURA_GRPC_PORT,
+  AURA_REST_PORT,
   CHAIN,
   cosmosWallet,
   cosmosSigner,
@@ -32,11 +32,11 @@ import {
 
 const exec = promisify(execFile);
 export const validatorHome = (index: number) =>
-  index === 0 ? AKASH_HOME : join(ROOT, `validator${index}`);
+  index === 0 ? AURA_HOME : join(ROOT, `validator${index}`);
 export const validatorName = (index: number) =>
-  index === 0 ? "akash" : `akash${index}`;
+  index === 0 ? "aura" : `aura${index}`;
 export const validatorRpc = (index: number) =>
-  `http://127.0.0.1:${AKASH_RPC_PORT + index * 10}`;
+  `http://127.0.0.1:${AURA_RPC_PORT + index * 10}`;
 export function comet(index = 0) {
   return Comet38Client.create(new HttpClient(validatorRpc(index), 15_000));
 }
@@ -49,11 +49,11 @@ async function configure(home: string, index: number, peers: string) {
   config = config
     .replace(
       'laddr = "tcp://127.0.0.1:26657"',
-      `laddr = "tcp://127.0.0.1:${AKASH_RPC_PORT + index * 10}"`,
+      `laddr = "tcp://127.0.0.1:${AURA_RPC_PORT + index * 10}"`,
     )
     .replace(
       'laddr = "tcp://0.0.0.0:26656"',
-      `laddr = "tcp://127.0.0.1:${AKASH_RPC_PORT - 1 + index * 10}"`,
+      `laddr = "tcp://127.0.0.1:${AURA_RPC_PORT - 1 + index * 10}"`,
     )
     .replace(/^persistent_peers = .*$/m, `persistent_peers = "${peers}"`)
     .replace(/^allow_duplicate_ip = .*$/m, "allow_duplicate_ip = true")
@@ -66,7 +66,7 @@ async function configure(home: string, index: number, peers: string) {
   app = app
     .replace(
       'address = "localhost:9090"',
-      `address = "127.0.0.1:${AKASH_GRPC_PORT + index * 10}"`,
+      `address = "127.0.0.1:${AURA_GRPC_PORT + index * 10}"`,
     )
     .replace(/(\[api\][\s\S]*?\nenable = )true/, "$1false")
     .replace(/(\[grpc-web\][\s\S]*?\nenable = )true/, "$1false")
@@ -91,11 +91,11 @@ export async function startValidator(index: number) {
       "--home",
       home,
       "--rpc.laddr",
-      `tcp://127.0.0.1:${AKASH_RPC_PORT + index * 10}`,
+      `tcp://127.0.0.1:${AURA_RPC_PORT + index * 10}`,
       "--p2p.laddr",
-      `tcp://127.0.0.1:${AKASH_RPC_PORT - 1 + index * 10}`,
+      `tcp://127.0.0.1:${AURA_RPC_PORT - 1 + index * 10}`,
       "--grpc.address",
-      `127.0.0.1:${AKASH_GRPC_PORT + index * 10}`,
+      `127.0.0.1:${AURA_GRPC_PORT + index * 10}`,
       "--minimum-gas-prices",
       "0.025uakt",
       "--pruning",
@@ -106,18 +106,18 @@ export async function startValidator(index: number) {
         ? [
             "--api.enable",
             "--api.address",
-            `tcp://127.0.0.1:${AKASH_REST_PORT}`,
+            `tcp://127.0.0.1:${AURA_REST_PORT}`,
             "--grpc.enable",
           ]
         : []),
     ],
     home,
     [
-      AKASH_RPC_PORT + index * 10,
-      AKASH_RPC_PORT - 1 + index * 10,
-      AKASH_GRPC_PORT + index * 10,
+      AURA_RPC_PORT + index * 10,
+      AURA_RPC_PORT - 1 + index * 10,
+      AURA_GRPC_PORT + index * 10,
       ...(index === 0 && process.env.AKT_TEAM_API === "1"
-        ? [AKASH_REST_PORT]
+        ? [AURA_REST_PORT]
         : []),
     ],
   );
@@ -160,7 +160,7 @@ async function prepare() {
         moniker: "sink-validator-0",
         operator: accounts[0].address,
         status: 3,
-        home: "akash",
+        home: "aura",
         commission: {
           rate: "0.1",
           max_rate: "0.2",
@@ -189,13 +189,13 @@ export async function startNetwork() {
       await startValidator(0);
       const node = comet();
       try {
-        await ready("akash", async () => {
+        await ready("aura", async () => {
           assert.ok((await node.status()).syncInfo.latestBlockHeight >= 8);
         });
       } finally {
         node.disconnect();
       }
-      const entry = (await processes()).find((entry) => entry.name === "akash");
+      const entry = (await processes()).find((entry) => entry.name === "aura");
       assert.ok(entry);
       await stop(entry);
       // Copy only a stopped, task-owned database. Preserve the seed for review.
@@ -204,7 +204,7 @@ export async function startNetwork() {
         !existsSync(snapshot),
         "seed snapshot already exists; inspect the interrupted initialization before proceeding",
       );
-      await cp(AKASH_HOME, snapshot, {
+      await cp(AURA_HOME, snapshot, {
         recursive: true,
         errorOnExist: true,
         force: false,
@@ -219,17 +219,17 @@ export async function startNetwork() {
         [
           "testnetify",
           "--home",
-          AKASH_HOME,
+          AURA_HOME,
           "--testnet-rootdir",
           ROOT,
           "--testnet-config",
           join(ROOT, "testnetify.json"),
           "--node",
-          AKASH_RPC,
+          AURA_RPC,
           "--yes",
         ],
-        AKASH_HOME,
-        [AKASH_RPC_PORT, AKASH_RPC_PORT - 1, AKASH_GRPC_PORT],
+        AURA_HOME,
+        [AURA_RPC_PORT, AURA_RPC_PORT - 1, AURA_GRPC_PORT],
       );
     }
     const process = (await processes()).find(
@@ -261,7 +261,7 @@ export async function startNetwork() {
   const peers = [];
   for (let i = 0; i < 4; i++)
     peers.push(
-      `${(await cli(validatorHome(i), ["tendermint", "show-node-id"])).stdout.trim()}@127.0.0.1:${AKASH_RPC_PORT - 1 + i * 10}`,
+      `${(await cli(validatorHome(i), ["tendermint", "show-node-id"])).stdout.trim()}@127.0.0.1:${AURA_RPC_PORT - 1 + i * 10}`,
     );
   for (let i = 0; i < 4; i++) {
     const home = validatorHome(i);
@@ -273,20 +273,20 @@ export async function startNetwork() {
       );
       const statePath = join(home, "data/priv_validator_state.json");
       const signingState = await readFile(statePath);
-      await cp(join(AKASH_HOME, "data"), join(home, "data"), {
+      await cp(join(AURA_HOME, "data"), join(home, "data"), {
         recursive: true,
       });
-      if (existsSync(join(AKASH_HOME, "wasm")))
-        await cp(join(AKASH_HOME, "wasm"), join(home, "wasm"), {
+      if (existsSync(join(AURA_HOME, "wasm")))
+        await cp(join(AURA_HOME, "wasm"), join(home, "wasm"), {
           recursive: true,
         });
       await cp(
-        join(AKASH_HOME, "config/genesis.json"),
+        join(AURA_HOME, "config/genesis.json"),
         join(home, "config/genesis.json"),
       );
       await writeFile(statePath, signingState, { mode: 0o600 });
       await save(copied, {
-        source: AKASH_HOME,
+        source: AURA_HOME,
         copiedAt: new Date().toISOString(),
       });
     }
@@ -323,18 +323,18 @@ export async function activateValidators() {
       const signer = await cosmosSigner(`validator${i}`);
       try {
         const operator = toBech32(
-          "akashvaloper",
+          "auravaloper",
           fromBech32(signer.address, 90).data,
         );
         let exists = false;
         try {
-          await cli(AKASH_HOME, [
+          await cli(AURA_HOME, [
             "query",
             "staking",
             "validator",
             operator,
             "--node",
-            AKASH_RPC,
+            AURA_RPC,
             "--output",
             "json",
           ]);

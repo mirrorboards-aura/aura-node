@@ -10,9 +10,9 @@ import (
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 type sinkBankSnapshot struct {
@@ -83,7 +83,7 @@ func TestSinkPublicBankTransfersBlocked(t *testing.T) {
 				before.balances[h.sender.String()] = before.balances[h.sender.String()].Sub(coin(10))
 				require.Equal(t, before, captureSinkBankState(t, h, h.ctx(), other))
 				require.Empty(t, sinkEvents(t, res.Events))
-				require.NoError(t, h.a.Keepers.Akash.Sink.CheckBalance(h.ctx()))
+				require.NoError(t, h.a.Keepers.Aura.Sink.CheckBalance(h.ctx()))
 				t.Logf("rejected code=%d codespace=%s log=%s; Sink store, supply, and balances unchanged except the 10 uakt fee", res.Code, res.Codespace, res.Log)
 			})
 		}
@@ -125,7 +125,7 @@ func TestSinkAuthzBankTransfersBlocked(t *testing.T) {
 				before.balances[grantee.String()] = before.balances[grantee.String()].Sub(coin(10))
 				require.Equal(t, before, captureSinkBankState(t, h, h.ctx(), grantee))
 				require.Empty(t, sinkEvents(t, res.Events))
-				require.NoError(t, h.a.Keepers.Akash.Sink.CheckBalance(h.ctx()))
+				require.NoError(t, h.a.Keepers.Aura.Sink.CheckBalance(h.ctx()))
 				if granted {
 					retained, _ := h.a.Keepers.Cosmos.Authz.GetAuthorization(h.ctx(), grantee, h.sender, sdk.MsgTypeURL(msg))
 					require.Equal(t, authorization, retained)
@@ -174,7 +174,7 @@ func TestSinkAuthzNestedDepositRejected(t *testing.T) {
 			before.balances[grantee.String()] = before.balances[grantee.String()].Sub(coin(10))
 			require.Equal(t, before, captureSinkBankState(t, h, h.ctx(), grantee))
 			require.Empty(t, sinkEvents(t, res.Events))
-			require.NoError(t, h.a.Keepers.Akash.Sink.CheckBalance(h.ctx()))
+			require.NoError(t, h.a.Keepers.Aura.Sink.CheckBalance(h.ctx()))
 			if granted {
 				retained, _ := h.a.Keepers.Cosmos.Authz.GetAuthorization(h.ctx(), grantee, h.sender, sdk.MsgTypeURL(msg))
 				require.Equal(t, authorization, retained)

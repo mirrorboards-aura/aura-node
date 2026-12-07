@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn chain_id_must_fit_the_bridge_account() {
-        assert!(check_chain_id("akash-local-1").is_ok());
+        assert!(check_chain_id("aura-local-1").is_ok());
         assert!(check_chain_id(&"a".repeat(MAX_CHAIN_ID_LEN)).is_ok());
         for chain_id in [String::new(), "a".repeat(MAX_CHAIN_ID_LEN + 1)] {
             assert_eq!(

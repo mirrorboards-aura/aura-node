@@ -3,9 +3,9 @@ package main
 import (
 	"os"
 
-	_ "pkg.akt.dev/go/sdkutil"
+	_ "github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/cmd/aura/cmd"
+	"github.com/mirrorboards-aura/aura-node/cmd/aura/cmd"
 )
 
 // In main we call the rootCmd

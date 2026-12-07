@@ -1,7 +1,7 @@
 # Contract Governance Updates
 
 Both the Wormhole and Pyth contracts are instantiated with the governance module address
-(`akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f`) as their admin. This document describes
+(`aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852`) as their admin. This document describes
 how to update contract parameters post-deployment.
 
 ## Updating Pyth Price Feed ID
@@ -14,7 +14,7 @@ governance proposal that executes `UpdateConfig` on the contract:
   "messages": [
     {
       "@type": "/cosmwasm.wasm.v1.MsgExecuteContract",
-      "sender": "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f",
+      "sender": "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852",
       "contract": "<pyth-contract-address>",
       "msg": "{\"update_config\":{\"price_feed_id\":\"0x<new-feed-id>\"}}",
       "funds": []
@@ -45,7 +45,7 @@ The Wormhole contract stores guardian sets internally. Updates happen via **Worm
 VAAs** — messages signed by 2/3+1 of the current guardian set that contain the new guardian
 addresses (action type 2).
 
-Any account can submit a valid governance VAA; no Akash governance proposal is required:
+Any account can submit a valid governance VAA; no Aura governance proposal is required:
 
 ```bash
 aura tx wasm execute <wormhole-contract-address> \
@@ -67,7 +67,7 @@ guardian sets as a last resort (e.g., if the current guardian set is compromised
   "messages": [
     {
       "@type": "/cosmwasm.wasm.v1.MsgMigrateContract",
-      "sender": "akash10d07y265gmmuvt4z0w9aw880jnsr700jhe7z0f",
+      "sender": "aura10d07y265gmmuvt4z0w9aw880jnsr700jp5y852",
       "contract": "<wormhole-contract-address>",
       "code_id": "<new-code-id>",
       "msg": "{}"

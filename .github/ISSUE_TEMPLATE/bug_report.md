@@ -1,4 +1,4 @@
-This is the requirements for reporting a bug on the Akash project. If you need general
+This is the requirements for reporting a bug on the Aura project. If you need general
 help, please make a post on [our Discourse](https://forum.akash.network).
 
 Please provide as much information as possible. Please do not post screenshots of terminal
@@ -29,7 +29,7 @@ Please include blockchain details if it applies, this section is not require
 
 # Operation system & environment
 
-# Akash version
+# Aura version
 
 Please paste the output of the `aura version` command here. If you built from source,
 please include the branch & the commit SHA you compiled from.

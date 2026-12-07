@@ -13,7 +13,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
 )
 
 // This is a real CLI scan against simnode's loopback mock chains, not LOCAL evidence.
@@ -42,9 +42,9 @@ func TestLegacyPreviewScansWithoutCustody(t *testing.T) {
 			t.Setenv("AKT_REPORTER_FROM", "must-not-be-loaded")
 			t.Setenv("AKT_REPORTER_HOME", t.TempDir())
 			input := map[string]any{
-				"akashRpc":          n.CometURL + "?token=SOURCE",
+				"auraRpc":          n.CometURL + "?token=SOURCE",
 				"solanaRpc":         n.SolanaURL + "?token=SECRET",
-				"akashChainId":      simnode.ChainID,
+				"auraChainId":      simnode.ChainID,
 				"reporter":          simnode.Reporter,
 				"solanaGenesisHash": simnode.GenesisHash,
 				"programId":         simnode.ProgramID.String(),

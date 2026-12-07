@@ -1,5 +1,5 @@
 // Package scan ports Scanner of contracts/solana/reporter/scan.ts. A pass lists the open transfers and one audit page,
-// reviews them in concurrent chunks, each decided from one Akash height and one finalized Solana snapshot, writes the
+// reviews them in concurrent chunks, each decided from one Aura height and one finalized Solana snapshot, writes the
 // review events and hands the planned messages to a Queuer (spec §5.2). It also runs the broadcaster's follow-up
 // reviews (spec §6.6).
 package scan
@@ -12,16 +12,16 @@ import (
 	"sync/atomic"
 	"time"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/metrics"
-	"pkg.akt.dev/node/v2/operator/reporter/observe"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/metrics"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/observe"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 const (
@@ -85,14 +85,14 @@ type Options struct {
 // Scanner runs passes and follow-up reviews. Pass must not run concurrently with itself; Review and ReviewRefundHead
 // may run alongside a pass.
 type Scanner struct {
-	akash    *akash.Client
+	aura    *aura.Client
 	observer *observe.Observer
 	events   *events.Writer
 	opts     Options
 	queue    Queuer
 
 	// cursor is where the next audit page starts.
-	cursor *akash.AuditCursor
+	cursor *aura.AuditCursor
 	// followUpFailures counts the failures of follow-up reviews until a pass adds them to its own.
 	followUpFailures atomic.Int64
 	// aborted is set from the moment a pass finds a pin mismatch until the next pass begins; follow-ups then skip.
@@ -143,7 +143,7 @@ func (s *Scanner) emitReview(r reviewRun, ev events.Review) bool {
 }
 
 // New returns a scanner. q is nil in preview.
-func New(a *akash.Client, o *observe.Observer, ev *events.Writer, opts Options, q Queuer) *Scanner {
+func New(a *aura.Client, o *observe.Observer, ev *events.Writer, opts Options, q Queuer) *Scanner {
 	opts.Workers = max(opts.Workers, 1)
 	if opts.Clock == nil {
 		opts.Clock = clock.Real()
@@ -152,7 +152,7 @@ func New(a *akash.Client, o *observe.Observer, ev *events.Writer, opts Options, 
 		opts.RetryInterval = defaultRetryInterval
 	}
 
-	return &Scanner{akash: a, observer: o, events: ev, opts: opts, queue: q}
+	return &Scanner{aura: a, observer: o, events: ev, opts: opts, queue: q}
 }
 
 // entry is a transfer to review; audit marks one found only by the audit page.
@@ -169,11 +169,11 @@ type tally struct {
 
 // reviewRun is the context of one chunk's reviews. stop ends them between transfers, as TS checks its abort signal;
 // requests run under req, which a pin mismatch cancels but shutdown does not, so in-flight requests finish or time out
-// (spec §5.7). Shutdown only cancels the Akash reads of req still waiting for a permit (akash.WithStop).
+// (spec §5.7). Shutdown only cancels the Aura reads of req still waiting for a permit (aura.WithStop).
 type reviewRun struct {
 	stop  context.Context
 	req   context.Context
-	state *akash.State
+	state *aura.State
 	tally *tally
 	// followUp skips transfers that are no longer open.
 	followUp bool
@@ -238,7 +238,7 @@ func (s *Scanner) pass(ctx context.Context, t *tally) (*events.Summary, error) {
 		return nil, err
 	}
 
-	st, err := s.akash.Latest(req)
+	st, err := s.aura.Latest(req)
 	if err != nil {
 		return nil, err
 	}
@@ -268,17 +268,17 @@ func (s *Scanner) pass(ctx context.Context, t *tally) (*events.Summary, error) {
 func (s *Scanner) list(ctx context.Context, height int64, t *tally) (open, audited []sinkid.ID, err error) {
 	var (
 		wg       sync.WaitGroup
-		page     akash.AuditPage
+		page     aura.AuditPage
 		auditErr error
 	)
 
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		page, auditErr = s.akash.Audit(ctx, height, s.cursor, min(s.opts.AuditPerScan, s.opts.PageSize))
+		page, auditErr = s.aura.Audit(ctx, height, s.cursor, min(s.opts.AuditPerScan, s.opts.PageSize))
 	}()
 
-	open, err = s.akash.ListOpen(ctx, height, s.opts.PageSize)
+	open, err = s.aura.ListOpen(ctx, height, s.opts.PageSize)
 	wg.Wait()
 
 	if err != nil {
@@ -322,9 +322,9 @@ func merge(open, audited []sinkid.ID) []entry {
 
 // reviewAll feeds chunks to the workers until every chunk is reviewed, ctx ends or a light-client pin mismatch
 // stops the pass. A mismatch cancels the running chunks' requests and is returned once they have stopped. When ctx
-// ends, Akash reads still waiting for a permit are cancelled; those in flight finish or time out.
+// ends, Aura reads still waiting for a permit are cancelled; those in flight finish or time out.
 func (s *Scanner) reviewAll(ctx context.Context, entries []entry, t *tally) error {
-	req, abort := context.WithCancelCause(akash.WithStop(context.WithoutCancel(ctx), ctx))
+	req, abort := context.WithCancelCause(aura.WithStop(context.WithoutCancel(ctx), ctx))
 	defer abort(nil)
 
 	chunks := make(chan []entry)
@@ -378,7 +378,7 @@ func (s *Scanner) reviewChunk(stop, req context.Context, chunk []entry, t *tally
 
 	r := reviewRun{stop: stop, req: req, tally: t}
 
-	st, err := s.akash.Latest(req)
+	st, err := s.aura.Latest(req)
 	if err != nil {
 		for _, e := range chunk {
 			_ = s.fail(r, e.id, err) // a pass's failure is never muted
@@ -403,7 +403,7 @@ func (s *Scanner) reviewAt(r reviewRun, chunk []entry) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			transfers[i], errs[i] = s.akash.Transfer(r.req, r.state.Height, e.id)
+			transfers[i], errs[i] = s.aura.Transfer(r.req, r.state.Height, e.id)
 		}()
 	}
 	wg.Wait()
@@ -678,9 +678,9 @@ func (s *Scanner) Review(ctx context.Context, ids []sinkid.ID, minHeight int64) 
 
 // followUp reviews one chunk of a follow-up from st. Its failures, and a pin mismatch, count in the next pass's
 // failures. A pin mismatch writes its alert and is returned; a ctx that ended during the reviews returns its error.
-func (s *Scanner) followUp(ctx context.Context, st *akash.State, gen uint64, chunk []entry) error {
+func (s *Scanner) followUp(ctx context.Context, st *aura.State, gen uint64, chunk []entry) error {
 	var t tally
-	req := akash.WithStop(context.WithoutCancel(ctx), ctx)
+	req := aura.WithStop(context.WithoutCancel(ctx), ctx)
 	err := s.reviewAt(reviewRun{stop: ctx, req: req, state: st, tally: &t, followUp: true, gen: gen}, chunk)
 	s.followUpFailures.Add(t.failures.Load())
 	if errors.Is(err, ErrPassAborted) {
@@ -708,11 +708,11 @@ func (s *Scanner) followUp(ctx context.Context, st *akash.State, gen uint64, chu
 // latestAt returns the tracker's latest snapshot once it is at least minHeight high. A failed snapshot is retried like
 // a low one, every RetryInterval, so progression cannot stop on a transient node error (spec §6.6). When ctx ends, it
 // returns the last snapshot error, or ctx's error when the last snapshot was only too low.
-func (s *Scanner) latestAt(ctx context.Context, minHeight int64) (*akash.State, error) {
+func (s *Scanner) latestAt(ctx context.Context, minHeight int64) (*aura.State, error) {
 	var last error
 
 	for {
-		st, err := s.akash.Latest(ctx)
+		st, err := s.aura.Latest(ctx)
 		switch {
 		case err == nil && st.Height >= minHeight:
 			return st, nil

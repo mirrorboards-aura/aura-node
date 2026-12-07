@@ -10,7 +10,7 @@ import (
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 // sinkEvents decodes the typed sink events in order, skipping the events of
@@ -49,7 +49,7 @@ func TestSinkVoidAndRefundEvents(t *testing.T) {
 	require.NoError(t, h.order(h.id(1)))
 	h.quorum(t, 1, types.OutcomeVoided)
 	ctx := h.ctx().WithEventManager(sdk.NewEventManager())
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	result, err := h.a.MsgServiceRouter().Handler(&types.MsgVetoVoid{})(ctx, &types.MsgVetoVoid{
 		Signer: h.reporterAddress(0),
 		ID:     h.id(1),

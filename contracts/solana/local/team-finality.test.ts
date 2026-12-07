@@ -25,7 +25,7 @@ async function fixture(t: TestContext) {
     programId: program.programId,
     mint: pda("mint"),
     lightClientProgram: web3.Keypair.generate().publicKey,
-    akashChainId: "akash-test",
+    auraChainId: "aura-test",
     maxAgeSeconds: 60,
   };
   const record = decodeRecord(testTransfer());
@@ -74,7 +74,7 @@ async function fixture(t: TestContext) {
     info(
       await program.coder.accounts.encode("bridgeConfig", {
         lightClientProgram: config.lightClientProgram,
-        chainId: config.akashChainId,
+        chainId: config.auraChainId,
         policy: {
           perTransferMax: new BN(100),
           dailyMintCap: new BN(1000),

@@ -4,10 +4,10 @@ import (
 	"cosmossdk.io/collections"
 	"cosmossdk.io/collections/indexes"
 
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	mvbeta "pkg.akt.dev/go/node/market/v1beta5"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 
-	"pkg.akt.dev/node/v2/x/market/keeper/keys"
+	"github.com/mirrorboards-aura/aura-node/x/market/keeper/keys"
 )
 
 // OrderIndexes defines the secondary indexes for the order IndexedMap

@@ -16,10 +16,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 	"github.com/gagliardetto/solana-go"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 // The identities every named scenario shares, for configuring a reporter against it. None is a mainnet identity.
@@ -27,7 +27,7 @@ const (
 	ChainID = "simnode-1"
 	// GenesisHash is Solana devnet's.
 	GenesisHash = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
-	// ReporterMnemonic derives Reporter on akash's HD path m/44'/118'/0'/0/0.
+	// ReporterMnemonic derives Reporter on aura's HD path m/44'/118'/0'/0/0.
 	ReporterMnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon " +
 		"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art"
 	// ReporterMaxAge is the max-age the goldens configure their reporters with, the reporter's default.
@@ -101,14 +101,14 @@ func goldenScenarios() map[string]func() Scenario {
 	return map[string]func() Scenario{
 		// clean: open transfers without a Solana status or reported observation, which plan nothing.
 		"clean": func() Scenario { return openScenario(time.Second, cleanCount) },
-		// stale-akash: the latest Akash block is older than any max-age.
-		"stale-akash": func() Scenario { return openScenario(staleAge, cleanCount) },
+		// stale-aura: the latest Aura block is older than any max-age.
+		"stale-aura": func() Scenario { return openScenario(staleAge, cleanCount) },
 		// votes: void-requested transfers voided on Solana without this reporter's vote; each plans one vote.
 		"votes": votesScenario,
 		// stale-solana: the finalized Solana block is older than any max-age.
 		"stale-solana": staleSolanaScenario,
-		// lagging-akash: the application trails the latest block; decisions use its last committed height.
-		"lagging-akash": laggingAkashScenario,
+		// lagging-aura: the application trails the latest block; decisions use its last committed height.
+		"lagging-aura": laggingAuraScenario,
 		// lagging-solana: a fresh Solana node behind every reported slot never vetoes.
 		"lagging-solana": laggingSolanaScenario,
 		// evidence: replayed evidence, CPI and truncated logs, and block spam.
@@ -161,7 +161,7 @@ func reporterAddress() string {
 }
 
 func mustBech(raw []byte) string {
-	s, err := bech32.ConvertAndEncode("akash", raw)
+	s, err := bech32.ConvertAndEncode("aura", raw)
 	if err != nil {
 		panic(err)
 	}
@@ -201,7 +201,7 @@ func policyOf(version uint64, members ...string) sinkv1.ReporterPolicy {
 	return sinkv1.ReporterPolicy{Version: version, Members: members, Threshold: sdkmath.LegacyMustNewDecFromStr("0.67")}
 }
 
-// baseScenario is a deployed bridge with a fresh Solana node and an Akash chain whose latest block is age old.
+// baseScenario is a deployed bridge with a fresh Solana node and an Aura chain whose latest block is age old.
 func baseScenario(age time.Duration) Scenario {
 	policy := policyOf(1, Reporter, memberA, memberB)
 	zero := sdk.NewInt64Coin("uakt", 0)
@@ -216,7 +216,7 @@ func baseScenario(age time.Duration) Scenario {
 	authority := aktsolana.PDA(ProgramID, []byte("mint_authority"))
 
 	return Scenario{
-		Akash: &Akash{
+		Aura: &Aura{
 			ChainID:    ChainID,
 			NodeID:     nodeID,
 			Height:     scenarioHeight,
@@ -264,18 +264,18 @@ func baseScenario(age time.Duration) Scenario {
 	}
 }
 
-func (a *Akash) policy() sinkv1.ReporterPolicy { return a.Policies[len(a.Policies)-1] }
+func (a *Aura) policy() sinkv1.ReporterPolicy { return a.Policies[len(a.Policies)-1] }
 
 // rotate makes a new policy of members current, as a governance rotation does.
-func (a *Akash) rotate(members ...string) {
+func (a *Aura) rotate(members ...string) {
 	p := policyOf(a.policy().Version+1, members...)
 	a.Policies = append(a.Policies, p)
 	a.Params.Reporters = p.Members
 }
 
-func (a *Akash) add(t sinkv1.TransferState) { a.Transfers = append(a.Transfers, Transfer{Transfer: t}) }
+func (a *Aura) add(t sinkv1.TransferState) { a.Transfers = append(a.Transfers, Transfer{Transfer: t}) }
 
-func pendingTransfer(a *Akash, i int, st sinkv1.Status) sinkv1.TransferState {
+func pendingTransfer(a *Aura, i int, st sinkv1.Status) sinkv1.TransferState {
 	return sinkv1.TransferState{
 		ID:         scenarioID(i).Proto(),
 		Data:       sinkv1.RecordData{Dest: recipient(i).String(), Amount: sdk.NewInt64Coin("uakt", transferAmount)},
@@ -285,7 +285,7 @@ func pendingTransfer(a *Akash, i int, st sinkv1.Status) sinkv1.TransferState {
 }
 
 // voidRequested is a void-requested transfer, authorized by a governance void order.
-func voidRequested(a *Akash, i int) sinkv1.TransferState {
+func voidRequested(a *Aura, i int) sinkv1.TransferState {
 	t := pendingTransfer(a, i, sinkv1.StatusVoided)
 	t.Settlement.VoidAuthorization = &sinkv1.VoidAuthorization{RequestedHeight: scenarioHeight - 20, RequestedRound: 1}
 
@@ -293,7 +293,7 @@ func voidRequested(a *Akash, i int) sinkv1.TransferState {
 }
 
 // refundPending is a confirmed void whose challenge window ends at end.
-func refundPending(a *Akash, i int, end int64, votes ...sinkv1.Vote) sinkv1.TransferState {
+func refundPending(a *Aura, i int, end int64, votes ...sinkv1.Vote) sinkv1.TransferState {
 	t := voidRequested(a, i)
 	t.Status = sinkv1.StatusRefundPending
 	t.Settlement.ChallengeEnd = end
@@ -371,7 +371,7 @@ func aktFrame(lines ...string) []string {
 func openScenario(age time.Duration, n int) Scenario {
 	sc := baseScenario(age)
 	for i := range n {
-		sc.Akash.add(pendingTransfer(sc.Akash, i, sinkv1.StatusTransferPending))
+		sc.Aura.add(pendingTransfer(sc.Aura, i, sinkv1.StatusTransferPending))
 	}
 
 	return sc
@@ -384,7 +384,7 @@ func votesScenario() Scenario { return votesScenarioOf(votesCount) }
 // votesScenarioOf is votesScenario with n transfers.
 func votesScenarioOf(n int) Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 
 	for i := range n {
 		a.add(voidRequested(a, i))
@@ -411,7 +411,7 @@ const (
 // the refund head and plans a finalization; 45 is next in the queue.
 func broadcastMixScenario() Scenario {
 	sc := votesScenarioOf(mixVotes)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 
 	for k := range mixVetoes {
 		i := mixVotes + k
@@ -443,7 +443,7 @@ const (
 // one the head.
 func refundQueueScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 
 	for i := range refundQueueCount {
 		slot := resolvedSlotBase + uint64(i) //nolint:gosec // small
@@ -458,7 +458,7 @@ func refundQueueScenario() Scenario {
 // MsgReportOutcome, like votes. Their resolutions are spread over 100 blocks.
 func drainScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 	a.Transfers = make([]Transfer, 0, drainVotes)
 
 	perBlock := drainVotes / drainBlocks
@@ -487,11 +487,11 @@ func staleSolanaScenario() Scenario {
 	return sc
 }
 
-// laggingAkashScenario serves the latest block 100 while the application has committed only 97. Transfer 5 is minted
+// laggingAuraScenario serves the latest block 100 while the application has committed only 97. Transfer 5 is minted
 // at 99 and transfer 6 deposited at 99, so a reporter at 97 still sees 5 pending and does not see 6.
-func laggingAkashScenario() Scenario {
+func laggingAuraScenario() Scenario {
 	sc := openScenario(time.Second, cleanCount)
-	a := sc.Akash
+	a := sc.Aura
 	a.AppHeight = scenarioHeight - 3
 
 	a.add(pendingTransfer(a, 5, sinkv1.StatusTransferPending))
@@ -508,7 +508,7 @@ func laggingAkashScenario() Scenario {
 // finalized yet; each review fails instead of vetoing.
 func laggingSolanaScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a := sc.Akash
+	a := sc.Aura
 
 	for i := range cleanCount {
 		id := scenarioID(i).String()
@@ -523,7 +523,7 @@ func laggingSolanaScenario() Scenario {
 // case. Valid evidence plans a vote; invalid evidence fails the transfer.
 func evidenceScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 
 	wrapper, other, budget := seedKey("wrapper program"), seedKey("other program"), seedKey("compute budget")
 	token := solana.TokenProgramID
@@ -627,7 +627,7 @@ func evidenceScenario() Scenario {
 // wrongAccountsScenario has transfer-pending transfers whose finalized status fails one check each.
 func wrongAccountsScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 
 	cases := []func(i int, st *TransferStatus, account *Account){
 		// The status account is not the program's.
@@ -664,7 +664,7 @@ func wrongAccountsScenario() Scenario {
 // reportedSlotsScenario has reports at fabricated future slots.
 func reportedSlotsScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 
 	void := func(reporter string, slot uint64, i int) sinkv1.Vote {
 		return vote(reporter, 1, sinkv1.OutcomeVoided, slot, sigBytes(reporter+" "+scenarioID(i).String()))
@@ -693,7 +693,7 @@ func reportedSlotsScenario() Scenario {
 // history is missing.
 func missingEvidenceScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 
 	void := func(slot uint64, sig []byte) sinkv1.Vote { return vote(memberA, 1, sinkv1.OutcomeVoided, slot, sig) }
 
@@ -729,7 +729,7 @@ func missingEvidenceScenario() Scenario {
 // transfers with this reporter's stored votes, duplicate votes and settlements under the old policy.
 func ownVotesScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 	old := a.policy()
 	a.rotate(Reporter, memberA, memberC)
 
@@ -780,13 +780,13 @@ func ownVotesScenario() Scenario {
 // settlementScenario covers contradictions, vetoes and refund eligibility.
 func settlementScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 
 	own := func(outcome sinkv1.Outcome, slot uint64, i int) sinkv1.Vote {
 		return vote(Reporter, 1, outcome, slot, sigBytes(scenarioID(i).String()))
 	}
 
-	// 0: Akash minted what Solana voided; only the audit finds it.
+	// 0: Aura minted what Solana voided; only the audit finds it.
 	a.add(pendingTransfer(a, 0, sinkv1.StatusMinted))
 	s.resolve(statusOf(0, 900, voidedFor(VoidGovernance)))
 
@@ -834,7 +834,7 @@ func settlementScenario() Scenario {
 // held refund is listed both as a dispute and as a refund.
 func priorityScenario() Scenario {
 	sc := baseScenario(time.Second)
-	a := sc.Akash
+	a := sc.Aura
 
 	void := vote(memberA, 1, sinkv1.OutcomeVoided, 950, sigBytes("void"))
 	minted := pendingTransfer(a, 4, sinkv1.StatusMinted)
@@ -882,7 +882,7 @@ func moveBridge(s *Solana, lightClient solana.PublicKey) {
 
 func pagingOverlapScenario() Scenario {
 	sc := openScenario(time.Second, pagingCount)
-	sc.Akash.PageOverlap = true
+	sc.Aura.PageOverlap = true
 
 	return sc
 }
@@ -891,7 +891,7 @@ func pagingOverlapScenario() Scenario {
 // the audit page reads it, and its decoding fails.
 func auditUnavailableScenario() Scenario {
 	sc := openScenario(time.Second, cleanCount)
-	a := sc.Akash
+	a := sc.Aura
 
 	t := pendingTransfer(a, cleanCount, sinkv1.StatusMinted)
 	t.Data.Amount = sdk.NewInt64Coin("uakt", 0)
@@ -914,7 +914,7 @@ func auditRoundRobinScenario() Scenario {
 func auditResumeScenario() Scenario {
 	sc := settledScenario(auditResumeCount)
 	sc.Passes = 3
-	sc.Akash.FailHistory = []int{2}
+	sc.Aura.FailHistory = []int{2}
 
 	return sc
 }
@@ -922,7 +922,7 @@ func auditResumeScenario() Scenario {
 // settledScenario has n minted transfers, settled consistently with Solana, so each audit takes the early exit.
 func settledScenario(n int) Scenario {
 	sc := baseScenario(time.Second)
-	a, s := sc.Akash, &sc.Solana
+	a, s := sc.Aura, &sc.Solana
 
 	for i := range n {
 		a.add(pendingTransfer(a, i, sinkv1.StatusMinted))

@@ -1,22 +1,22 @@
 export interface NetworkIdentity {
   networkKey: string;
   chainId: string;
-  akashGenesisTime: string; // RFC 3339 with nanoseconds
+  auraGenesisTime: string; // RFC 3339 with nanoseconds
   solanaGenesisHash: string;
   program: string;
   mint: string;
   sinkAddress: string;
 }
 
-// GET /api/config, HTTP 200. Read fresh committed Akash state and verify
+// GET /api/config, HTTP 200. Read fresh committed Aura state and verify
 // the configured Solana deployment before returning signing configuration.
 export interface BridgeConfig {
   version: 2;
   checkedAt: string;
-  akashHeight: string;
+  auraHeight: string;
   network: NetworkIdentity;
-  rpcPath: "/rpc/akash";
-  restPath: "/rest/akash";
+  rpcPath: "/rpc/aura";
+  restPath: "/rest/aura";
   denom: "uakt";
   decimals: 6;
   fee: { amountUakt: string; gas: string };
@@ -27,9 +27,9 @@ export interface BridgeConfig {
     maxEpochAmountPerAccountUakt: string;
     maxEpochAmountTotalUakt: string;
   };
-  // Solana's light client of Akash. Deposits made while it is expired or
+  // Solana's light client of Aura. Deposits made while it is expired or
   // frozen stay in escrow and cannot mint until an operator recovers it.
-  // Age is the Solana clock minus the latest trusted Akash header time.
+  // Age is the Solana clock minus the latest trusted Aura header time.
   client: {
     status: "active" | "expired" | "frozen";
     latestHeight: string;
@@ -45,7 +45,7 @@ export interface Deposit {
   amountUakt: string;
   height: string;
 }
-export interface AkashSettlement {
+export interface AuraSettlement {
   height: string;
   timeSeconds: string;
   status:
@@ -90,7 +90,7 @@ export type BridgeReceipt = {
       kind: "deposit";
       txHash: string | null;
       deposit: Deposit;
-      akash: AkashSettlement;
+      aura: AuraSettlement;
       solana: SolanaReceipt;
     }
 );

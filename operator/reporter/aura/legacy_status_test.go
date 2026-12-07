@@ -1,4 +1,4 @@
-package akash
+package aura
 
 import (
 	"encoding/json"
@@ -15,7 +15,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
 )
 
 type statusRoundTripper func(*http.Request) (*http.Response, error)

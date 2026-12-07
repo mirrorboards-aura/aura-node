@@ -16,13 +16,13 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/grpc-ecosystem/grpc-gateway/runtime"
 	"github.com/spf13/cobra"
-	emodule "pkg.akt.dev/go/node/escrow/module"
-	v1 "pkg.akt.dev/go/node/escrow/v1"
+	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
 
-	"pkg.akt.dev/node/v2/x/escrow/client/rest"
-	"pkg.akt.dev/node/v2/x/escrow/handler"
-	"pkg.akt.dev/node/v2/x/escrow/imports"
-	"pkg.akt.dev/node/v2/x/escrow/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/escrow/client/rest"
+	"github.com/mirrorboards-aura/aura-node/x/escrow/handler"
+	"github.com/mirrorboards-aura/aura-node/x/escrow/imports"
+	"github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
 )
 
 var (
@@ -93,12 +93,12 @@ func (AppModuleBasic) RegisterGRPCGatewayRoutes(clientCtx client.Context, mux *r
 
 // GetQueryCmd returns the root query command of this module
 func (AppModuleBasic) GetQueryCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // GetTxCmd returns the transaction commands for this module
 func (AppModuleBasic) GetTxCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // GetQueryClient returns a new query client for this module

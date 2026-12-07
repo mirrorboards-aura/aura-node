@@ -23,7 +23,7 @@ export async function testExpiry(
         target: 3,
         trusted: 1,
         journalDirectory: join(root, "expired"),
-        beforeUpload: () => assertClientActive(wallet, client, "akash-scale-1"),
+        beforeUpload: () => assertClientActive(wallet, client, "aura-scale-1"),
         record: async () => {},
       }),
     /light client is expired/,
@@ -188,7 +188,7 @@ export async function testMisbehaviour(
       ).frozenHeight.revisionHeight.isZero(),
     );
     await assert.rejects(
-      () => assertClientActive(wallet, client, "akash-scale-1"),
+      () => assertClientActive(wallet, client, "aura-scale-1"),
       /frozen/,
     );
     const chunk = web3.PublicKey.findProgramAddressSync(

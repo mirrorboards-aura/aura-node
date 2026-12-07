@@ -19,21 +19,21 @@ import {
   MsgVetoVoid,
   Sink_Params as Params,
   Totals,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
-import { AkashClient, reporterRegistry } from "./akash";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
+import { AuraClient, reporterRegistry } from "./aura";
 import { parseExternalSigner } from "./config";
-import { ExternalSigner, akashAddress } from "./signer";
+import { ExternalSigner, auraAddress } from "./signer";
 
 const FAKE = join(__dirname, "testdata", "fake-signer.mjs");
 // Throwaway test key; the fake signer reads it from the environment.
 const secret = secp256k1.utils.randomPrivateKey();
 const publicKey = secp256k1.getPublicKey(secret, true);
-const address = akashAddress(publicKey);
+const address = auraAddress(publicKey);
 process.env.FAKE_SIGNER_KEY = Buffer.from(secret).toString("hex");
 
 const fee = { amount: [{ denom: "uakt", amount: "10" }], gas: "500000" };
 const message = {
-  typeUrl: "/akash.sink.v1.MsgVetoVoid" as const,
+  typeUrl: "/aura.sink.v1.MsgVetoVoid" as const,
   value: MsgVetoVoid.fromPartial({
     signer: address,
     id: sinkIdParts(testId()),
@@ -47,7 +47,7 @@ function signer(mode: string, timeoutMs = 10_000, key = publicKey) {
     args: [FAKE, mode],
     timeoutMs,
     address,
-    chainId: "akash-1",
+    chainId: "aura-1",
     publicKey: key,
   });
 }
@@ -59,13 +59,13 @@ async function sign(mode: string, timeoutMs?: number) {
   return client.sign(address, [message], fee, "AKT sink reporter", {
     accountNumber: 7n,
     sequence: 3,
-    chainId: "akash-1",
+    chainId: "aura-1",
   });
 }
 
 function verifies(tx: TxRaw) {
   const bytes = makeSignBytes(
-    makeSignDoc(tx.bodyBytes, tx.authInfoBytes, "akash-1", 7),
+    makeSignDoc(tx.bodyBytes, tx.authInfoBytes, "aura-1", 7),
   );
   const signature = tx.signatures[0];
   assert.ok(signature);
@@ -96,12 +96,12 @@ test("external signer receives the sign doc and returns a verified signature", a
   assert.equal(requests.length, 2);
   const tx = await sign("ok");
   assert.deepEqual(requests[0], {
-    chainId: "akash-1",
+    chainId: "aura-1",
     accountNumber: "7",
     sequence: "3",
     address,
     signDocBase64: Buffer.from(
-      makeSignBytes(makeSignDoc(tx.bodyBytes, tx.authInfoBytes, "akash-1", 7)),
+      makeSignBytes(makeSignDoc(tx.bodyBytes, tx.authInfoBytes, "aura-1", 7)),
     ).toString("base64"),
   });
 });
@@ -124,7 +124,7 @@ test("external signer failures never yield a signature", async () => {
     args: [],
     timeoutMs: 1000,
     address,
-    chainId: "akash-1",
+    chainId: "aura-1",
     publicKey,
   });
   const client = await SigningStargateClient.offline(missing, {
@@ -135,7 +135,7 @@ test("external signer failures never yield a signature", async () => {
       client.sign(address, [message], fee, "", {
         accountNumber: 7n,
         sequence: 3,
-        chainId: "akash-1",
+        chainId: "aura-1",
       }),
     /did not run/,
   );
@@ -155,7 +155,7 @@ test("external signer refuses keys, accounts and chains it was not configured fo
   const doc = (chainId: string) =>
     makeSignDoc(tx.bodyBytes, tx.authInfoBytes, chainId, 7);
   await assert.rejects(
-    () => signer("ok").signDirect(akashAddress(other), doc("akash-1")),
+    () => signer("ok").signDirect(auraAddress(other), doc("aura-1")),
     /another account/,
   );
   await assert.rejects(
@@ -168,18 +168,18 @@ test("external signer refuses keys, accounts and chains it was not configured fo
       command: process.execPath,
       args: [FAKE, "ok"],
       timeoutMs: 10_000,
-      address: akashAddress(other),
-      chainId: "akash-1",
+      address: auraAddress(other),
+      chainId: "aura-1",
       publicKey: other,
     }),
     { registry: reporterRegistry() },
   );
   await assert.rejects(
     () =>
-      foreign.sign(akashAddress(other), [message], fee, "", {
+      foreign.sign(auraAddress(other), [message], fee, "", {
         accountNumber: 7n,
         sequence: 3,
-        chainId: "akash-1",
+        chainId: "aura-1",
       }),
     /does not match reporter/,
   );
@@ -203,16 +203,16 @@ test("external signer refuses keys, accounts and chains it was not configured fo
     () =>
       signer("ok").signDirect(
         address,
-        makeSignDoc(tx.bodyBytes, authInfo, "akash-1", 7),
+        makeSignDoc(tx.bodyBytes, authInfo, "aura-1", 7),
       ),
     /does not name this signer/,
   );
 });
 
 test("the broadcaster sends nothing unless the external signature verifies", async (t) => {
-  const akash = new AkashClient("http://127.0.0.1:9", "akash-1", 60);
-  t.after(() => akash.close());
-  t.mock.method(akash, "state", async () => ({
+  const aura = new AuraClient("http://127.0.0.1:9", "aura-1", 60);
+  t.after(() => aura.close());
+  t.mock.method(aura, "state", async () => ({
     params: Params.fromPartial({ reporters: [address] }),
     totals: Totals.fromPartial({}),
     policy: { ...testSnapshot().policy, members: [address], threshold: "1" },
@@ -226,7 +226,7 @@ test("the broadcaster sends nothing unless the external signature verifies", asy
     accountNumber: 7n,
     sequence: 3,
   }));
-  t.mock.method(prototype, "getChainId", async () => "akash-1");
+  t.mock.method(prototype, "getChainId", async () => "aura-1");
   const sent: Uint8Array[] = [];
   t.mock.method(prototype, "broadcastTx", async (bytes: Uint8Array) => {
     sent.push(bytes);
@@ -235,11 +235,11 @@ test("the broadcaster sends nothing unless the external signature verifies", asy
   const fees = { amount: "10", gas: "500000" };
   for (const mode of ["other-key", "wrong-doc", "garbage", "fail"])
     await assert.rejects(() =>
-      akash.broadcaster(signer(mode), address, fees)(message),
+      aura.broadcaster(signer(mode), address, fees)(message),
     );
   assert.equal(sent.length, 0);
   assert.equal(
-    await akash.broadcaster(signer("ok"), address, fees)(message),
+    await aura.broadcaster(signer("ok"), address, fees)(message),
     "AB",
   );
   assert.equal(sent.length, 1);

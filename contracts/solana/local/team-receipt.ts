@@ -12,7 +12,7 @@ import { TxMsgData } from "cosmjs-types/cosmos/base/abci/v1beta1/abci";
 import { toRfc3339WithNanoseconds, type comet38 } from "@cosmjs/tendermint-rpc";
 import clientIdl from "../idls/ics07_tendermint.json";
 import type { Ics07Tendermint } from "../../../.cache/solana/deps/ibc-contracts/ibc-solana/target/types/ics07_tendermint";
-import { AkashClient, SinkRecordNotFoundError } from "../reporter/akash";
+import { AuraClient, SinkRecordNotFoundError } from "../reporter/aura";
 import { parseConfig } from "../reporter/config";
 import {
   DestType,
@@ -22,7 +22,7 @@ import {
   MsgSink,
   type TransferState,
   type Sink_Params,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { parseSinkId, SINK_MSG_TYPE, sinkResponseId } from "../shared/sink";
 import {
   SolanaObserver,
@@ -30,7 +30,7 @@ import {
   decodeRecord,
 } from "../reporter/solana";
 import type {
-  AkashSettlement,
+  AuraSettlement,
   BridgeConfig,
   BridgeReceipt,
   Deposit,
@@ -41,7 +41,7 @@ import type {
   TransferHistory,
 } from "./team-contracts";
 import {
-  AKASH_RPC,
+  AURA_RPC,
   CHAIN,
   LE64,
   PROGRAM_ID,
@@ -92,7 +92,7 @@ export function networkIdentity(
     ...input,
     networkKey: JSON.stringify([
       input.chainId,
-      input.akashGenesisTime,
+      input.auraGenesisTime,
       input.solanaGenesisHash,
       input.program,
       input.mint,
@@ -101,11 +101,11 @@ export function networkIdentity(
   };
 }
 
-async function context(akash: AkashClient) {
+async function context(aura: AuraClient) {
   const pinned = parseConfig(await json(join(ROOT, "reporter1.json")));
-  assert.equal(pinned.akashRpc, AKASH_RPC);
+  assert.equal(pinned.auraRpc, AURA_RPC);
   assert.equal(pinned.solanaRpc, SOLANA_RPC);
-  assert.equal(pinned.akashChainId, CHAIN);
+  assert.equal(pinned.auraChainId, CHAIN);
   assert.ok(pinned.programId.equals(PROGRAM_ID));
   assert.ok(pinned.mint.equals(pda("mint")));
   const initialized = object(await json(join(ROOT, "initialized.json")));
@@ -114,20 +114,20 @@ async function context(akash: AkashClient) {
   assert.equal(
     initialized.sinkAddress,
     toBech32(
-      "akash",
+      "aura",
       createHash("sha256").update("sink").digest().subarray(0, 20),
     ),
     "wrong native sink module address",
   );
   const sink = fromBech32(initialized.sinkAddress, 90);
-  assert.equal(sink.prefix, "akash");
+  assert.equal(sink.prefix, "aura");
   assert.equal(sink.data.length, 20);
-  assert.equal(toBech32("akash", sink.data), initialized.sinkAddress);
-  const genesis = await akash.comet.genesis();
-  assert.equal(genesis.chainId, CHAIN, "wrong Akash genesis");
+  assert.equal(toBech32("aura", sink.data), initialized.sinkAddress);
+  const genesis = await aura.comet.genesis();
+  assert.equal(genesis.chainId, CHAIN, "wrong Aura genesis");
   const network = networkIdentity({
     chainId: CHAIN,
-    akashGenesisTime: toRfc3339WithNanoseconds(genesis.genesisTime),
+    auraGenesisTime: toRfc3339WithNanoseconds(genesis.genesisTime),
     solanaGenesisHash: pinned.genesisHash,
     program: pinned.programId.toBase58(),
     mint: pinned.mint.toBase58(),
@@ -213,11 +213,11 @@ export function bridgeLimits(
 }
 
 export async function bridgeConfig(): Promise<BridgeConfig> {
-  const akash = new AkashClient(AKASH_RPC, CHAIN, 60);
+  const aura = new AuraClient(AURA_RPC, CHAIN, 60);
   try {
-    const { network, observer, connection } = await context(akash);
+    const { network, observer, connection } = await context(aura);
     const [state, deployment, client] = await Promise.all([
-      akash.state(),
+      aura.state(),
       observer.deployment(),
       observer
         .lightClient()
@@ -226,10 +226,10 @@ export async function bridgeConfig(): Promise<BridgeConfig> {
     return {
       version: 2,
       checkedAt: new Date().toISOString(),
-      akashHeight: String(state.height),
+      auraHeight: String(state.height),
       network,
-      rpcPath: "/rpc/akash",
-      restPath: "/rest/akash",
+      rpcPath: "/rpc/aura",
+      restPath: "/rest/aura",
       denom: "uakt",
       decimals: 6,
       fee: { amountUakt: fee.amount[0].amount, gas: fee.gas },
@@ -240,7 +240,7 @@ export async function bridgeConfig(): Promise<BridgeConfig> {
       client,
     };
   } finally {
-    akash.close();
+    aura.close();
   }
 }
 
@@ -333,7 +333,7 @@ export function bindDepositRecord(deposit: Deposit, transfer: TransferState) {
   return record;
 }
 
-function nativeStatus(status: Status): AkashSettlement["status"] {
+function nativeStatus(status: Status): AuraSettlement["status"] {
   switch (status) {
     case Status.STATUS_TRANSFER_PENDING:
       return "transfer_pending";
@@ -349,7 +349,7 @@ function nativeStatus(status: Status): AkashSettlement["status"] {
       throw new Error("unsupported settlement status");
   }
 }
-function nativeHold(hold: Hold): AkashSettlement["hold"] {
+function nativeHold(hold: Hold): AuraSettlement["hold"] {
   switch (hold) {
     case Hold.HOLD_NONE:
       return "none";
@@ -362,14 +362,14 @@ function nativeHold(hold: Hold): AkashSettlement["hold"] {
   }
 }
 
-export function akashSettlement(
+export function auraSettlement(
   transfer: TransferState,
   state: {
     height: number;
     time: bigint;
     params: Pick<Sink_Params, "refundsEnabled">;
   },
-): AkashSettlement {
+): AuraSettlement {
   const settlement = transfer.settlement;
   assert.ok(settlement, "missing settlement");
   return {
@@ -403,10 +403,10 @@ export async function bridgeReceipt(
     lookup.kind === "transaction"
       ? ({ kind: "transaction", hash: transactionHash(lookup.hash) } as const)
       : ({ kind: "transfer", id: parseSinkId(lookup.id) } as const);
-  const akash = new AkashClient(AKASH_RPC, CHAIN, 60);
+  const aura = new AuraClient(AURA_RPC, CHAIN, 60);
   try {
-    const { network, observer } = await context(akash);
-    const state = await akash.state();
+    const { network, observer } = await context(aura);
+    const state = await aura.state();
     const base = {
       version: 2 as const,
       networkKey: network.networkKey,
@@ -416,7 +416,7 @@ export async function bridgeReceipt(
     let txHash: string | null = null;
     if (query.kind === "transaction") {
       txHash = query.hash;
-      const search = await akash.comet.txSearch({
+      const search = await aura.comet.txSearch({
         query: `tx.hash='${txHash}'`,
         per_page: 2,
         page: 1,
@@ -436,7 +436,7 @@ export async function bridgeReceipt(
           kind: "rejected",
           height: String(tx.height),
           code: tx.result.code,
-          message: "The Akash transaction failed; no deposit was accepted.",
+          message: "The Aura transaction failed; no deposit was accepted.",
         };
       expected = depositFromTransaction(tx);
     }
@@ -444,7 +444,7 @@ export async function bridgeReceipt(
     assert.ok(id, "missing sink record ID");
     let transfer: TransferState;
     try {
-      transfer = await akash.transfer(parseSinkId(id), state.height);
+      transfer = await aura.transfer(parseSinkId(id), state.height);
     } catch (error) {
       if (error instanceof SinkRecordNotFoundError && query.kind === "transfer")
         throw new ApiFailure(
@@ -488,11 +488,11 @@ export async function bridgeReceipt(
       txHash,
       kind: "deposit",
       deposit,
-      akash: akashSettlement(transfer, state),
+      aura: auraSettlement(transfer, state),
       solana,
     };
   } finally {
-    akash.close();
+    aura.close();
   }
 }
 
@@ -505,34 +505,34 @@ export function walletHistoryAddress(params: URLSearchParams) {
     ownerBytes(address);
     return address;
   } catch {
-    throw new ApiFailure(400, "A canonical Akash sender address is required");
+    throw new ApiFailure(400, "A canonical Aura sender address is required");
   }
 }
 
 const HISTORY_LIMIT = 100;
 export async function ownerHistory(
-  akash: Pick<AkashClient, "transfers" | "comet">,
+  aura: Pick<AuraClient, "transfers" | "comet">,
   network: NetworkIdentity,
   sender: string,
   height: number,
 ): Promise<TransferHistory> {
   ownerBytes(sender);
-  const page = await akash.transfers(height, {
+  const page = await aura.transfers(height, {
     owner: sender,
     limit: HISTORY_LIMIT,
     reverse: true,
   });
   // Comet serves blocks from its base height. A record below the base was
   // imported at genesis or pruned with its block, so its time is unknown.
-  const status = await akash.comet.status();
-  assert.equal(status.nodeInfo.network, network.chainId, "wrong Akash chain");
+  const status = await aura.comet.status();
+  assert.equal(status.nodeInfo.network, network.chainId, "wrong Aura chain");
   const base = status.syncInfo.earliestBlockHeight;
   assert.ok(
     base !== undefined &&
       Number.isSafeInteger(base) &&
       base > 0 &&
       base <= height,
-    "Akash block history unavailable",
+    "Aura block history unavailable",
   );
   const times = new Map<string, string | null>();
   const transfers: DiscoveredSubmission[] = [];
@@ -559,7 +559,7 @@ export async function ownerHistory(
       );
       if (blockHeight < base) createdAt = null;
       else {
-        const block = (await akash.comet.block(blockHeight)).block.header;
+        const block = (await aura.comet.block(blockHeight)).block.header;
         assert.equal(block.chainId, network.chainId);
         assert.equal(block.height, blockHeight);
         createdAt = block.time.toISOString();
@@ -586,12 +586,12 @@ export async function ownerHistory(
   };
 }
 export async function walletTransfers(sender: string) {
-  const akash = new AkashClient(AKASH_RPC, CHAIN, 60);
+  const aura = new AuraClient(AURA_RPC, CHAIN, 60);
   try {
-    const { network } = await context(akash),
-      state = await akash.state();
-    return await ownerHistory(akash, network, sender, state.height);
+    const { network } = await context(aura),
+      state = await aura.state();
+    return await ownerHistory(aura, network, sender, state.height);
   } finally {
-    akash.close();
+    aura.close();
   }
 }

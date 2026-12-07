@@ -6,12 +6,12 @@ import { existsSync } from "node:fs";
 import { readFile, rename } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
-import { AkashClient } from "../reporter/akash";
+import { AuraClient } from "../reporter/aura";
 import {
-  AKASH_GRPC_PORT,
-  AKASH_REST_PORT,
-  AKASH_RPC,
-  AKASH_RPC_PORT,
+  AURA_GRPC_PORT,
+  AURA_REST_PORT,
+  AURA_RPC,
+  AURA_RPC_PORT,
   CHAIN,
   PROGRAM_ID,
   ROOT,
@@ -102,12 +102,12 @@ async function body(request: IncomingMessage): Promise<unknown> {
 async function fund(input: unknown) {
   const request = object(input);
   assert.ok(
-    request.chain === "akash" || request.chain === "solana",
-    "chain must be akash or solana",
+    request.chain === "aura" || request.chain === "solana",
+    "chain must be aura or solana",
   );
   assert.ok(typeof request.address === "string", "address required");
   const { chain, address } = request;
-  if (chain === "akash") {
+  if (chain === "aura") {
     ownerBytes(address);
     const init = object(await json(join(ROOT, "initialized.json")));
     assert.notEqual(
@@ -148,7 +148,7 @@ async function fund(input: unknown) {
       counts: { ...counts, [key]: count + 1 },
     });
     await rename(`${path}.tmp`, path);
-    if (chain === "akash") {
+    if (chain === "aura") {
       const signer = await cosmosSigner("sender");
       try {
         const tx = await signer.client.sendTokens(
@@ -182,10 +182,10 @@ async function fund(input: unknown) {
 }
 
 async function status() {
-  const akash = new AkashClient(AKASH_RPC, CHAIN, 60);
+  const aura = new AuraClient(AURA_RPC, CHAIN, 60);
   try {
     const wallet = await provider();
-    const state = await akash.state();
+    const state = await aura.state();
     const entries = (await processes()).filter((p) => p.name !== "testnetify");
     const services = await Promise.all(
       entries.map(async (p) => ({ name: p.name, running: await running(p) })),
@@ -197,7 +197,7 @@ async function status() {
     return {
       checkedAt: new Date().toISOString(),
       chainId: CHAIN,
-      akashHeight: state.height,
+      auraHeight: state.height,
       solanaSlot: await wallet.connection.getSlot("finalized"),
       solanaGenesisHash: await wallet.connection.getGenesisHash(),
       mint: pda("mint").toBase58(),
@@ -206,9 +206,9 @@ async function status() {
       endpoints: {
         solana: `http://${host}:${publicSolanaPort}`,
         solanaWs: `ws://${host}:${publicSolanaPort + 1}`,
-        akash: `http://${host}:${AKASH_RPC_PORT}`,
-        akashRest: `http://${host}:${AKASH_REST_PORT}`,
-        akashGrpc: `${host}:${AKASH_GRPC_PORT}`,
+        aura: `http://${host}:${AURA_RPC_PORT}`,
+        auraRest: `http://${host}:${AURA_REST_PORT}`,
+        auraGrpc: `${host}:${AURA_GRPC_PORT}`,
       },
       services,
       totals: Object.fromEntries(
@@ -220,7 +220,7 @@ async function status() {
       reconciliation,
     };
   } finally {
-    akash.close();
+    aura.close();
   }
 }
 
@@ -264,20 +264,20 @@ const server = createServer(async (request, response) => {
       response.end(
         JSON.stringify({
           ...tokenMetadata,
-          description: "AKT on the private Akash testnet. No monetary value.",
+          description: "AKT on the private Aura testnet. No monetary value.",
           external_url: configuredOrigin.origin,
         }),
       );
       return;
     }
     if (
-      url.pathname === "/rpc/akash" ||
-      url.pathname === "/rpc/akash/status" ||
-      url.pathname.startsWith("/rest/akash/")
+      url.pathname === "/rpc/aura" ||
+      url.pathname === "/rpc/aura/status" ||
+      url.pathname.startsWith("/rest/aura/")
     ) {
       await proxyRequest(request, response, url, {
-        akashRpc: AKASH_RPC,
-        akashRest: `http://127.0.0.1:${AKASH_REST_PORT}`,
+        auraRpc: AURA_RPC,
+        auraRest: `http://127.0.0.1:${AURA_REST_PORT}`,
         allowedOrigins: proxyOrigins,
       });
       return;

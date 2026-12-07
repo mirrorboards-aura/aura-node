@@ -16,11 +16,11 @@ import (
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	rosettaCmd "github.com/cosmos/rosetta/cmd"
 
-	"pkg.akt.dev/go/cli"
-	"pkg.akt.dev/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/cmd/aura/cmd/testnetify"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/cmd/aura/cmd/testnetify"
 )
 
 // NewRootCmd creates a new root command for aura. It is called once in the
@@ -34,7 +34,7 @@ func NewRootCmd() (*cobra.Command, sdkutil.EncodingConfig) {
 		Short: "Aura Blockchain Application",
 		Long: `Aura CLI Utility.
 
-Aura is a fork of Akash, a peer-to-peer marketplace for computing
+Aura is a fork of Aura, a peer-to-peer marketplace for computing
 resources and a deployment platform for heavily distributed applications.`,
 		SilenceUsage:      true,
 		PersistentPreRunE: cli.GetPersistentPreRunE(encodingConfig, []string{"AURA"}, app.DefaultHome, cli.WithPreRunAppConfig(InitAppConfig())),
@@ -47,7 +47,7 @@ resources and a deployment platform for heavily distributed applications.`,
 
 // Execute executes the root command.
 func Execute(rootCmd *cobra.Command, envPrefix string) error {
-	// chain-sdk sets the default of the --home flag from cli.DefaultHome, which is ~/.akash.
+	// chain-sdk sets the default of the --home flag from cli.DefaultHome, which is ~/.aura.
 	cli.DefaultHome = app.DefaultHome
 
 	// Create and set a client.Context on the command's Context. During the pre-run

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { fromBech32, toBech32 } from "@cosmjs/encoding";
 import { z } from "zod";
-import type { Sink_ID } from "@akashnetwork/chain-sdk/private-types/akash.v1";
+import type { Sink_ID } from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 
 export const MAX_UINT64 = (1n << 64n) - 1n;
 export const MAX_INT64 = (1n << 63n) - 1n;
@@ -13,8 +13,8 @@ export type SinkId = string & { readonly __brand: "SinkId" };
 export function ownerBytes(owner: string): Uint8Array {
   const { prefix, data } = fromBech32(owner, OWNER_BECH32_LIMIT);
   assert.ok(
-    prefix === "akash" && data.length > 0 && data.length <= MAX_OWNER_BYTES,
-    "owner must be an Akash account of 1 to 255 bytes",
+    prefix === "aura" && data.length > 0 && data.length <= MAX_OWNER_BYTES,
+    "owner must be an Aura account of 1 to 255 bytes",
   );
   assert.equal(
     toBech32(prefix, data, OWNER_BECH32_LIMIT),

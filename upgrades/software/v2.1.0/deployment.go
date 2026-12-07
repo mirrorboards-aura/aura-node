@@ -7,10 +7,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/runtime"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkmodule "github.com/cosmos/cosmos-sdk/types/module"
-	dv1 "pkg.akt.dev/go/node/deployment/v1"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
-	"pkg.akt.dev/node/v2/x/deployment/keeper/keys"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper/keys"
 )
 
 type deploymentMigrations struct {

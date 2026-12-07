@@ -29,7 +29,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/genutil"
 	genutiltypes "github.com/cosmos/cosmos-sdk/x/genutil/types"
 
-	aclient "pkg.akt.dev/go/node/client"
+	aclient "github.com/mirrorboards-aura/aura-chain-sdk/go/node/client"
 )
 
 func startInProcess(cfg Config, val *Validator) error {

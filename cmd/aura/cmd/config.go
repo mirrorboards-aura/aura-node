@@ -4,7 +4,7 @@ import (
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 	serverconfig "github.com/cosmos/cosmos-sdk/server/config"
 
-	"pkg.akt.dev/node/v2/app"
+	"github.com/mirrorboards-aura/aura-node/app"
 )
 
 type AppConfig struct {

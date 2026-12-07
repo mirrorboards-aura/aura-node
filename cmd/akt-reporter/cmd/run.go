@@ -15,18 +15,18 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/spf13/cobra"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/config"
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/metrics"
-	"pkg.akt.dev/node/v2/operator/reporter/observe"
-	"pkg.akt.dev/node/v2/operator/reporter/scan"
-	"pkg.akt.dev/node/v2/operator/reporter/signer"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
-	"pkg.akt.dev/node/v2/operator/reporter/tx"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/config"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/metrics"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/observe"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/scan"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/tx"
 )
 
 const (
@@ -70,7 +70,7 @@ func newScanCmd() *cobra.Command {
 type reporter struct {
 	cfg         config.Resolved
 	log         *zerolog.Logger
-	akash       *akash.Client
+	aura       *aura.Client
 	signer      signer.Signer
 	broadcaster *tx.Broadcaster
 	events      *events.Writer
@@ -148,7 +148,7 @@ func runReporter(cmd *cobra.Command, once bool) (err error) {
 	return listenerFailure(ctx, runCtx)
 }
 
-// connect dials Akash, which checks that both endpoints are one node, runs the broadcast startup checks, and builds
+// connect dials Aura, which checks that both endpoints are one node, runs the broadcast startup checks, and builds
 // the Solana client, the observer, the scanner and, in broadcast mode, the broadcaster. On error it releases what it
 // opened.
 func (r *reporter) connect(ctx context.Context, cmd *cobra.Command) (err error) {
@@ -158,7 +158,7 @@ func (r *reporter) connect(ctx context.Context, cmd *cobra.Command) (err error) 
 	r.metrics = metrics.New(reg)
 	r.gather = reg
 
-	a, err := akash.Dial(ctx, akash.Options{
+	a, err := aura.Dial(ctx, aura.Options{
 		Node:           cfg.Node,
 		ABCI:           cfg.Legacy != nil,
 		GRPCAddr:       cfg.GRPCAddr,
@@ -166,13 +166,13 @@ func (r *reporter) connect(ctx context.Context, cmd *cobra.Command) (err error) 
 		ChainID:        cfg.ChainID,
 		MaxAge:         cfg.MaxAge,
 		RequestTimeout: cfg.RequestTimeout,
-		Concurrency:    cfg.Scan.AkashConcurrency,
+		Concurrency:    cfg.Scan.AuraConcurrency,
 		Metrics:        r.metrics,
 	})
 	if err != nil {
-		return fmt.Errorf("connect to Akash: %w", err)
+		return fmt.Errorf("connect to Aura: %w", err)
 	}
-	r.akash = a
+	r.aura = a
 	defer func() {
 		if err != nil {
 			_ = r.release()
@@ -180,7 +180,7 @@ func (r *reporter) connect(ctx context.Context, cmd *cobra.Command) (err error) 
 	}()
 
 	r.log.Info().Str("node", logEndpoint(cfg.Node)).Str("grpc-addr", cfg.GRPCAddr).Bool("tx-index", a.TxIndexEnabled()).
-		Msg("connected to Akash")
+		Msg("connected to Aura")
 
 	var accountNumber uint64
 	if cfg.Broadcast {
@@ -245,8 +245,8 @@ func (r *reporter) connect(ctx context.Context, cmd *cobra.Command) (err error) 
 func (r *reporter) prepareBroadcast(ctx context.Context, cmd *cobra.Command) (uint64, error) {
 	cfg := r.cfg
 
-	if _, err := r.akash.Latest(ctx); err != nil {
-		return 0, fmt.Errorf("read Akash state: %w", err)
+	if _, err := r.aura.Latest(ctx); err != nil {
+		return 0, fmt.Errorf("read Aura state: %w", err)
 	}
 
 	kind := "keyring"
@@ -256,7 +256,7 @@ func (r *reporter) prepareBroadcast(ctx context.Context, cmd *cobra.Command) (ui
 		pub := external.PublicKey
 		var err error
 		if pub == nil {
-			pub, err = r.akash.AccountPublicKey(ctx, cfg.Reporter)
+			pub, err = r.aura.AccountPublicKey(ctx, cfg.Reporter)
 			if err != nil {
 				return 0, fmt.Errorf("read reporter public key: %w", err)
 			}
@@ -301,7 +301,7 @@ func (r *reporter) prepareBroadcast(ctx context.Context, cmd *cobra.Command) (ui
 		r.signer = s
 	}
 
-	accountNumber, err := r.akash.AccountNumber(ctx, cfg.Reporter)
+	accountNumber, err := r.aura.AccountNumber(ctx, cfg.Reporter)
 	if err != nil {
 		return 0, fmt.Errorf("read the account of reporter %s: %w", cfg.Config.Reporter, err)
 	}
@@ -309,7 +309,7 @@ func (r *reporter) prepareBroadcast(ctx context.Context, cmd *cobra.Command) (ui
 	r.log.Info().Str("signer", kind).Str("address", r.signer.Address().String()).Uint64("account-number", accountNumber).
 		Msg("loaded signer")
 
-	if r.blockMaxGas, err = r.akash.BlockMaxGas(ctx); err != nil {
+	if r.blockMaxGas, err = r.aura.BlockMaxGas(ctx); err != nil {
 		return 0, fmt.Errorf("read the consensus block max gas: %w", err)
 	}
 
@@ -349,10 +349,10 @@ func (r *reporter) newBroadcaster(accountNumber uint64) *tx.Broadcaster {
 		SignerTimeout: r.signerTimeout(),
 		ShutdownGrace: shutdownGrace,
 		Metrics:       r.metrics,
-	}, r.akash, tx.NewBuilder(txConfig(), cfg.ChainID, accountNumber, r.signer), r.events)
+	}, r.aura, tx.NewBuilder(txConfig(), cfg.ChainID, accountNumber, r.signer), r.events)
 }
 
-// txConfig encodes the reporter's transactions with akash's encoding config and the sink types.
+// txConfig encodes the reporter's transactions with aura's encoding config and the sink types.
 func txConfig() client.TxConfig {
 	enc := sdkutil.MakeEncodingConfig()
 	sinkv1.RegisterInterfaces(enc.InterfaceRegistry)
@@ -498,7 +498,7 @@ func (r *reporter) loop(ctx context.Context, interval time.Duration, stopBroadca
 	r.log.Info().Msg("stopped")
 }
 
-// close releases the signer and the Akash connections, then flushes the events last, so that the pass's summary or
+// close releases the signer and the Aura connections, then flushes the events last, so that the pass's summary or
 // error stays the last line (spec §5.7). The broadcaster must have stopped.
 func (r *reporter) close() error {
 	rerr := r.release()
@@ -507,14 +507,14 @@ func (r *reporter) close() error {
 	return errors.Join(rerr, werr)
 }
 
-// release closes the remote signer, if any, and the Akash client.
+// release closes the remote signer, if any, and the Aura client.
 func (r *reporter) release() error {
 	var serr error
 	if c, ok := r.signer.(io.Closer); ok {
 		serr = c.Close()
 	}
 
-	return errors.Join(serr, r.akash.Close())
+	return errors.Join(serr, r.aura.Close())
 }
 
 type listenerError struct{ err error }

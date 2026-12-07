@@ -3,20 +3,20 @@ package cmd
 import (
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 	"github.com/spf13/cobra"
-	"pkg.akt.dev/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 var flagBech32Prefix = "prefix"
 
-// ConvertBech32Cmd get cmd to convert any bech32 address to an akash prefix.
+// ConvertBech32Cmd get cmd to convert any bech32 address to an aura prefix.
 func ConvertBech32Cmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "bech32-convert [bech32 string]",
-		Short: "Convert any bech32 string to the akash prefix",
-		Long: `Convert any bech32 string to the akash prefix
-Especially useful for converting cosmos addresses to akash addresses
+		Short: "Convert any bech32 string to the aura prefix",
+		Long: `Convert any bech32 string to the aura prefix
+Especially useful for converting cosmos addresses to aura addresses
 Example:
-	akash bech32-convert akash1ey69r37gfxvxg62sh4r0ktpuc46pzjrmz29g45
+	aura bech32-convert aura1ey69r37gfxvxg62sh4r0ktpuc46pzjrmz29g45
 	`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

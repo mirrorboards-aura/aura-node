@@ -19,12 +19,12 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	testutilmod "github.com/cosmos/cosmos-sdk/types/module/testutil"
 
-	types "pkg.akt.dev/go/node/audit/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
 
-	"pkg.akt.dev/go/testutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	"pkg.akt.dev/node/v2/x/audit/handler"
-	"pkg.akt.dev/node/v2/x/audit/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/audit/handler"
+	"github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 )
 
 type testSuite struct {

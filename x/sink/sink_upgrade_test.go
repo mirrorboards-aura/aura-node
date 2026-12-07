@@ -24,21 +24,21 @@ import (
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	escrowtypes "pkg.akt.dev/go/node/escrow/types/v1"
-	markettypes "pkg.akt.dev/go/node/market/v1"
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	escrowtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	markettypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	sinkupgrade "pkg.akt.dev/node/v2/upgrades/software/v2.2.0"
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
-	utilcli "pkg.akt.dev/node/v2/util/cli"
-	escrowkeeper "pkg.akt.dev/node/v2/x/escrow/keeper"
-	sinkhandler "pkg.akt.dev/node/v2/x/sink/handler"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	sinkupgrade "github.com/mirrorboards-aura/aura-node/upgrades/software/v2.2.0"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
+	utilcli "github.com/mirrorboards-aura/aura-node/util/cli"
+	escrowkeeper "github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
+	sinkhandler "github.com/mirrorboards-aura/aura-node/x/sink/handler"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
-const sinkUpgradeContract = "akash1zwv6feuzhy6a9wekh96cd57lsarmqlwxdypdsplw6zhfncqw6ftqucuysk"
+const sinkUpgradeContract = "aura1zwv6feuzhy6a9wekh96cd57lsarmqlwxdypdsplw6zhfncqw6ftq6qg6an"
 
 // preSinkLedger emulates the ledger just before the sink upgrade: no sink store
 // contents and no account at the sink address.
@@ -51,7 +51,7 @@ func preSinkLedger(t *testing.T) (*testSuite, sdk.Context) {
 	})
 
 	ctx, _ := h.ctx().CacheContext()
-	ctx = ctx.WithChainID("akash-1").WithBlockHeight(100).WithBlockTime(h.now)
+	ctx = ctx.WithChainID("aura-1").WithBlockHeight(100).WithBlockTime(h.now)
 	s := ctx.KVStore(h.a.GetKey(sinktypes.StoreKey))
 	it := storetypes.KVStorePrefixIterator(s, nil)
 	var keys [][]byte
@@ -167,7 +167,7 @@ func runSinkUpgradeWithInfo(t *testing.T, h *testSuite, ctx sdk.Context, info st
 func cosmovisorInfo(t *testing.T) string {
 	t.Helper()
 	bz, err := json.Marshal(utilcli.UpgradeInfo{
-		Binaries: map[string]string{"linux/amd64": "https://example.com/akash.zip?checksum=sha256:00"},
+		Binaries: map[string]string{"linux/amd64": "https://example.com/aura.zip?checksum=sha256:00"},
 		Configs:  map[string]string{"app.toml": "https://example.com/app.toml"},
 	})
 	require.NoError(t, err)
@@ -190,7 +190,7 @@ func communityPool(t *testing.T, h *testSuite, ctx sdk.Context) sdk.DecCoins {
 
 func requireInstalled(t *testing.T, h *testSuite, ctx sdk.Context, accountNumber uint64) {
 	t.Helper()
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	acc := h.a.Keepers.Cosmos.Acct.GetAccount(ctx, sinkkeeper.Address())
 	macc, ok := acc.(sdk.ModuleAccountI)
 	require.True(t, ok, "%T", acc)
@@ -233,12 +233,12 @@ func TestSinkPrepareInstallBankFailureRollsBack(t *testing.T) {
 	before := sinkUpgradeStores(t, h, ctx)
 	events := ctx.EventManager().Events()
 	pool := communityPool(t, h, ctx)
-	_, err := h.a.Keepers.Akash.Sink.PrepareInstall(ctx, distr)
+	_, err := h.a.Keepers.Aura.Sink.PrepareInstall(ctx, distr)
 	require.ErrorContains(t, err, "injected sweep failure")
 	require.Equal(t, before, sinkUpgradeStores(t, h, ctx))
 	require.Equal(t, events, ctx.EventManager().Events())
 	fail = false
-	moved, err := h.a.Keepers.Akash.Sink.PrepareInstall(ctx, distr)
+	moved, err := h.a.Keepers.Aura.Sink.PrepareInstall(ctx, distr)
 	require.NoError(t, err)
 	require.Equal(t, dust, moved)
 	require.True(t, h.a.Keepers.Cosmos.Bank.GetAllBalances(ctx, sinkkeeper.Address()).IsZero())
@@ -317,7 +317,7 @@ func TestSinkUpgradeCleanAddressAndRestrictions(t *testing.T) {
 
 	// Governance enables deposits once reporters and a minimum are set. No
 	// funding step comes first.
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	p := sinkParams(t, k, ctx)
 	p.Enabled = true
 	p.MinAmountPerTransfer = coin(1)
@@ -347,7 +347,7 @@ func TestSinkUpgradePlanInfo(t *testing.T) {
 	for name, info := range map[string]string{
 		"generated": cosmovisorInfo(t),
 		"empty":     "",
-		"binaries":  `{"binaries":{"linux/amd64":"https://example.com/akash.zip?checksum=sha256:00"}}`,
+		"binaries":  `{"binaries":{"linux/amd64":"https://example.com/aura.zip?checksum=sha256:00"}}`,
 		"url":       "https://example.com/upgrade-info.json",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -382,7 +382,7 @@ func TestSinkUpgradeRejectsPresentModule(t *testing.T) {
 func TestSinkUpgradePreservesNativeEpoch(t *testing.T) {
 	for _, started := range []bool{false, true} {
 		h, ctx := preSinkLedger(t)
-		epochs := h.a.Keepers.Akash.Epochs
+		epochs := h.a.Keepers.Aura.Epochs
 		require.NoError(t, epochs.RemoveEpoch(ctx, "day"))
 		native := epochstypes.NewGenesisEpochInfo("day", 10*time.Minute)
 		native.StartTime = ctx.BlockTime().Add(time.Hour)
@@ -399,7 +399,7 @@ func TestSinkUpgradePreservesNativeEpoch(t *testing.T) {
 		after, err := epochs.GetEpoch(ctx, "day")
 		require.NoError(t, err)
 		require.Equal(t, native, after)
-		k := h.a.Keepers.Akash.Sink
+		k := h.a.Keepers.Aura.Sink
 		exported, err := k.ExportGenesis(ctx)
 		require.NoError(t, err)
 		require.Equal(t, sinkUpgradeGenesis(), exported)
@@ -423,7 +423,7 @@ func TestSinkUpgradeRejectsUnusableNativeEpoch(t *testing.T) {
 	for _, name := range []string{"missing", "negative duration", "unstarted nonzero", "started zero"} {
 		t.Run(name, func(t *testing.T) {
 			h, ctx := preSinkLedger(t)
-			epochs := h.a.Keepers.Akash.Epochs
+			epochs := h.a.Keepers.Aura.Epochs
 			require.NoError(t, epochs.RemoveEpoch(ctx, "day"))
 			native := epochstypes.NewGenesisEpochInfo("day", 10*time.Minute)
 			switch name {
@@ -498,8 +498,8 @@ func sinkUpgradeOrphanPayment(t *testing.T, h *testSuite, ctx sdk.Context) escro
 		},
 	}
 
-	require.NoError(t, h.a.Keepers.Akash.Escrow.SavePaymentRaw(ctx, payment))
-	require.NoError(t, h.a.Keepers.Akash.Market.SaveLease(ctx, markettypes.Lease{
+	require.NoError(t, h.a.Keepers.Aura.Escrow.SavePaymentRaw(ctx, payment))
+	require.NoError(t, h.a.Keepers.Aura.Market.SaveLease(ctx, markettypes.Lease{
 		ID:        id,
 		State:     markettypes.LeaseClosed,
 		Price:     payment.State.Rate,
@@ -515,10 +515,10 @@ func TestUpgradeRegistrationAndVersions(t *testing.T) {
 	payment := sinkUpgradeOrphanPayment(t, h, ctx)
 	require.NoError(t, runSinkUpgrade(t, h, ctx))
 	payment.State.State = escrowtypes.StateClosed
-	got, err := h.a.Keepers.Akash.Escrow.GetPayment(ctx, payment.ID)
+	got, err := h.a.Keepers.Aura.Escrow.GetPayment(ctx, payment.ID)
 	require.NoError(t, err)
 	require.Equal(t, payment, got)
-	require.False(t, ctx.KVStore(h.a.Keepers.Akash.Escrow.StoreKey()).Has(escrowkeeper.BuildPaymentsKey(escrowtypes.StateOpen, &payment.ID)))
+	require.False(t, ctx.KVStore(h.a.Keepers.Aura.Escrow.StoreKey()).Has(escrowkeeper.BuildPaymentsKey(escrowtypes.StateOpen, &payment.ID)))
 	require.Contains(t, ctx.EventManager().Events(), sdk.NewEvent("escrow_orphan_payments_repaired",
 		sdk.NewAttribute("closed_payments", "1")))
 }
@@ -594,7 +594,7 @@ func TestSinkUpgradeWasmFailureRollsBack(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, h.sender, withdraw)
 			payment.State.State = escrowtypes.StateClosed
-			got, err := h.a.Keepers.Akash.Escrow.GetPayment(ctx, payment.ID)
+			got, err := h.a.Keepers.Aura.Escrow.GetPayment(ctx, payment.ID)
 			require.NoError(t, err)
 			require.Equal(t, payment, got)
 		})

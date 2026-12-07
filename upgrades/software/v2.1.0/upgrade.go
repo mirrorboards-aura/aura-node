@@ -15,13 +15,13 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 	distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
-	etypes "pkg.akt.dev/go/node/escrow/module"
-	mvbeta "pkg.akt.dev/go/node/market/v1beta5"
-	otypes "pkg.akt.dev/go/node/oracle/v2"
-	"pkg.akt.dev/go/sdkutil"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	otypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	apptypes "pkg.akt.dev/node/v2/app/types"
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	apptypes "github.com/mirrorboards-aura/aura-node/app/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
 const (
@@ -63,7 +63,7 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 		msgServer := wasmkeeper.NewMsgServerImpl(up.Keepers.Cosmos.Wasm)
 		govAddr := up.Keepers.Cosmos.Wasm.GetAuthority()
 
-		contractAddr := "akash1nc5tatafv6eyq7llkr2gv50ff9e22mnf70qgjlv737ktmt4eswrqyagled"
+		contractAddr := "aura1nc5tatafv6eyq7llkr2gv50ff9e22mnf70qgjlv737ktmt4eswrqz9up5g"
 
 		_, err = msgServer.StoreAndMigrateContract(ctx, &wasmtypes.MsgStoreAndMigrateContract{
 			Authority:             govAddr,
@@ -80,7 +80,7 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 		oparams.MinPriceSources = 1
 		// Set the pyth contract as an authorized oracle price source
 		oparams.Sources = []string{contractAddr}
-		err = up.Keepers.Akash.Oracle.SetParams(sctx, oparams)
+		err = up.Keepers.Aura.Oracle.SetParams(sctx, oparams)
 		if err != nil {
 			return toVM, err
 		}
@@ -107,21 +107,21 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 			}
 		}
 
-		bparams, err := up.Keepers.Akash.Bme.GetParams(sctx)
+		bparams, err := up.Keepers.Aura.Bme.GetParams(sctx)
 		if err != nil {
 			return toVM, fmt.Errorf("failed to get bme params: %w", err)
 		}
 
 		if bparams.MaxPendingAttempts == 0 {
 			bparams.MaxPendingAttempts = 3
-			err = up.Keepers.Akash.Bme.SetParams(sctx, bparams)
+			err = up.Keepers.Aura.Bme.SetParams(sctx, bparams)
 			if err != nil {
 				return toVM, fmt.Errorf("failed to set bme params: %w", err)
 			}
 		}
 
 		// Set default reclamation params for market module
-		mparams, err := up.Keepers.Akash.Market.GetParams(sctx)
+		mparams, err := up.Keepers.Aura.Market.GetParams(sctx)
 		if err != nil {
 			return toVM, fmt.Errorf("failed to get market params: %w", err)
 		}
@@ -129,7 +129,7 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 		if mparams.MinReclamationWindow == 0 {
 			mparams.MinReclamationWindow = mvbeta.DefaultMinReclamationWindow
 			mparams.MaxReclamationWindow = mvbeta.DefaultMaxReclamationWindow
-			if err = up.Keepers.Akash.Market.SetParams(sctx, mparams); err != nil {
+			if err = up.Keepers.Aura.Market.SetParams(sctx, mparams); err != nil {
 				return toVM, fmt.Errorf("failed to set market params: %w", err)
 			}
 		}

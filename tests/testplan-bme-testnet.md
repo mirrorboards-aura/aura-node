@@ -2,7 +2,7 @@
 
 ## Overview
 
-This testplan covers the BME module functionality for testnet validation. The BME module manages the conversion between AKT (Akash Token) and ACT (Akash Compute Token) using a vault system with collateral ratio-based circuit breaker mechanisms.
+This testplan covers the BME module functionality for testnet validation. The BME module manages the conversion between AKT (Aura Token) and ACT (Aura Compute Token) using a vault system with collateral ratio-based circuit breaker mechanisms.
 
 ## Module Summary
 
@@ -49,7 +49,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
    ```
 2. Query via REST:
    ```bash
-   curl -s $NODE_API/akash/bme/v1/params
+   curl -s $NODE_API/aura/bme/v1/params
    ```
 
 **Expected Results**:
@@ -70,7 +70,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
    ```
 2. Query via REST:
    ```bash
-   curl -s $NODE_API/akash/bme/v1/vault-state
+   curl -s $NODE_API/aura/bme/v1/vault-state
    ```
 
 **Expected Results**:
@@ -92,7 +92,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
    ```
 2. Query via REST:
    ```bash
-   curl -s $NODE_API/akash/bme/v1/collateral-ratio
+   curl -s $NODE_API/aura/bme/v1/collateral-ratio
    ```
 
 **Expected Results**:
@@ -113,7 +113,7 @@ This testplan covers the BME module functionality for testnet validation. The BM
    ```
 2. Query via REST:
    ```bash
-   curl -s $NODE_API/akash/bme/v1/circuit-breaker-status
+   curl -s $NODE_API/aura/bme/v1/circuit-breaker-status
    ```
 
 **Expected Results**:
@@ -467,10 +467,10 @@ aura query bme circuit-breaker-status
 ### REST Endpoints
 
 ```
-GET /akash/bme/v1/params
-GET /akash/bme/v1/vault-state
-GET /akash/bme/v1/collateral-ratio
-GET /akash/bme/v1/circuit-breaker-status
+GET /aura/bme/v1/params
+GET /aura/bme/v1/vault-state
+GET /aura/bme/v1/collateral-ratio
+GET /aura/bme/v1/circuit-breaker-status
 ```
 
 ---

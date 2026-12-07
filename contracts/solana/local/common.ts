@@ -5,7 +5,7 @@ import { AnchorProvider, Wallet, web3 } from "@coral-xyz/anchor";
 import { DirectSecp256k1Wallet } from "@cosmjs/proto-signing";
 import { Comet38Client, HttpClient } from "@cosmjs/tendermint-rpc";
 import { SigningStargateClient } from "@cosmjs/stargate";
-import { reporterRegistry } from "../reporter/akash";
+import { reporterRegistry } from "../reporter/aura";
 
 export const REPO = resolve(__dirname, "..");
 export const CACHE = resolve(REPO, "../../.cache/solana");
@@ -27,38 +27,38 @@ export const ROOT = join(
   (PROFILE === "single" ? "live-stack-v2" : "testnetify-stack-v2") +
     (run ? `-${run}` : ""),
 );
-export const AKASH_HOME = join(ROOT, "akash");
+export const AURA_HOME = join(ROOT, "aura");
 export const NODE_REPO = resolve(REPO, process.env.NODE_SINK_DIR ?? "../..");
 export const AURA = process.env.AURA ?? join(NODE_REPO, ".cache/bin/aura");
 export const CHAIN =
   (PROFILE === "single"
-    ? "akash-bridge-v2-local"
-    : "akash-bridge-v2-testnetify") +
+    ? "aura-bridge-v2-local"
+    : "aura-bridge-v2-testnetify") +
   (run ? `-${run}` : "") +
   "-1";
-export const AKASH_RPC_PORT = Number(
-  process.env.AKT_AKASH_RPC_PORT ?? (PROFILE === "single" ? 26657 : 27657),
+export const AURA_RPC_PORT = Number(
+  process.env.AKT_AURA_RPC_PORT ?? (PROFILE === "single" ? 26657 : 27657),
 );
-export const AKASH_GRPC_PORT = Number(
-  process.env.AKT_AKASH_GRPC_PORT ?? (PROFILE === "single" ? 9090 : 9190),
+export const AURA_GRPC_PORT = Number(
+  process.env.AKT_AURA_GRPC_PORT ?? (PROFILE === "single" ? 9090 : 9190),
 );
-export const AKASH_REST_PORT = Number(
-  process.env.AKT_AKASH_REST_PORT ?? (PROFILE === "single" ? 1318 : 1317),
+export const AURA_REST_PORT = Number(
+  process.env.AKT_AURA_REST_PORT ?? (PROFILE === "single" ? 1318 : 1317),
 );
 export const SOLANA_RPC_PORT = Number(
   process.env.AKT_SOLANA_RPC_PORT ?? (PROFILE === "single" ? 8899 : 18999),
 );
 for (const [name, port] of Object.entries({
-  AKT_AKASH_RPC_PORT: AKASH_RPC_PORT,
-  AKT_AKASH_GRPC_PORT: AKASH_GRPC_PORT,
-  AKT_AKASH_REST_PORT: AKASH_REST_PORT,
+  AKT_AURA_RPC_PORT: AURA_RPC_PORT,
+  AKT_AURA_GRPC_PORT: AURA_GRPC_PORT,
+  AKT_AURA_REST_PORT: AURA_REST_PORT,
   AKT_SOLANA_RPC_PORT: SOLANA_RPC_PORT,
 }))
   assert.ok(
     Number.isInteger(port) && port > 1024 && port < 65535,
     `${name} must be an unprivileged port with room for adjacent services`,
   );
-export const AKASH_RPC = `http://127.0.0.1:${AKASH_RPC_PORT}`;
+export const AURA_RPC = `http://127.0.0.1:${AURA_RPC_PORT}`;
 export const SOLANA_RPC = `http://127.0.0.1:${SOLANA_RPC_PORT}`;
 export const CLIENT_ID = new web3.PublicKey(
   "HqPcGpVHxNNFfVatjhG78dFVMwjyZixoKPdZSt3d3TdD",
@@ -132,16 +132,16 @@ export async function provider() {
 }
 export async function cosmosWallet(name: string) {
   const raw = (await readFile(join(ROOT, `${name}.key`), "utf8")).trim();
-  return DirectSecp256k1Wallet.fromKey(hex(raw, 32), "akash");
+  return DirectSecp256k1Wallet.fromKey(hex(raw, 32), "aura");
 }
 export async function cosmosSigner(name: string) {
   const wallet = await cosmosWallet(name);
   const address = (await wallet.getAccounts())[0].address;
-  const comet = Comet38Client.create(new HttpClient(AKASH_RPC, 15_000));
+  const comet = Comet38Client.create(new HttpClient(AURA_RPC, 15_000));
   assert.equal(
     (await comet.status()).nodeInfo.network,
     CHAIN,
-    "wrong local Akash chain",
+    "wrong local Aura chain",
   );
   const client = SigningStargateClient.createWithSigner(comet, wallet, {
     registry: reporterRegistry(),

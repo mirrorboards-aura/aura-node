@@ -1,7 +1,7 @@
-# Docker Compose for Akash Local Development with Pyth Oracle
+# Docker Compose for Aura Local Development with Pyth Oracle
 #
 # This setup includes:
-#   - akash-node: Single-node validator with pyth_vaa and pyth_pro contracts
+#   - aura-node: Single-node validator with pyth_vaa and pyth_pro contracts
 #   - hermes-client: Upgraded Hermes relayer that submits Pyth PNAU data to pyth_pro
 #
 # Prerequisites:
@@ -43,7 +43,7 @@ services:
       retries: 60
       start_period: 5s
     networks:
-      - akash-local
+      - aura-local
     restart: unless-stopped
     logging:
       driver: json-file
@@ -77,7 +77,7 @@ services:
       - HC_DENOM=uakt
       - NODE_ENV=development
     env_file:
-      - ${AKASH_RUN_DIR}/hermes.env
+      - ${AURA_RUN_DIR}/hermes.env
     ports:
       - "3000:3000"
     entrypoint: ["/bin/sh", "-c"]
@@ -97,7 +97,7 @@ services:
       validator:
         condition: service_healthy
     networks:
-      - akash-local
+      - aura-local
     restart: unless-stopped
     logging:
       driver: json-file
@@ -109,6 +109,6 @@ services:
 # Networks
 # =============================================================================
 networks:
-  akash-local:
-    name: akash-local-network
+  aura-local:
+    name: aura-local-network
     driver: bridge

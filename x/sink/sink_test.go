@@ -34,21 +34,21 @@ import (
 	"github.com/mr-tron/base58"
 	"github.com/stretchr/testify/require"
 
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/testutil/state"
-	sinkhandler "pkg.akt.dev/node/v2/x/sink/handler"
-	sinkkeeper "pkg.akt.dev/node/v2/x/sink/keeper"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	sinkhandler "github.com/mirrorboards-aura/aura-node/x/sink/handler"
+	sinkkeeper "github.com/mirrorboards-aura/aura-node/x/sink/keeper"
 )
 
 type testSuite struct {
 	*state.TestSuite
 	t         *testing.T
 	ids       []sinktypes.ID
-	a         *app.AkashApp
+	a         *app.AuraApp
 	key       *secp256k1.PrivKey
 	reporters []*secp256k1.PrivKey
 	sender    sdk.AccAddress
@@ -85,7 +85,7 @@ func setupTestSuite(t *testing.T, change func(*sinktypes.Params)) *testSuite {
 
 	copy(h.recipient[:], ed25519.NewKeyFromSeed(bytes.Repeat([]byte{7}, 32)).Public().(ed25519.PublicKey))
 	ctx := h.ctx()
-	epochs := h.a.Keepers.Akash.Epochs
+	epochs := h.a.Keepers.Aura.Epochs
 	var epochNames []string
 	require.NoError(t, epochs.IterateEpochs(ctx, func(name string, _ epochstypes.EpochInfo) (bool, error) {
 		epochNames = append(epochNames, name)
@@ -202,7 +202,7 @@ func (h *testSuite) txFromMode(t *testing.T, key *secp256k1.PrivKey, mode signin
 	signBytes, err := authsign.GetSignBytesAdapter(context.Background(), cfg.SignModeHandler(), mode,
 		authsign.SignerData{
 			Address:       sender.String(),
-			ChainID:       "akash-1",
+			ChainID:       "aura-1",
 			AccountNumber: account.GetAccountNumber(),
 			Sequence:      account.GetSequence(),
 			PubKey:        key.PubKey(),
@@ -271,29 +271,29 @@ func sinkTotals(t *testing.T, k sinkkeeper.Keeper, ctx sdk.Context) sinktypes.To
 }
 
 func (h *testSuite) params() sinktypes.Params {
-	return sinkParams(h.t, h.a.Keepers.Akash.Sink, h.ctx())
+	return sinkParams(h.t, h.a.Keepers.Aura.Sink, h.ctx())
 }
 
 func (h *testSuite) totals() sinktypes.Totals {
-	return sinkTotals(h.t, h.a.Keepers.Akash.Sink, h.ctx())
+	return sinkTotals(h.t, h.a.Keepers.Aura.Sink, h.ctx())
 }
 
 func (h *testSuite) state() *sinktypes.QueryStateResponse {
-	v, err := h.a.Keepers.Akash.Sink.NewQuerier().State(h.ctx(), nil)
+	v, err := h.a.Keepers.Aura.Sink.NewQuerier().State(h.ctx(), nil)
 	require.NoError(h.t, err)
 
 	return v
 }
 
 func (h *testSuite) policy() *sinktypes.QueryReportersResponse {
-	v, err := h.a.Keepers.Akash.Sink.NewQuerier().Reporters(h.ctx(), nil)
+	v, err := h.a.Keepers.Aura.Sink.NewQuerier().Reporters(h.ctx(), nil)
 	require.NoError(h.t, err)
 
 	return v
 }
 
 func (h *testSuite) usage(owner sdk.AccAddress) sinktypes.AccountUsage {
-	u, err := h.a.Keepers.Akash.Sink.GetAccountUsage(h.ctx(), owner)
+	u, err := h.a.Keepers.Aura.Sink.GetAccountUsage(h.ctx(), owner)
 	require.NoError(h.t, err)
 
 	return u
@@ -313,7 +313,7 @@ func (h *testSuite) capture(t *testing.T, res *abci.ExecTxResult) {
 	require.NoError(t, data.Unmarshal(res.Data))
 
 	for _, r := range data.MsgResponses {
-		if r.TypeUrl == "/akash.sink.v1.MsgSinkResponse" {
+		if r.TypeUrl == "/aura.sink.v1.MsgSinkResponse" {
 			var out sinktypes.MsgSinkResponse
 			require.NoError(t, out.Unmarshal(r.Value))
 			h.ids = append(h.ids, out.ID)
@@ -322,7 +322,7 @@ func (h *testSuite) capture(t *testing.T, res *abci.ExecTxResult) {
 }
 
 func (h *testSuite) update(p sinktypes.Params) error {
-	_, err := sinkhandler.NewServer(h.a.Keepers.Akash.Sink).UpdateParams(h.ctx(), &sinktypes.MsgUpdateParams{
+	_, err := sinkhandler.NewServer(h.a.Keepers.Aura.Sink).UpdateParams(h.ctx(), &sinktypes.MsgUpdateParams{
 		Authority: authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 		Params:    p,
 	})
@@ -330,12 +330,12 @@ func (h *testSuite) update(p sinktypes.Params) error {
 }
 
 func (h *testSuite) order(id sinktypes.ID) error {
-	entry, err := h.a.Keepers.Akash.Sink.GetTransfer(h.ctx(), id)
+	entry, err := h.a.Keepers.Aura.Sink.GetTransfer(h.ctx(), id)
 	if err != nil {
 		return err
 	}
 
-	_, err = sinkhandler.NewServer(h.a.Keepers.Akash.Sink).RequestVoid(h.ctx(), &sinktypes.MsgRequestVoid{
+	_, err = sinkhandler.NewServer(h.a.Keepers.Aura.Sink).RequestVoid(h.ctx(), &sinktypes.MsgRequestVoid{
 		Authority:     authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 		ID:            id,
 		ExpectedRound: entry.Settlement.Round,
@@ -345,7 +345,7 @@ func (h *testSuite) order(id sinktypes.ID) error {
 
 func TestSinkSignedDepositAndProof(t *testing.T) {
 	h := setupTestSuite(t, nil)
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	totalSupply := h.a.Keepers.Cosmos.Bank.GetSupply(h.ctx(), sdkutil.DenomUakt)
 
 	// No launch reserve: escrow starts empty and holds only deposits.
@@ -361,7 +361,7 @@ func TestSinkSignedDepositAndProof(t *testing.T) {
 	var responseData sdk.TxMsgData
 	require.NoError(t, responseData.Unmarshal(res.Data))
 	require.Len(t, responseData.MsgResponses, 1)
-	require.Equal(t, "/akash.sink.v1.MsgSinkResponse", responseData.MsgResponses[0].TypeUrl)
+	require.Equal(t, "/aura.sink.v1.MsgSinkResponse", responseData.MsgResponses[0].TypeUrl)
 	var depositResponse sinktypes.MsgSinkResponse
 	require.NoError(t, depositResponse.Unmarshal(responseData.MsgResponses[0].Value))
 	require.Equal(t, sinktypes.ID{
@@ -409,7 +409,7 @@ func TestSinkSignedDepositAndProof(t *testing.T) {
 	require.Zero(t, query.Code, query.Log)
 	require.Equal(t, record, query.Value)
 	stateQuery, err := h.a.Query(context.Background(), &abci.RequestQuery{
-		Path:   "/akash.sink.v1.Query/State",
+		Path:   "/aura.sink.v1.Query/State",
 		Data:   []byte{},
 		Height: 2,
 	})
@@ -421,7 +421,7 @@ func TestSinkSignedDepositAndProof(t *testing.T) {
 	sinkRequest, err := (&sinktypes.QueryTransferRequest{ID: depositResponse.ID}).Marshal()
 	require.NoError(t, err)
 	sinkQuery, err := h.a.Query(context.Background(), &abci.RequestQuery{
-		Path:   "/akash.sink.v1.Query/Transfer",
+		Path:   "/aura.sink.v1.Query/Transfer",
 		Data:   sinkRequest,
 		Height: 2,
 	})
@@ -439,10 +439,10 @@ func TestSinkSignedDepositAndProof(t *testing.T) {
 	require.Error(t, proof.VerifyMembership(commitment.GetSDKSpecs(), commitment.NewMerkleRoot(appHash), commitment.NewMerklePath([]byte("sink"), proofKey), bad))
 	proofBytes, err := proof.Marshal()
 	require.NoError(t, err)
-	t.Logf("real Akash app proof: %d bytes; transfer: %d bytes; tx gas: %d", len(proofBytes), len(record), depositGas)
+	t.Logf("real Aura app proof: %d bytes; transfer: %d bytes; tx gas: %d", len(proofBytes), len(record), depositGas)
 
 	if path := os.Getenv("SINK_PROOF_FIXTURE"); path != "" {
-		fixture := map[string]any{"chain_id": "akash-1", "query_height": 2, "header_height": 3, "root": hex.EncodeToString(appHash), "key": hex.EncodeToString(proofKey), "id": entry.ID, "record": hex.EncodeToString(record), "proof": hex.EncodeToString(proofBytes)}
+		fixture := map[string]any{"chain_id": "aura-1", "query_height": 2, "header_height": 3, "root": hex.EncodeToString(appHash), "key": hex.EncodeToString(proofKey), "id": entry.ID, "record": hex.EncodeToString(record), "proof": hex.EncodeToString(proofBytes)}
 		transferReply, err := (&sinktypes.QueryTransferResponse{Transfer: entry}).Marshal()
 		require.NoError(t, err)
 		fixture["state_response"] = hex.EncodeToString(stateQuery.Value)
@@ -493,12 +493,12 @@ func TestSinkCannotBeWithdrawAddress(t *testing.T) {
 	require.Contains(t, res.Log, "is not allowed to receive")
 	res = h.deliver(t, "", h.deposit(10))
 	require.Zero(t, res.Code, res.Log)
-	require.NoError(t, h.a.Keepers.Akash.Sink.CheckBalance(h.ctx()))
+	require.NoError(t, h.a.Keepers.Aura.Sink.CheckBalance(h.ctx()))
 }
 
 func TestSinkRejectedTransactionsAreAtomic(t *testing.T) {
 	h := setupTestSuite(t, nil)
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	h.commitBlock(t, h.now)
 
 	for _, msgs := range [][]sdk.Msg{
@@ -547,7 +547,7 @@ func TestSinkLimitsAndGovernanceVoid(t *testing.T) {
 	require.NotZero(t, res.Code)
 	require.NoError(t, h.order(h.id(1)))
 	require.NoError(t, h.order(h.id(1)))
-	got, err := h.a.Keepers.Akash.Sink.GetTransfer(h.ctx(), h.id(1))
+	got, err := h.a.Keepers.Aura.Sink.GetTransfer(h.ctx(), h.id(1))
 	require.NoError(t, err)
 	require.NotNil(t, got.Settlement.VoidAuthorization)
 	require.Equal(t, sinktypes.StatusVoided, got.Status)
@@ -570,7 +570,7 @@ func TestSinkEnableRequiresReporters(t *testing.T) {
 		p.Reporters = nil
 	})
 
-	k := h.a.Keepers.Akash.Sink
+	k := h.a.Keepers.Aura.Sink
 	h.commitBlock(t, h.now)
 	before := captureSinkBankState(t, h, h.ctx())
 	res := h.deliver(t, "", h.deposit(1))
@@ -660,10 +660,10 @@ func TestSinkIDNeverWraps(t *testing.T) {
 	builder := h.a.TxConfig().NewTxBuilder()
 	require.NoError(t, builder.SetMsgs(msg))
 	_, err := sinkkeeper.NewDepositDecorator().AnteHandle(ctx, builder.GetTx(), false, func(ctx sdk.Context, _ sdk.Tx, _ bool) (sdk.Context, error) {
-		_, err := h.a.Keepers.Akash.Sink.Deposit(ctx, msg)
+		_, err := h.a.Keepers.Aura.Sink.Deposit(ctx, msg)
 		return ctx, err
 	})
 	require.ErrorIs(t, err, sinktypes.ErrOverflow)
 	require.Equal(t, uint64(1), h.totals().PendingCount)
-	require.NoError(t, h.a.Keepers.Akash.Sink.BeginBlocker(ctx))
+	require.NoError(t, h.a.Keepers.Aura.Sink.BeginBlocker(ctx))
 }

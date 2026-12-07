@@ -299,7 +299,7 @@ test("AKT issuance", { timeout: 600_000 }, async (t) => {
   });
   if (process.env.SINK_PROOF_FIXTURE) {
     const fixture = process.env.SINK_PROOF_FIXTURE;
-    await t.test("real Akash sink proof", (test) =>
+    await t.test("real Aura sink proof", (test) =>
       runSinkProofTests(test, fixture),
     );
   } else {

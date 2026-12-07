@@ -22,13 +22,13 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 
-	aclient "pkg.akt.dev/go/node/client/discovery"
-	cltypes "pkg.akt.dev/go/node/client/types"
-	cclient "pkg.akt.dev/go/node/client/v1beta3"
-	oracletypes "pkg.akt.dev/go/node/oracle/v2"
+	aclient "github.com/mirrorboards-aura/aura-chain-sdk/go/node/client/discovery"
+	cltypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/client/types"
+	cclient "github.com/mirrorboards-aura/aura-chain-sdk/go/node/client/v1beta3"
+	oracletypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
 
-	"pkg.akt.dev/node/v2/testutil"
-	"pkg.akt.dev/node/v2/testutil/network"
+	"github.com/mirrorboards-aura/aura-node/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil/network"
 )
 
 // priceOracleContractTestSuite tests the Pyth CosmWasm contracts deployed on a
@@ -264,7 +264,7 @@ func (s *priceOracleContractTestSuite) TestStoreContractViaGovernance() {
 // TestPriceOracleWithVAAMessageEncoding tests that Pyth contract PNAU message types serialize correctly.
 func (s *priceOracleContractTestSuite) TestPriceOracleWithVAAMessageEncoding() {
 	vaaInstantiateMsg := PythVaaInstantiateMsg{
-		Admin:          "akash1admin123",
+		Admin:          "aura1admin123",
 		RouterVerifier: testRouterVerifierConfig(),
 	}
 
@@ -279,8 +279,8 @@ func (s *priceOracleContractTestSuite) TestPriceOracleWithVAAMessageEncoding() {
 	s.Require().Equal(uint16(26), decodedVaa.RouterVerifier.ExpectedEmitterChain)
 
 	instantiateMsg := InstantiateMsg{
-		Admin:           "akash1admin123",
-		PythVaaContract: "akash1pythvaa456",
+		Admin:           "aura1admin123",
+		PythVaaContract: "aura1pythvaa456",
 		UpdateFee:       "1000000",
 		PriceFeedID:     "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
 	}
@@ -307,7 +307,7 @@ func (s *priceOracleContractTestSuite) TestPriceOracleWithVAAMessageEncoding() {
 	s.T().Logf("Pyth UpdatePriceFeed with PNAU JSON: %s", string(data))
 
 	// Test UpdateConfig encoding
-	pythVaaContract := "akash1newpythvaa"
+	pythVaaContract := "aura1newpythvaa"
 	updateConfigMsg := ExecuteUpdateConfig{
 		UpdateConfig: UpdateConfigData{
 			PythVaaContract: &pythVaaContract,
@@ -353,8 +353,8 @@ func (s *priceOracleContractTestSuite) TestQueryOracleModuleParams() {
 func (s *priceOracleContractTestSuite) TestContractMessageEncoding() {
 	// Test pyth_pro InstantiateMsg encoding.
 	instantiateMsg := InstantiateMsg{
-		Admin:           "akash1test123",
-		PythVaaContract: "akash1pythvaa456",
+		Admin:           "aura1test123",
+		PythVaaContract: "aura1pythvaa456",
 		UpdateFee:       "1000",
 		PriceFeedID:     "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
 	}
@@ -410,8 +410,8 @@ func (s *priceOracleContractTestSuite) TestContractMessageEncoding() {
 func (s *priceOracleContractTestSuite) TestContractResponseParsing() {
 	// Test pyth_pro ConfigResponse parsing.
 	configJSON := `{
-		"admin": "akash1abc123",
-		"pyth_vaa_contract": "akash1pythvaa456",
+		"admin": "aura1abc123",
+		"pyth_vaa_contract": "aura1pythvaa456",
 		"update_fee": "1000",
 		"price_feed_id": "0xtest",
 		"default_denom": "uakt",
@@ -421,8 +421,8 @@ func (s *priceOracleContractTestSuite) TestContractResponseParsing() {
 	var config ConfigResponse
 	err := json.Unmarshal([]byte(configJSON), &config)
 	s.Require().NoError(err)
-	s.Require().Equal("akash1abc123", config.Admin)
-	s.Require().Equal("akash1pythvaa456", config.PythVaaContract)
+	s.Require().Equal("aura1abc123", config.Admin)
+	s.Require().Equal("aura1pythvaa456", config.PythVaaContract)
 	s.Require().Equal("1000", config.UpdateFee)
 	s.Require().Equal("0xtest", config.PriceFeedID)
 	s.Require().Equal("uakt", config.DefaultDenom)
@@ -576,7 +576,7 @@ func findWasmPath(contractDir, wasmFile string) string {
 		filepath.Join("contracts", contractDir, "artifacts", wasmFile),
 	}
 
-	devcache := os.Getenv("AKASH_DEVCACHE")
+	devcache := os.Getenv("AURA_DEVCACHE")
 	if devcache != "" {
 		paths = append(paths, filepath.Join(devcache, "cosmwasm/artifacts", wasmFile))
 	}
@@ -1000,7 +1000,7 @@ func (s *priceOracleContractTestSuite) TestStoreContractCodeViaGovernance() {
 		val.Address.String(), // admin
 		val.Address,
 	)
-	s.Require().NoError(err, "Contract instantiation should succeed with custom Akash querier")
+	s.Require().NoError(err, "Contract instantiation should succeed with custom Aura querier")
 	s.T().Logf("Contract instantiated at: %s", contractAddr)
 
 	// Step 8: Query the contract config to verify instantiation

@@ -20,7 +20,7 @@ import (
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"pkg.akt.dev/node/v2/operator/reporter/signer/kmspb"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer/kmspb"
 )
 
 // RemoteOptions configures the Cosmos-KMS SignerService connection. The

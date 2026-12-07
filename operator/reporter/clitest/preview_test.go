@@ -15,8 +15,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/cmd/akt-reporter/cmd"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/cmd/akt-reporter/cmd"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
 )
 
 // syncBuffer is a bytes.Buffer safe to read while the CLI writes it.
@@ -141,8 +141,8 @@ func TestScanExitCodes(t *testing.T) {
 		require.Equal(t, 1, summaries(events))
 	})
 
-	t.Run("stale-akash", func(t *testing.T) {
-		n := startNode(t, "stale-akash")
+	t.Run("stale-aura", func(t *testing.T) {
+		n := startNode(t, "stale-aura")
 
 		r := runToEnd(t, command(t, n, "scan")...)
 		require.Equal(t, 1, r.code, r.stderr)
@@ -235,7 +235,7 @@ func TestCanonicalEndpointsRedacted(t *testing.T) {
 		require.NoError(t, l.Close()) // the dial is refused
 		r := runToEnd(t, reporterArgs(n, t.TempDir(), "scan", "--node", origin+"/SOURCE")...)
 		require.Equal(t, 1, r.code, r.stderr)
-		require.Contains(t, r.stderr, `connect to Akash: post failed: Post "`+origin+`": dial tcp`)
+		require.Contains(t, r.stderr, `connect to Aura: post failed: Post "`+origin+`": dial tcp`)
 		require.NotContains(t, r.stderr, "SOURCE")
 	})
 }
@@ -271,7 +271,7 @@ func TestMetricsInPreview(t *testing.T) {
 	require.Equal(t, http.StatusOK, res.StatusCode)
 	require.Contains(t, string(body), "akt_reporter_pass_duration_seconds_count 1")
 	require.Contains(t, string(body), `akt_reporter_rpc_duration_seconds_count{chain="solana"`)
-	require.Contains(t, string(body), `akt_reporter_rpc_duration_seconds_count{chain="akash"`)
+	require.Contains(t, string(body), `akt_reporter_rpc_duration_seconds_count{chain="aura"`)
 
 	cancel()
 	require.Equal(t, 0, <-done, stderr.String())
@@ -334,7 +334,7 @@ func TestStartStopsDuringMetricsBind(t *testing.T) {
 		t.Fatal("start did not stop after cancellation")
 	}
 
-	require.Contains(t, stderr.String(), "connected to Akash")
+	require.Contains(t, stderr.String(), "connected to Aura")
 	require.Contains(t, stderr.String(), "stopped during startup")
 	require.Empty(t, stdout.String(), "no pass started")
 }

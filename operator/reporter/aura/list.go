@@ -1,4 +1,4 @@
-package akash
+package aura
 
 import (
 	"bytes"
@@ -9,16 +9,16 @@ import (
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
-// The listing texts, verbatim from contracts/solana/reporter/akash.ts and contracts/solana/local/open-transfers.ts.
+// The listing texts, verbatim from contracts/solana/reporter/aura.ts and contracts/solana/local/open-transfers.ts.
 var (
 	errPageLimit         = errors.New("invalid page limit")
-	errTransfersHeight   = errors.New("Akash transfers query height mismatch") //nolint:staticcheck // verbatim TS text
-	errDisputesHeight    = errors.New("Akash disputes query height mismatch")  //nolint:staticcheck // verbatim TS text
+	errTransfersHeight   = errors.New("Aura transfers query height mismatch") //nolint:staticcheck // verbatim TS text
+	errDisputesHeight    = errors.New("Aura disputes query height mismatch")  //nolint:staticcheck // verbatim TS text
 	errTransfersPage     = errors.New("invalid transfers page")
 	errDisputesPage      = errors.New("invalid disputes page")
 	errMissingSettlement = errors.New("missing settlement")

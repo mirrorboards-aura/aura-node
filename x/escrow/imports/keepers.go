@@ -8,7 +8,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	authzkeeper "github.com/cosmos/cosmos-sdk/x/authz/keeper"
-	bmetypes "pkg.akt.dev/go/node/bme/v1"
+	bmetypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
 )
 
 type OracleKeeper interface {

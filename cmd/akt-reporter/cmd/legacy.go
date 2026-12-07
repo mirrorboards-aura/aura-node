@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"pkg.akt.dev/node/v2/operator/reporter/config"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/config"
 )
 
 // configSelection rejects repeated selectors instead of silently choosing the last file.

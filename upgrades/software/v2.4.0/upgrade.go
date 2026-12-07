@@ -10,11 +10,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 
-	bmetypes "pkg.akt.dev/go/node/bme/v1"
-	holdtypes "pkg.akt.dev/go/node/hold/v1"
+	bmetypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	holdtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 
-	apptypes "pkg.akt.dev/node/v2/app/types"
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	apptypes "github.com/mirrorboards-aura/aura-node/app/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
 const UpgradeName = "v2.4.0"
@@ -52,11 +52,11 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 			return nil, err
 		}
 
-		if err := up.Keepers.Akash.Hold.SetParams(sctx, holdtypes.DefaultParams()); err != nil {
+		if err := up.Keepers.Aura.Hold.SetParams(sctx, holdtypes.DefaultParams()); err != nil {
 			return nil, fmt.Errorf("set hold params: %w", err)
 		}
 
-		bmeParams, err := up.Keepers.Akash.Bme.GetParams(sctx)
+		bmeParams, err := up.Keepers.Aura.Bme.GetParams(sctx)
 		if err != nil {
 			return nil, fmt.Errorf("get bme params: %w", err)
 		}
@@ -66,7 +66,7 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 			return nil, fmt.Errorf("validate bme params: %w", err)
 		}
 
-		if err := up.Keepers.Akash.Bme.SetParams(sctx, bmeParams); err != nil {
+		if err := up.Keepers.Aura.Bme.SetParams(sctx, bmeParams); err != nil {
 			return nil, fmt.Errorf("set bme params: %w", err)
 		}
 

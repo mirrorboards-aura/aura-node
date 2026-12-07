@@ -6,8 +6,8 @@ import { MAINNET_GENESIS } from "../shared/networks";
 import { checkServiceConfig } from "./service-config";
 
 const network = {
-  akashRpc: "http://127.0.0.1:26657",
-  akashChainId: "akashnet-2",
+  auraRpc: "http://127.0.0.1:26657",
+  auraChainId: "akashnet-2",
   solanaRpc: "http://127.0.0.1:8899",
   solanaGenesisHash: MAINNET_GENESIS,
   programId: web3.Keypair.generate().publicKey.toBase58(),
@@ -25,7 +25,7 @@ const reporter = {
     [Buffer.from("mint")],
     new web3.PublicKey(network.programId),
   )[0].toBase58(),
-  reporter: toBech32("akash", new Uint8Array(20).fill(1)),
+  reporter: toBech32("aura", new Uint8Array(20).fill(1)),
   maxAgeSeconds: 60,
   pollSeconds: 15,
   feeAmountUakt: "12500",
@@ -49,7 +49,7 @@ test("reporter checks reject a mint from another deployment", () => {
 test("explicit testnet mode requires both chains to be non-mainnet", () => {
   const config = {
     ...relayer,
-    akashChainId: "akash-bridge-v2-testnetify-1",
+    auraChainId: "aura-bridge-v2-testnetify-1",
     solanaGenesisHash: web3.Keypair.generate().publicKey.toBase58(),
     programId: "FfFAPUKqjf68ggj1HvpyzMHFDRnT2cFAdZYYQb7mK9i5",
   };
@@ -62,11 +62,11 @@ test("explicit testnet mode requires both chains to be non-mainnet", () => {
     () =>
       checkServiceConfig(
         "relayer",
-        { ...config, akashChainId: "akashnet-2" },
+        { ...config, auraChainId: "akashnet-2" },
         file,
         "testnet",
       ),
-    /refuses Akash mainnet/,
+    /refuses Aura mainnet/,
   );
   assert.throws(
     () =>
@@ -86,7 +86,7 @@ test("production services require explicit network, program and durable paths", 
     () =>
       checkServiceConfig(
         "relayer",
-        { ...relayer, akashChainId: "testnet-1" },
+        { ...relayer, auraChainId: "testnet-1" },
         file,
       ),
     /akashnet-2/,

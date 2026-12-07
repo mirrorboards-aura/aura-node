@@ -2,11 +2,11 @@ package simulation
 
 import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	mtypes "pkg.akt.dev/go/node/market/v1beta5"
+	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 
-	ptypes "pkg.akt.dev/go/node/provider/v1beta4"
+	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 
-	keepers "pkg.akt.dev/node/v2/x/market/handler"
+	keepers "github.com/mirrorboards-aura/aura-node/x/market/handler"
 )
 
 func getOrdersWithState(ctx sdk.Context, ks keepers.Keepers, state mtypes.Order_State) mtypes.Orders {

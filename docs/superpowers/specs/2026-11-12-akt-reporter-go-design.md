@@ -12,10 +12,10 @@
 
 The sink reporter moves from TypeScript to a Go binary, `akt-reporter`, built from the node module without CGO. Its decision logic and evidence checks are ported one-to-one. The speed comes from how it reads and writes, not from relaxed checks:
 
-- Akash state is read through the node's gRPC endpoint, every read pinned to one height, many reads in flight.
+- Aura state is read through the node's gRPC endpoint, every read pinned to one height, many reads in flight.
 - Solana accounts are read 96 transfers at a time in one finalized snapshot. Each block is fetched once and indexed.
-- Akash snapshots are cached per height and Solana block times per slot.
-- Messages are sent in batched, unordered Akash transactions. Each transaction's timeout comes from a fixed nonce slot of its messages, so the chain itself refuses a second execution of any vote, veto or refund.
+- Aura snapshots are cached per height and Solana block times per slot.
+- Messages are sent in batched, unordered Aura transactions. Each transaction's timeout comes from a fixed nonce slot of its messages, so the chain itself refuses a second execution of any vote, veto or refund.
 
 Configuration follows `cmd/aura`: cobra and viper, `--home`, a TOML file, `AKT_REPORTER_*` environment variables and flags. GoReleaser builds static binaries and a multi-arch distroless image whose default command starts the reporter.
 
@@ -23,18 +23,18 @@ Configuration follows `cmd/aura`: cobra and viper, `--home`, a TOML file, `AKT_R
 
 ### 2.1 The TypeScript reporter
 
-The reporter lives in `contracts/solana/reporter/` (`run.ts`, `scan.ts`, `akash.ts`, `solana.ts`, `policy.ts`, `config.ts`, `signer.ts`, `key.ts`), with listing in `local/open-transfers.ts` and ID helpers in `shared/id.ts` and `shared/proof.ts`. `deploy/operator.ts` packages it with a Node runtime, and `.github/workflows/release-operators.yaml` publishes it on `reporter/v*` tags.
+The reporter lives in `contracts/solana/reporter/` (`run.ts`, `scan.ts`, `aura.ts`, `solana.ts`, `policy.ts`, `config.ts`, `signer.ts`, `key.ts`), with listing in `local/open-transfers.ts` and ID helpers in `shared/id.ts` and `shared/proof.ts`. `deploy/operator.ts` packages it with a Node runtime, and `.github/workflows/release-operators.yaml` publishes it on `reporter/v*` tags.
 
-Each pass reads the light client and Akash state, then lists every dispute and every refund-pending, void-requested and transfer-pending transfer at one height. It adds one page of a rolling chronological audit and reviews the transfers one at a time. One review costs about ten round trips before any block fetch:
+Each pass reads the light client and Aura state, then lists every dispute and every refund-pending, void-requested and transfer-pending transfer at one height. It adds one page of a rolling chronological audit and reviews the transfers one at a time. One review costs about ten round trips before any block fetch:
 
-- Akash: `status`, `abci_info`, `block`, and `abci_query` for State, Params, Reporters and Transfer.
+- Aura: `status`, `abci_info`, `block`, and `abci_query` for State, Params, Reporters and Transfer.
 - Solana: `getGenesisHash`, `getMultipleAccounts`, `getBlockTime`, and `getBlock` for a first observation.
 
 Each planned message goes out in its own transaction, and the reporter waits up to 30 s for inclusion before moving on. `contracts/solana/docs/reporter.md` already warns that pass time and memory grow with the backlog.
 
 ### 2.2 Platform facts the design relies on
 
-- **ABCI lock.** The akash node starts CometBFT with `proxy.NewLocalClientCreator` (`chain-sdk/go/cli/server.go:314`). That is one mutex for all ABCI connections, held by every `abci_query` (`abci/client/local_client.go:102` in the CometBFT fork). Heavy `abci_query` traffic therefore runs one query at a time and delays block execution. BaseApp's gRPC server serves the same queries without that mutex. A request pins its height with the `x-cosmos-block-height` header and the response repeats it (`baseapp/grpcserver.go:50-77` in the cosmos-sdk fork).
+- **ABCI lock.** The aura node starts CometBFT with `proxy.NewLocalClientCreator` (`chain-sdk/go/cli/server.go:314`). That is one mutex for all ABCI connections, held by every `abci_query` (`abci/client/local_client.go:102` in the CometBFT fork). Heavy `abci_query` traffic therefore runs one query at a time and delays block execution. BaseApp's gRPC server serves the same queries without that mutex. A request pins its height with the `x-cosmos-block-height` header and the response repeats it (`baseapp/grpcserver.go:50-77` in the cosmos-sdk fork).
 - **Unordered transactions** are enabled (`app/types/app.go:284`) with the SDK defaults. In the cosmos-sdk fork:
   - `timeout_timestamp` must not be before the executing block's time, and at most 10 min after it (`x/auth/ante/sigverify.go:431-450`);
   - each costs 2,240 extra gas;
@@ -43,9 +43,9 @@ Each planned message goes out in its own transaction, and the reporter waits up 
   - a replay key is kept until the start of the first block whose time reaches its timeout (`PreBlock` in `x/auth/module.go:102`, `x/auth/keeper/keeper.go:359-361`).
 - **Block times strictly increase** (CometBFT BFT time), and a read pinned to height H reflects every block up to H.
 - **Duplicates cost a fee.** `MsgReportOutcome` succeeds without effect for duplicate or late same-outcome votes (`x/sink/keeper/settlement.go:88-139`), and `MsgFinalizeRefund` for a refund already paid (`settlement.go:395-397`), so a duplicate still pays its fee. Apart from invalid input, such as a signer outside the policy or an unknown transfer, a vote fails only on a stale policy or round.
-- **TS transactions** are ordered, with `timeout_height` 20 blocks above the snapshot height (`contracts/solana/reporter/akash.ts:316-325`).
+- **TS transactions** are ordered, with `timeout_height` 20 blocks above the snapshot height (`contracts/solana/reporter/aura.ts:316-325`).
 - **Solana v1 transactions** (SIMD-0385) have been on mainnet since 2026-09-15. The node pins `gagliardetto/solana-go` v1.14.0 through chain-sdk, and that version cannot decode them in binary form. Upgrading it would change the consensus binary's dependencies. The TS reporter reads blocks and transactions as JSON, which needs no binary decoding.
-- **CGO.** `pkg.akt.dev/go/cli`, which holds akash's config handling, builds only with CGO because of wasmd and wasmvm. Everything the reporter needs builds with `CGO_ENABLED=0` against the module's pinned dependencies (`GOWORK=off`): chain-sdk sink types, cosmos-sdk client, tx, keyring and keys packages, the CometBFT RPC client, solana-go keys, grpc, viper and prometheus.
+- **CGO.** `github.com/mirrorboards-aura/aura-chain-sdk/go/cli`, which holds aura's config handling, builds only with CGO because of wasmd and wasmvm. Everything the reporter needs builds with `CGO_ENABLED=0` against the module's pinned dependencies (`GOWORK=off`): chain-sdk sink types, cosmos-sdk client, tx, keyring and keys packages, the CometBFT RPC client, solana-go keys, grpc, viper and prometheus.
 
 ## 3. Goals, non-goals and success criteria
 
@@ -53,9 +53,9 @@ Each planned message goes out in its own transaction, and the reporter waits up 
 
 1. The same decisions and evidence checks as the TS reporter for the same chain state.
 2. A steady-state pass over 100,000 open transfers in at most 60 s, with bounded memory.
-3. Akash-style configuration and CLI.
+3. Aura-style configuration and CLI.
 4. GoReleaser-built binaries and images. The image starts the reporter with no arguments.
-5. Unordered Akash transactions.
+5. Unordered Aura transactions.
 6. Signing in-process (Cosmos keyring) or through a Cosmos-KMS `SignerService`.
 7. No repeated votes: each vote, veto and refund executes at most once, as defined in section 6.1, across restarts, processes and nodes.
 
@@ -87,10 +87,10 @@ Each planned message goes out in its own transaction, and the reporter waits up 
 | #   | Decision                                                                                                           | Rejected alternatives                                  |
 | --- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
 | D1  | Port the reporter only. The TS reporter source stays, because the relayer, the local stack and tests import it.    | Port the relayer too                                   |
-| D2  | New akash-style CLI and configuration; the JSON-lines event and alert schema is kept.                              | Drop-in TS CLI; log-based events                       |
+| D2  | New aura-style CLI and configuration; the JSON-lines event and alert schema is kept.                              | Drop-in TS CLI; log-based events                       |
 | D3  | Target 100,000 open transfers per pass in at most 60 s.                                                            | 10,000; 1,000,000+ with streaming and no re-reads      |
 | D4  | A concurrent pipeline per pass.                                                                                    | Event-driven; straight port with a worker pool         |
-| D5  | Akash state reads go through gRPC; CometBFT RPC serves status, blocks, broadcast and transaction lookup.           | `abci_query` only; gRPC optional                       |
+| D5  | Aura state reads go through gRPC; CometBFT RPC serves status, blocks, broadcast and transaction lookup.           | `abci_query` only; gRPC optional                       |
 | D6  | Unordered transactions only.                                                                                       | Ordered transactions with sequence tracking            |
 | D7  | Sign with the Cosmos keyring or a Cosmos-KMS `SignerService`. The exec signer is dropped.                         | Keep the exec signer; cloud KMS SDKs in-process        |
 | D8  | Distroless static image, UID 10001, `ENTRYPOINT ["/usr/bin/akt-reporter"]`, `CMD ["start"]`.                       | `ubuntu:noble` base                                    |
@@ -103,14 +103,14 @@ Each planned message goes out in its own transaction, and the reporter waits up 
 
 ### 5.1 Packages
 
-Every package lives in module `pkg.akt.dev/node/v2` and builds with `CGO_ENABLED=0`.
+Every package lives in module `github.com/mirrorboards-aura/aura-node` and builds with `CGO_ENABLED=0`.
 
 | Package                              | Responsibility                                                                                                                          |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `cmd/akt-reporter`                   | `main`, cobra commands, configuration loading                                                                                           |
 | `operator/reporter/config`           | Config struct, defaults, TOML template, validation, network guard                                                                       |
 | `operator/reporter/sinkid`           | Compact transfer IDs: canonical parsing, ordering, key suffix                                                                           |
-| `operator/reporter/akash`            | gRPC and CometBFT clients, height tracker, snapshot cache, listing, re-reads                                                            |
+| `operator/reporter/aura`            | gRPC and CometBFT clients, height tracker, snapshot cache, listing, re-reads                                                            |
 | `operator/reporter/solana`           | JSON-RPC client, PDAs, account, event and mint decoders, program-log attribution, streaming block decoder, per-slot evidence index      |
 | `operator/reporter/observe`          | Port of `SolanaObserver`: chunk snapshots, deployment checks, light-client pin or follow, resolved and absent paths                     |
 | `operator/reporter/policy`           | Port of `policy.ts`; pure functions                                                                                                     |
@@ -119,7 +119,7 @@ Every package lives in module `pkg.akt.dev/node/v2` and builds with `CGO_ENABLED
 | `operator/reporter/signer`           | Keyring signer, Cosmos-KMS `SignerService` client, signature normalization and verification                                            |
 | `operator/reporter/events`           | JSON-lines event writer                                                                                                                 |
 | `operator/reporter/metrics`          | Prometheus collectors and HTTP endpoint                                                                                                 |
-| `operator/reporter/internal/simnode` | Test simulator of Akash (gRPC and CometBFT RPC) and Solana JSON-RPC                                                                     |
+| `operator/reporter/internal/simnode` | Test simulator of Aura (gRPC and CometBFT RPC) and Solana JSON-RPC                                                                     |
 
 Every dependency is already in `go.mod`. The Cosmos-KMS proto is copied into `operator/reporter/signer` at a pinned upstream commit, and its generated Go code is committed. The `cosmos/kms` module itself is not imported.
 
@@ -127,7 +127,7 @@ Every dependency is already in `go.mod`. The Cosmos-KMS proto is copied into `op
 
 1. **Start.**
    - Take a Solana deployment snapshot without status accounts (section 5.4). A light-client pin mismatch ends the pass.
-   - Take the tracker's Akash snapshot S(H) (section 5.3) and require `reporter` to be a member of the current policy. Otherwise the pass ends with `not a current reporter`.
+   - Take the tracker's Aura snapshot S(H) (section 5.3) and require `reporter` to be a member of the current policy. Otherwise the pass ends with `not a current reporter`.
 2. **List** at height H. These run in parallel:
    - all disputes;
    - the refund-pending, void-requested and transfer-pending buckets;
@@ -145,22 +145,22 @@ Every dependency is already in `go.mod`. The Cosmos-KMS proto is copied into `op
       - queue its messages for broadcast (section 6).
 5. **Summary**, once every chunk is done: `{scanned, audited, index, failures, lightClientProgram}`.
 
-### 5.3 Akash reads
+### 5.3 Aura reads
 
 **Transports.**
 
 - **gRPC (`grpc-addr`)** carries every state read:
-  - `akash.sink.v1.Query/{State, Params, Reporters, Transfer, Transfers, Disputes}`;
+  - `aura.sink.v1.Query/{State, Params, Reporters, Transfer, Transfers, Disputes}`;
   - `cosmos.auth.v1beta1.Query/Account`;
   - `cosmos.tx.v1beta1.Service/Simulate`.
 
-  Each `akash.sink.v1` read sends `x-cosmos-block-height: H`, and the response header must repeat H, as the TS reporter checks `reply.height`. The server echoes the height it was asked for, and answers a request that arrived without the header at its latest height. The check therefore catches a header lost on the way; that the read used H rests on the server honoring the header. `Account` (read once at startup) and `Simulate` run against the node's latest state. Messages are gogoproto, encoded with the SDK's gRPC codec. The client accepts responses up to 64 MiB.
+  Each `aura.sink.v1` read sends `x-cosmos-block-height: H`, and the response header must repeat H, as the TS reporter checks `reply.height`. The server echoes the height it was asked for, and answers a request that arrived without the header at its latest height. The check therefore catches a header lost on the way; that the read used H rests on the server honoring the header. `Account` (read once at startup) and `Simulate` run against the node's latest state. Messages are gogoproto, encoded with the SDK's gRPC codec. The client accepts responses up to 64 MiB.
 
   A node serves gRPC without TLS. Loopback addresses therefore always use plaintext. Other addresses use TLS unless `grpc-insecure` is set.
 - **CometBFT RPC (`node`)** carries `status`, `abci_info`, `block`, `broadcast_tx_sync` and `tx`.
 - **Same node.** At startup, CometBFT `/status` `node_info.id` must equal `default_node_info.default_node_id` from gRPC `cosmos.base.tendermint.v1beta1.Service/GetNodeInfo`. The two endpoints must be one node so that height H exists on both.
 
-**Height tracker** (port of `AkashClient.state()`).
+**Height tracker** (port of `AuraClient.state()`).
 
 - A refresh runs these steps:
   1. Read `status`: the network must equal `chain-id`, the node must not be catching up, and the latest block's age must be in [−10 s, `max-age`].
@@ -175,7 +175,7 @@ Every dependency is already in `go.mod`. The Cosmos-KMS proto is copied into `op
 - At most one refresh runs per second, and concurrent callers share an in-flight refresh. A failed refresh is also cached for one second, so a broken node is not hammered.
 - A snapshot is immutable. It holds the height, block time, policy, params, refund usage, epoch and refund head.
 
-**Listing** (port of `open-transfers.ts` and `AkashClient.transfers` and `disputes`).
+**Listing** (port of `open-transfers.ts` and `AuraClient.transfers` and `disputes`).
 
 - Pages of `scan.page-size` are read at the fixed height H, with these checks:
   - the response height is H;
@@ -221,7 +221,7 @@ The pass-start snapshot (section 5.2) runs the same checks without status accoun
 
 **Resolved path** (port of `observeFinalized` and `observe`).
 
-- The status account must be owned by the program and not executable, and must decode. It must match all three ID components, with proof height > deposit height and 0 < resolved slot ≤ context slot. A mint must also match the Akash amount and recipient.
+- The status account must be owned by the program and not executable, and must decode. It must match all three ID components, with proof height > deposit height and 0 < resolved slot ≤ context slot. A mint must also match the Aura amount and recipient.
 - Evidence: reuse this reporter's own stored vote when its outcome and slot match and its signature is 64 bytes, not all zero. Otherwise look the status up in the per-slot evidence index.
 
 **Audit early exit.** An audit entry whose status is terminal is checked against the chunk snapshot first. When Solana resolved it and `settledConsistently` holds, the review stops and writes the short audit event (Appendix A).
@@ -276,7 +276,7 @@ It does no I/O.
 | Limit                                         | Default | Key                       |
 | --------------------------------------------- | ------- | ------------------------- |
 | Chunks in flight                              | 16      | `scan.workers`            |
-| Concurrent Akash gRPC reads                   | 32      | `scan.akash-concurrency`  |
+| Concurrent Aura gRPC reads                   | 32      | `scan.aura-concurrency`  |
 | Concurrent Solana requests, excluding blocks  | 8       | `scan.solana-concurrency` |
 | Concurrent block fetches                      | 2       | `scan.block-concurrency`  |
 | Listing page size                             | 500     | `scan.page-size`          |
@@ -284,7 +284,7 @@ It does no I/O.
 
 Caches are keyed by height or slot, so nothing is ever invalidated:
 
-- the latest Akash snapshot;
+- the latest Aura snapshot;
 - block time per slot (4,096 slots);
 - the evidence index per slot (256 slots, at most 64 MiB).
 
@@ -292,7 +292,7 @@ Each HTTP endpoint gets one keep-alive connection pool sized to its concurrency.
 
 **Guarantees kept from TS.**
 
-1. Each decision uses one Akash height and one finalized Solana slot.
+1. Each decision uses one Aura height and one finalized Solana slot.
 2. A `light-client-changed` alert is written before any event decided under the new client. On every observation, the followed program and the highest observed snapshot slot are updated together under one lock, and the alert is written under the same lock. An observation from an older slot is ignored, as in TS (`solana.ts:271-275`).
    - **Limitation.** Because the follow only moves to higher slots, a re-pin and a re-pin back within one chunk's flight (A→B→A) can leave a chunk decided under B without its own alert: a later chunk's snapshot already showed A again and was followed first, so the older snapshot naming B is ignored rather than alerted.
 3. A light-client pin mismatch stops the pass.
@@ -310,8 +310,8 @@ Each HTTP endpoint gets one keep-alive connection pool sized to its concurrency.
 **Intentional differences from TS.**
 
 1. Per-transfer events are not written in strict priority order. Section 9.1 lists the ordering that is kept.
-2. Freshness and identity checks run per snapshot instead of per transfer: at most once a second for Akash, once per chunk for Solana. Audit entries use their chunk's snapshot for both the early exit and the observation.
-3. Akash state is read through gRPC instead of `abci_query`.
+2. Freshness and identity checks run per snapshot instead of per transfer: at most once a second for Aura, once per chunk for Solana. Audit entries use their chunk's snapshot for both the early exit and the observation.
+3. Aura state is read through gRPC instead of `abci_query`.
 4. Messages are batched into unordered transactions and confirmed asynchronously. In `start`, outcome events may follow the summary. A message whose slot is taken in its window waits for the next window (section 6.5).
 5. AKT events other than `TransferResolved` are not decoded. TS rejected a transaction carrying a malformed one.
 6. Mint `COption` tags other than 0 and 1 are rejected. TS treated any non-zero tag as present.
@@ -323,7 +323,7 @@ Each HTTP endpoint gets one keep-alive connection pool sized to its concurrency.
 
 On the first SIGINT or SIGTERM:
 
-1. No new chunk starts. In-flight requests finish or time out. A review's Akash read still waiting for a concurrency permit is not in flight, and is cancelled.
+1. No new chunk starts. In-flight requests finish or time out. A review's Aura read still waiting for a concurrency permit is not in flight, and is cancelled.
 2. No new transaction is signed. Queued and deferred messages are released without an event and planned again on the next start; TS also skipped submissions after a signal.
 3. In-flight transactions get up to 30 s to confirm.
 4. The summary of the partial pass is written and events are flushed. As in TS, `scanned` is the number of open transfers listed, even when reviews stopped early.
@@ -397,8 +397,8 @@ Tests pin the lemma for every message kind, including the executions without eff
 **Residual risk.** The SDK removes a replay key at the start of the block whose time equals its timeout, and that block still accepts the timeout (section 2.2).
 
 - **What can happen:** a second execution in a block whose time equals the timeout to the nanosecond, if that block also includes another transaction with the same replay key.
-- **Why it needs an unusual proposer:** honest proposers draw blocks from mempools that recheck has cleared of such copies, CometBFT's default. Akash's proposal handlers do not filter block contents (`app/app.go:287-292`). So it takes a proposer that skips recheck or builds its own blocks.
-- **Status:** upstream cosmos-sdk rejects this case since cosmos/cosmos-sdk#26672. Until the Akash fork adopts that change, this is the one exception to the guarantee (section 14).
+- **Why it needs an unusual proposer:** honest proposers draw blocks from mempools that recheck has cleared of such copies, CometBFT's default. Aura's proposal handlers do not filter block contents (`app/app.go:287-292`). So it takes a proposer that skips recheck or builds its own blocks.
+- **Status:** upstream cosmos-sdk rejects this case since cosmos/cosmos-sdk#26672. Until the Aura fork adopts that change, this is the one exception to the guarantee (section 14).
 
 **TS transactions** are ordered and expire 20 blocks after they are built, outside this scheme. Section 12.1 gives the migration step.
 
@@ -541,7 +541,7 @@ This follows `cmd/aura` and chain-sdk's `InterceptConfigsPreRunHandler`. It is r
   - Environment variables add the prefix `AKT_REPORTER_` and map `.` and `-` to `_`, for example `AKT_REPORTER_SOLANA_RPC`.
 - **Precedence:** flag, then environment, then file, then default. This uses viper plus a copy of chain-sdk's `bindFlags`.
 - **Unknown keys** in the file are errors. Unknown `AKT_REPORTER_*` variables are logged as warnings and ignored, because platforms add their own. For example, Kubernetes injects `AKT_REPORTER_SERVICE_HOST` and similar variables when a Service is named `akt-reporter`.
-- **Logging flags** match akash: `--log_level`, `--log_format plain|json`, `--log_color` and `--log_timestamp`. Logs go to stderr; stdout carries only events.
+- **Logging flags** match aura: `--log_level`, `--log_format plain|json`, `--log_color` and `--log_timestamp`. Logs go to stderr; stdout carries only events.
 - **Writes.** Only `init` and `keys` write files.
 
 ### 8.2 Commands
@@ -555,7 +555,7 @@ This follows `cmd/aura` and chain-sdk's `InterceptConfigsPreRunHandler`. It is r
 | `keys`    | The cosmos-sdk keyring commands: `add`, `import`, `import-hex`, `export`, `list`, `show`, `delete` and the rest.                                                               | `keys create`, `keys address` |
 | `version` | Prints the service name, version, commit, platform and Go version.                                                                                                             | `--version`                   |
 
-`start` and `scan` first run the `check` validation. They then connect to both Akash endpoints and run the node-ID check, plus the transaction-index check in broadcast mode. In broadcast mode they load the signer, check its address, read the account number and read the consensus block max gas (section 6.4). Finally they bind the metrics listener, if configured; a bind failure ends the command before any pass.
+`start` and `scan` first run the `check` validation. They then connect to both Aura endpoints and run the node-ID check, plus the transaction-index check in broadcast mode. In broadcast mode they load the signer, check its address, read the account number and read the consensus block max gas (section 6.4). Finally they bind the metrics listener, if configured; a bind failure ends the command before any pass.
 
 ### 8.3 Keys
 
@@ -563,9 +563,9 @@ This follows `cmd/aura` and chain-sdk's `InterceptConfigsPreRunHandler`. It is r
 | --------------------------------------------------- | ------------------------------- | -------------------------------------------------------------- | -------------------------------- |
 | `network`                                           | `mainnet`                       | `mainnet` or `testnet` (section 8.4)                           | `--network`                      |
 | `broadcast`                                         | `false`                         | `false` means preview                                          | `--broadcast`                    |
-| `reporter`                                          | required                        | Canonical lowercase `akash1…` address of 20 bytes              | `reporter`                       |
-| `chain-id`                                          | required                        |                                                                | `akashChainId`                   |
-| `node`                                              | `tcp://localhost:26657`         | `tcp`, `http` or `https`; no credentials in the URL            | `akashRpc`                       |
+| `reporter`                                          | required                        | Canonical lowercase `aura1…` address of 20 bytes              | `reporter`                       |
+| `chain-id`                                          | required                        |                                                                | `auraChainId`                   |
+| `node`                                              | `tcp://localhost:26657`         | `tcp`, `http` or `https`; no credentials in the URL            | `auraRpc`                       |
 | `grpc-addr`                                         | `localhost:9090`                | `host:port`                                                    | none                             |
 | `grpc-insecure`                                     | `false`                         | Plaintext gRPC for a non-loopback address; loopback addresses always use plaintext | none           |
 | `max-age`                                           | `60s`                           | Above 0, at most `10m`; when broadcasting, `max-age` + signer timeout at most 80 s (section 6.3) | `maxAgeSeconds` |
@@ -587,7 +587,7 @@ This follows `cmd/aura` and chain-sdk's `InterceptConfigsPreRunHandler`. It is r
 | `scan.audit-per-scan`                               | `100`                           | 1 to 10,000                                                    | `auditPerScan`                   |
 | `scan.page-size`                                    | `500`                           | 1 to 5,000                                                     | none                             |
 | `scan.workers`                                      | `16`                            | 1 to 256                                                       | none                             |
-| `scan.akash-concurrency`                            | `32`                            | 1 to 256                                                       | none                             |
+| `scan.aura-concurrency`                            | `32`                            | 1 to 256                                                       | none                             |
 | `scan.solana-concurrency`                           | `8`                             | 1 to 64                                                        | none                             |
 | `scan.block-concurrency`                            | `2`                             | 1 to 16                                                        | none                             |
 | `tx.max-gas`                                        | `20000000`                      | 1 to 20,000,000; a lower positive block max gas caps it further (section 6.4) | Bound on `gasLimit` |
@@ -634,7 +634,7 @@ This follows `cmd/aura` and chain-sdk's `InterceptConfigsPreRunHandler`. It is r
 
 ### 9.2 Logs on stderr
 
-Akash-style zerolog. Logs cover:
+Aura-style zerolog. Logs cover:
 
 - a startup summary of the effective configuration, without key material and with RPC endpoints shown as `scheme://host`;
 - retries;
@@ -660,7 +660,7 @@ When `metrics.listen` is set, `/metrics` serves:
 | `akt_reporter_tx_in_flight`                    | gauge     |                    |
 | `akt_reporter_deferred_messages_total`         | counter   | `reason`           |
 
-`result` is `ok` or `error` for reviews, `hit` or `miss` for caches, and `included`, `failed`, `rejected`, `slot_taken`, `expired` or `unconfirmed` for transactions. `chain` is `akash` or `solana`. `reason` is `slot_busy`, `slot_full`, `cutoff` (including plans from an earlier window), `simulation` or `cap`.
+`result` is `ok` or `error` for reviews, `hit` or `miss` for caches, and `included`, `failed`, `rejected`, `slot_taken`, `expired` or `unconfirmed` for transactions. `chain` is `aura` or `solana`. `reason` is `slot_busy`, `slot_full`, `cutoff` (including plans from an earlier window), `simulation` or `cap`.
 
 ## 10. Build, image and release
 
@@ -753,7 +753,7 @@ The Go unit tests port the TS suites.
   - the streaming block decoder.
 - `sinkid`: canonical parsing, ordering and the key suffix.
 - `observe`: snapshots completing out of slot order under the light-client follow rule, including A→B→A changes and newer unchanged snapshots.
-- `akash`: tracker checks, listing checks and cursor rules, from the cases in `scan.test.ts` and `akash.test.ts`.
+- `aura`: tracker checks, listing checks and cursor rules, from the cases in `scan.test.ts` and `aura.test.ts`.
 - `config`: validation rules, the network guard, precedence and unknown keys.
 - `signer`:
   - the keyring identity check;
@@ -803,7 +803,7 @@ These are Go tests against an in-process `simnode`. They cover:
   - Every vote is confirmed and none executes twice. At the defaults, the drain should take three to four windows (section 6.2); the test fails beyond eight.
   - The pass finishes without waiting for the drain.
   - A signer that is slow (100 ms per signature), then unavailable for 10 s, recovers without a restart, and the affected messages are planned again.
-- **Replay key on the real application:** an `x/sink` test, using the test harness, delivers two unordered transactions from one reporter with the same timeout and the same vote, once in one block and once in consecutive blocks. The second fails with `failed to add unordered nonce`, the reporter pays one fee, and the vote is recorded once. The test runs on every pull request, so an SDK upgrade that changes the replay-key rule fails CI. A companion test, `TestUnorderedReplayKeyBoundary`, asserts that a copy delivered in a block whose time equals the timeout is refused. It stays skipped until the Akash fork adopts cosmos/cosmos-sdk#26672 (section 14).
+- **Replay key on the real application:** an `x/sink` test, using the test harness, delivers two unordered transactions from one reporter with the same timeout and the same vote, once in one block and once in consecutive blocks. The second fails with `failed to add unordered nonce`, the reporter pays one fee, and the vote is recorded once. The test runs on every pull request, so an SDK upgrade that changes the replay-key rule fails CI. A companion test, `TestUnorderedReplayKeyBoundary`, asserts that a copy delivered in a block whose time equals the timeout is refused. It stays skipped until the Aura fork adopts cosmos/cosmos-sdk#26672 (section 14).
 - **Startup:** refusal on a node-ID mismatch, a gRPC height mismatch, a KMS key that does not derive `reporter`, or a missing reporter account.
 - **Shutdown:** behavior and exit codes for `scan` and `start`.
 
@@ -816,7 +816,7 @@ The benchmark runs in preview mode against an in-process `simnode`.
   - 20,000 transfer-pending, 4,000 refund-pending before their challenge ends, and 1,000 held disputes. All are resolved on Solana with this reporter's matching vote stored, so evidence is reused and no blocks are read.
   - 5,000 void-requested, voided on Solana without this reporter's vote, spread over 100 blocks of 1,500 transactions each.
   - An audit page of 100 terminal transfers, settled consistently.
-- **Injected latency:** 2 ms per Akash request, 5 ms per Solana request, plus 200 ms per `getBlock`.
+- **Injected latency:** 2 ms per Aura request, 5 ms per Solana request, plus 200 ms per `getBlock`.
 - **Pass criteria:**
   - the pass takes at most 60 s, and peak heap, sampled from `runtime/metrics`, stays at most 512 MiB;
   - the summary reports no failures, and the events match the expected decisions: 5,000 planned `MsgReportOutcome`, 1,000 `Transfer requires governance review` alerts, 100 audit early exits, and no other message or alert;
@@ -825,7 +825,7 @@ The benchmark runs in preview mode against an in-process `simnode`.
 
 **Node-load benchmark.**
 
-- **Setup:** 100,000 transfers deposited into an in-process akash application through the x/sink test harness (`x/sink/sink_test.go`), served by the application's own gRPC server (`servergrpc.NewGRPCServer`, as the akash node does in `chain-sdk/go/cli/server.go:433`).
+- **Setup:** 100,000 transfers deposited into an in-process aura application through the x/sink test harness (`x/sink/sink_test.go`), served by the application's own gRPC server (`servergrpc.NewGRPCServer`, as the aura node does in `chain-sdk/go/cli/server.go:433`).
 - **Measurement:** height-pinned `Transfer` queries over the application's real gRPC server, from 32 concurrent clients.
 - **Target:** at least 2,000 queries per second on the same runner, which leaves the 60 s pass room for listing and Solana work.
 - **Load on the operator's node:** up to about 2,000 queries per second while a pass runs.
@@ -840,7 +840,7 @@ With `REPORTER_GO_BIN` set, `local/stack.ts` runs the Go binary for its three re
 3. writes a `reporter.toml` with `node`, `grpc-addr` (a loopback address, so plaintext), the Solana settings and `broadcast = true`;
 4. runs `akt-reporter start`.
 
-The stack already starts Akash with `--grpc.address` (`local/stack.ts:328`). The demo's two 300 s waits, for `STATUS_MINTED` and for `STATUS_REFUNDED`, must still pass. A deferral delays a message by at most about one window.
+The stack already starts Aura with `--grpc.address` (`local/stack.ts:328`). The demo's two 300 s waits, for `STATUS_MINTED` and for `STATUS_REFUNDED`, must still pass. A deferral delays a message by at most about one window.
 
 ## 12. Migration and documentation
 
@@ -848,7 +848,7 @@ The stack already starts Akash with `--grpc.address` (`local/stack.ts:328`). The
 
 These steps go in the new `contracts/solana/docs/reporter-migration.md`.
 
-1. Enable gRPC on the Akash node (`app.toml`: `[grpc] enable = true`) and set `grpc-addr`. The node serves gRPC without TLS. A loopback address works as is; for a node on another host, set `grpc-insecure = true` on a private network, or put TLS in front.
+1. Enable gRPC on the Aura node (`app.toml`: `[grpc] enable = true`) and set `grpc-addr`. The node serves gRPC without TLS. A loopback address works as is; for a node on another host, set `grpc-insecure = true` on a private network, or put TLS in front.
 2. Run `akt-reporter init --home <home>`, then carry settings over using the TS field column in section 8.3.
 3. Move the signing key.
    - For a key file: `akt-reporter keys import-hex reporter --keyring-backend test --home <home> < reporter.key`, then set `from = "reporter"`.
@@ -924,7 +924,7 @@ Follow-ups, each a separate decision:
 
 1. **The `solana.max-slot-lead` default** is ported unchanged: (max-age + 60 s) × 5 slots per second. That assumes 2.5 slots per second with a 2× margin, and faster Solana slots (SIMD-0525 and later) shrink the margin.
 2. **TS reporter packaging** is removed after `reporter/v0.2.0` (section 12.3).
-3. **The replay-key boundary.** Adopt cosmos/cosmos-sdk#26672 in the Akash cosmos-sdk fork, then un-skip `TestUnorderedReplayKeyBoundary`. This is a consensus change and needs a chain upgrade.
+3. **The replay-key boundary.** Adopt cosmos/cosmos-sdk#26672 in the Aura cosmos-sdk fork, then un-skip `TestUnorderedReplayKeyBoundary`. This is a consensus change and needs a chain upgrade.
 
 ## 15. Out of scope
 
@@ -941,12 +941,12 @@ Follow-ups, each a separate decision:
 The same lines as the TS reporter. Values are illustrative.
 
 ```json
-{"id":"akash1…/1200/3","mode":"preview","audit":false,"observed":{"kind":"absent","contextSlot":"350000000","slotLimit":"350000600"},"messages":[],"alerts":[]}
-{"id":"akash1…/1200/4","mode":"broadcast","audit":false,"observed":{"kind":"resolved","contextSlot":"350000000","observation":{"outcome":1,"slot":"349999000","transactionSignature":"<base64>"}},"messages":[{"typeUrl":"/akash.sink.v1.MsgReportOutcome","value":{"reporter":"akash1…","id":{"owner":"akash1…","height":"1200","sequence":"4"},"policyVersion":"2","round":"1","observation":{"outcome":1,"slot":"349999000","transactionSignature":"<base64>"}}}],"alerts":[]}
-{"id":"akash1…/1100/1","audit":true,"observed":"resolved","messages":[],"alerts":[]}
-{"id":"akash1…/1200/4","transactionHash":"<HEX>"}
-{"id":"akash1…/1200/5","error":"resolution evidence unavailable in its block"}
-{"id":"akash1…/1200/6","error":"sink message not sent: deferred (slot_busy) until 2026-11-12T10:01:59.871Z"}
+{"id":"aura1…/1200/3","mode":"preview","audit":false,"observed":{"kind":"absent","contextSlot":"350000000","slotLimit":"350000600"},"messages":[],"alerts":[]}
+{"id":"aura1…/1200/4","mode":"broadcast","audit":false,"observed":{"kind":"resolved","contextSlot":"350000000","observation":{"outcome":1,"slot":"349999000","transactionSignature":"<base64>"}},"messages":[{"typeUrl":"/aura.sink.v1.MsgReportOutcome","value":{"reporter":"aura1…","id":{"owner":"aura1…","height":"1200","sequence":"4"},"policyVersion":"2","round":"1","observation":{"outcome":1,"slot":"349999000","transactionSignature":"<base64>"}}}],"alerts":[]}
+{"id":"aura1…/1100/1","audit":true,"observed":"resolved","messages":[],"alerts":[]}
+{"id":"aura1…/1200/4","transactionHash":"<HEX>"}
+{"id":"aura1…/1200/5","error":"resolution evidence unavailable in its block"}
+{"id":"aura1…/1200/6","error":"sink message not sent: deferred (slot_busy) until 2026-11-12T10:01:59.871Z"}
 {"alert":"light-client-changed","previous":"<base58>","current":"<base58>","slot":"350000000"}
 {"alert":"light-client-mismatch","pinned":"<base58>","current":"<base58>"}
 {"alert":"audit-unavailable","error":"<message>"}
@@ -958,9 +958,9 @@ The same lines as the TS reporter. Values are illustrative.
 - `outcome` is 1 for minted and 2 for voided.
 - Error texts follow TS, except the broadcaster's own: `sink transaction rejected`, `expired` and `unconfirmed`, and `sink message not sent` (section 6.5).
 - Plan alerts, verbatim:
-  - `Akash reports a Solana slot beyond any plausible finalized slot`
-  - `Akash reports an outcome without a finalized Solana status`
-  - `Akash settlement contradicts finalized Solana outcome`
+  - `Aura reports a Solana slot beyond any plausible finalized slot`
+  - `Aura reports an outcome without a finalized Solana status`
+  - `Aura settlement contradicts finalized Solana outcome`
   - `Transfer requires governance review`
 - Message values:
   - `MsgReportOutcome`: `{reporter, id, policyVersion, round, observation}`

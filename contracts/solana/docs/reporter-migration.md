@@ -17,7 +17,7 @@ when.
 ## Legacy JSON compatibility
 
 The Go binary supports the existing JSON configuration through explicit `--config`
-selection on `check` and `run`. It uses `akashRpc` for Akash queries and simulation
+selection on `check` and `run`. It uses `auraRpc` for Aura queries and simulation
 through CometBFT RPC, without a gRPC endpoint, and keeps `solanaRpc`. It sends one
 message per unordered transaction, using the fixed `gasLimit` and `feeAmountUakt`,
 subject to the existing gas and fee caps.
@@ -52,7 +52,7 @@ defaults to 10); with `keyFile`, `maxAgeSeconds` alone must be at most 80.
 
 ## Steps
 
-1. **Enable gRPC for native configuration** and check the Akash node's other
+1. **Enable gRPC for native configuration** and check the Aura node's other
    requirements. In `app.toml`, set `[grpc] enable = true`. Set `grpc-addr` to its address.
    - The node serves gRPC without TLS. A loopback address works as is. For a node
      on another host, set `grpc-insecure = true` on a private network, or put TLS in
@@ -62,7 +62,7 @@ defaults to 10); with `keyFile`, `maxAgeSeconds` alone must be at most 80.
    - Enable the transaction index (`config.toml`: `[tx_index] indexer = "kv"`).
      Without it the reporter works, but cannot confirm transactions or advance the
      refund queue between passes. See
-     [node requirements](reporter.md#akash-node).
+     [node requirements](reporter.md#aura-node).
 
 2. **Create the home and the configuration.** Run
    `akt-reporter init --home <home>`, then carry your settings over with the table
@@ -116,7 +116,7 @@ defaults to 10); with `keyFile`, `maxAgeSeconds` alone must be at most 80.
    directory: `docker compose -f docker-compose.yaml -f broadcast.yaml down`, or
    `systemctl stop` for a service. Then follow this rule.
 
-   **Stop the TypeScript reporter. On the Akash node that
+   **Stop the TypeScript reporter. On the Aura node that
    `akt-reporter` uses, wait until 21 blocks have been committed after the stop,
    then wait two more minutes. Only then enable broadcast (`broadcast = true`, or
    `AKT_REPORTER_BROADCAST=true`). Never run the TypeScript reporter and
@@ -157,7 +157,7 @@ is on, run one active signing process. A warm standby is safe
 signatures and node load.
 
 **Rolling back to the TypeScript reporter.** Stop `akt-reporter` and wait for it to
-exit, which takes up to a minute. **Then wait until the reporter's own Akash node
+exit, which takes up to a minute. **Then wait until the reporter's own Aura node
 shows a block whose time is at least 2 minutes after `akt-reporter` exited, and
 then wait the TypeScript reporter's `maxAgeSeconds` plus 10 more seconds. Only then
 start the TypeScript reporter in broadcast mode. Never run both on one key.**
@@ -173,8 +173,8 @@ time.
 
 | TypeScript field                | `akt-reporter` key                                   |
 | ------------------------------- | ---------------------------------------------------- |
-| `akashRpc`                      | `node`; new: `grpc-addr`                             |
-| `akashChainId`                  | `chain-id`                                           |
+| `auraRpc`                      | `node`; new: `grpc-addr`                             |
+| `auraChainId`                  | `chain-id`                                           |
 | `solanaRpc`                     | `solana.rpc`                                         |
 | `solanaGenesisHash`             | `solana.genesis-hash`                                |
 | `programId`                     | `solana.program-id`                                  |

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { constants, open } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import {
-  AKASH_RPC,
+  AURA_RPC,
   CHAIN,
   PROGRAM_ID,
   ROOT,
@@ -18,8 +18,8 @@ import {
 } from "./relay-policy";
 
 export interface RelayConfig {
-  akashRpc: string; // CometBFT RPC with proofs and historical state
-  akashChainId: string;
+  auraRpc: string; // CometBFT RPC with proofs and historical state
+  auraChainId: string;
   solanaRpc: string;
   // Unset only for the local stack, which trusts the validator it started.
   solanaGenesisHash?: string;
@@ -34,7 +34,7 @@ export interface RelayConfig {
   refreshFraction: number;
   retryMaxMs: number;
   pruneIntervalMs: number;
-  maxAgeSeconds: number; // oldest acceptable Akash block
+  maxAgeSeconds: number; // oldest acceptable Aura block
   pollMs: number;
   headerEncoder: string;
 }
@@ -42,8 +42,8 @@ export interface RelayConfig {
 export const DEFAULT_HEADER_ENCODER = join(TARGET, "debug/akt-header-encoder");
 
 const FIELDS = new Set([
-  "akashRpc",
-  "akashChainId",
+  "auraRpc",
+  "auraChainId",
   "solanaRpc",
   "solanaGenesisHash",
   "programId",
@@ -115,8 +115,8 @@ export function parseRelayConfig(value: unknown, baseDir: string): RelayConfig {
     return key;
   }
   const path = (name: string) => resolve(baseDir, string(name));
-  const akashChainId = string("akashChainId");
-  assert.ok(akashChainId.length <= 64, "invalid akashChainId");
+  const auraChainId = string("auraChainId");
+  assert.ok(auraChainId.length <= 64, "invalid auraChainId");
   const solanaGenesisHash = string("solanaGenesisHash");
   assert.equal(
     new web3.PublicKey(solanaGenesisHash).toBase58(),
@@ -133,8 +133,8 @@ export function parseRelayConfig(value: unknown, baseDir: string): RelayConfig {
     refreshFraction = result;
   }
   return {
-    akashRpc: url("akashRpc"),
-    akashChainId,
+    auraRpc: url("auraRpc"),
+    auraChainId,
     solanaRpc: url("solanaRpc"),
     solanaGenesisHash,
     programId: pubkey("programId"),
@@ -172,8 +172,8 @@ export function localRelayConfig(
   env: Record<string, string | undefined>,
 ): RelayConfig {
   return {
-    akashRpc: AKASH_RPC,
-    akashChainId: CHAIN,
+    auraRpc: AURA_RPC,
+    auraChainId: CHAIN,
     solanaRpc: SOLANA_RPC,
     programId: PROGRAM_ID,
     payerKeyFile: join(ROOT, "solana-keypair.json"),

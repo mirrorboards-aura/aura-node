@@ -55,7 +55,7 @@ jobs:
       - name: Read node's SDK version
         id: sdk
         run: |
-          version=$(GOWORK=off go list -mod=readonly -m -f '{{.Version}}' pkg.akt.dev/go)
+          version=$(GOWORK=off go list -mod=readonly -m -f '{{.Version}}' github.com/mirrorboards-aura/aura-chain-sdk/go)
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:

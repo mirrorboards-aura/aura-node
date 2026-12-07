@@ -26,9 +26,9 @@ function sha256(bytes: Uint8Array) {
   return createHash("sha256").update(bytes).digest();
 }
 
-export function akashAddress(publicKey: Uint8Array) {
+export function auraAddress(publicKey: Uint8Array) {
   return toBech32(
-    "akash",
+    "aura",
     createHash("ripemd160").update(sha256(publicKey)).digest(),
   );
 }
@@ -51,7 +51,7 @@ export function reporterPublicKey(bytes: Uint8Array, address: string) {
     throw new Error("signer public key is not on secp256k1");
   }
   assert.equal(
-    akashAddress(bytes),
+    auraAddress(bytes),
     address,
     "signer public key does not match reporter",
   );

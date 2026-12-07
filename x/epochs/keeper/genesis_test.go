@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/epochs/v1beta1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
 )
 
 func TestEpochsExportGenesis(t *testing.T) {

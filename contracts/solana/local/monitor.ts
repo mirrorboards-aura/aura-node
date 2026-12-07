@@ -1,7 +1,7 @@
 import { statfs } from "node:fs/promises";
 import { join } from "node:path";
 import { web3 } from "@coral-xyz/anchor";
-import { AKASH_RPC, ROOT, object, provider, sleep } from "./common";
+import { AURA_RPC, ROOT, object, provider, sleep } from "./common";
 import { atomicJson } from "./durable";
 import {
   clientProgram,
@@ -116,8 +116,8 @@ type Check = { level: Level } & Record<string, unknown>;
 const failure = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-async function akashHeight() {
-  const reply = await fetch(AKASH_RPC, {
+async function auraHeight() {
+  const reply = await fetch(AURA_RPC, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -128,17 +128,17 @@ async function akashHeight() {
     }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!reply.ok) throw new Error(`Akash RPC HTTP ${reply.status}`);
+  if (!reply.ok) throw new Error(`Aura RPC HTTP ${reply.status}`);
   const body = object(await reply.json());
   const height = Number(
     object(object(body.result).sync_info).latest_block_height,
   );
-  if (!Number.isSafeInteger(height)) throw new Error("invalid Akash height");
+  if (!Number.isSafeInteger(height)) throw new Error("invalid Aura height");
   return height;
 }
 
 export function monitorChecks(settings: ReturnType<typeof monitorSettings>) {
-  const akash = new Progress();
+  const aura = new Progress();
   const solana = new Progress();
   let pinned: string | undefined;
   const stalled = (stalledSeconds: number): Level =>
@@ -162,15 +162,15 @@ export function monitorChecks(settings: ReturnType<typeof monitorSettings>) {
     let height: number | undefined;
     let error: string | undefined;
     try {
-      height = await akashHeight();
+      height = await auraHeight();
     } catch (cause) {
       error = failure(cause);
     }
-    const akashProgress = akash.observe(height, Date.now());
-    checks.akash = {
-      level: stalled(akashProgress.stalledSeconds),
-      height: akashProgress.value,
-      stalledSeconds: Math.round(akashProgress.stalledSeconds),
+    const auraProgress = aura.observe(height, Date.now());
+    checks.aura = {
+      level: stalled(auraProgress.stalledSeconds),
+      height: auraProgress.value,
+      stalledSeconds: Math.round(auraProgress.stalledSeconds),
       ...(error ? { error } : {}),
     };
     let wallet;

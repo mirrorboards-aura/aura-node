@@ -48,7 +48,7 @@ import { LE64, PROGRAM_ID, ROOT, SOLANA_RPC, json, pda } from "./common";
 //   show [--program ID] [--access-manager ID] | relayers [--program ID]
 //   events --signature SIG    AKT events of a transaction, also inside a CPI
 // Offline:
-//   checkpoint --height H --akash-rpc URL... --out FILE
+//   checkpoint --height H --aura-rpc URL... --out FILE
 //   bundle --emit FILE IN.json IN.json...
 //   decode FILE
 // Rehearsal only, never mainnet:
@@ -96,7 +96,7 @@ function options() {
       spill: { type: "string" },
       "expect-sha256": { type: "string" },
       height: { type: "string" },
-      "akash-rpc": { type: "string", multiple: true },
+      "aura-rpc": { type: "string", multiple: true },
       "cpi-proxy": { type: "string" },
       signature: { type: "string" },
       out: { type: "string" },
@@ -744,7 +744,7 @@ async function plan(command: string, ctx: Context): Promise<Plan> {
         instructions: [ix.setBridgeEnabled(akt, authority, enabled)],
         checks: { bridgeEnabled: before, requested: enabled },
         notes: enabled
-          ? ["Nothing mints until Akash accepts deposits."]
+          ? ["Nothing mints until Aura accepts deposits."]
           : ["The pause guardian can disable minting without the time lock."],
         verify: async (signature) => {
           assert.equal((await launch(ctx)).bridgeEnabled, enabled);
@@ -760,7 +760,7 @@ async function plan(command: string, ctx: Context): Promise<Plan> {
         instructions: [ix.setMintPolicy(akt, authority, policy)],
         checks: { previous: showPolicy(before.policy), policy },
         notes: [
-          "Raise Solana caps before Akash's; lower Akash's first (docs/production-deployment.md#parameters).",
+          "Raise Solana caps before Aura's; lower Aura's first (docs/production-deployment.md#parameters).",
         ],
         verify: async (signature) => {
           const after = showPolicy((await bridgeConfig(ctx)).policy);
@@ -1035,8 +1035,8 @@ async function show(ctx: Context) {
 
 async function fetchCheckpoint(values: Values) {
   const height = ix.u64(values.height, "--height");
-  const rpcs = values["akash-rpc"] ?? [];
-  assert.ok(rpcs.length > 0, "Pass --akash-rpc for each independent node");
+  const rpcs = values["aura-rpc"] ?? [];
+  assert.ok(rpcs.length > 0, "Pass --aura-rpc for each independent node");
   assert.ok(values.out, "Pass --out for the checkpoint file");
   if (rpcs.length < 3)
     console.error(

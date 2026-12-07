@@ -11,7 +11,7 @@ import {
   localRelayConfig,
   parseRelayConfig,
 } from "./relay-config";
-import { AKASH_RPC, CHAIN, PROGRAM_ID, ROOT, SOLANA_RPC } from "./common";
+import { AURA_RPC, CHAIN, PROGRAM_ID, ROOT, SOLANA_RPC } from "./common";
 
 const genesis = web3.Keypair.generate().publicKey.toBase58();
 const base = {
@@ -99,10 +99,10 @@ test("config rejects unknown, missing and out-of-range fields", () => {
     /missing config field payerKeyFile/,
   );
   for (const [field, value] of [
-    ["akashRpc", "ftp://node"],
+    ["auraRpc", "ftp://node"],
     ["solanaRpc", "https://user:secret@rpc.example"],
-    ["akashChainId", ""],
-    ["akashChainId", "a".repeat(65)],
+    ["auraChainId", ""],
+    ["auraChainId", "a".repeat(65)],
     ["maxLamportsPerTransfer", 0],
     ["maxLamportsPerTransfer", 1.5],
     ["maxLamportsPerTransfer", "5000000"],
@@ -124,8 +124,8 @@ test("config rejects unknown, missing and out-of-range fields", () => {
 
 test("the local stack derives the same settings without a file", () => {
   const config = localRelayConfig({ AKT_RELAY_REFRESH_FRACTION: "0.25" });
-  assert.equal(config.akashRpc, AKASH_RPC);
-  assert.equal(config.akashChainId, CHAIN);
+  assert.equal(config.auraRpc, AURA_RPC);
+  assert.equal(config.auraChainId, CHAIN);
   assert.equal(config.solanaRpc, SOLANA_RPC);
   assert.equal(config.solanaGenesisHash, undefined);
   assert.equal(config.lightClientProgram, undefined);

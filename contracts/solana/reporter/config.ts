@@ -10,9 +10,9 @@ import {
 
 const SIGNER_FIELDS = ["command", "args", "timeoutSeconds", "publicKeyBase64"];
 const CONFIG_FIELDS = [
-  "akashRpc",
+  "auraRpc",
   "solanaRpc",
-  "akashChainId",
+  "auraChainId",
   "reporter",
   "solanaGenesisHash",
   "programId",
@@ -152,9 +152,9 @@ export function parseConfig(value: unknown) {
   const reporter = string("reporter");
   const decoded = fromBech32(reporter, 90);
   assert.ok(
-    decoded.prefix === "akash" &&
+    decoded.prefix === "aura" &&
       decoded.data.length === 20 &&
-      toBech32("akash", decoded.data) === reporter,
+      toBech32("aura", decoded.data) === reporter,
     "invalid reporter address",
   );
   const feeAmountUakt = string("feeAmountUakt");
@@ -179,9 +179,9 @@ export function parseConfig(value: unknown) {
   );
   return {
     keyFile,
-    akashRpc: url("akashRpc"),
+    auraRpc: url("auraRpc"),
     solanaRpc: url("solanaRpc"),
-    akashChainId: string("akashChainId"),
+    auraChainId: string("auraChainId"),
     reporter,
     genesisHash,
     programId: pubkey("programId"),

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
 ################################################################################
-# Akash Price Feeder Service
+# Aura Price Feeder Service
 #
 # Continuously fetches AKT/USD price from Pyth Network and submits to
-# Akash testnet oracle module via transaction.
+# Aura testnet oracle module via transaction.
 ################################################################################
 
 set -euo pipefail
@@ -21,7 +21,7 @@ AKT_PYTH_FEED_ID="4ea5bb4d2f5900cc2e97ba534240950740b4d3b89fe712a94a7304fd2fd927
 PYTH_API="https://hermes.pyth.network/api/latest_price_feeds"
 
 # Logging
-LOG_FILE="$AKASH_RUN_DIR/price-feeder.log"
+LOG_FILE="$AURA_RUN_DIR/price-feeder.log"
 MAX_LOG_SIZE=10485760  # 10MB
 
 ################################################################################
@@ -186,7 +186,7 @@ handle_shutdown() {
 ################################################################################
 
 main() {
-	log "INFO" "Starting Akash Price Feeder Service"
+	log "INFO" "Starting Aura Price Feeder Service"
 	log "INFO" "Chain: $AURA_CHAIN_ID"
 	log "INFO" "Node: $AURA_NODE"
 	log "INFO" "Update interval: ${UPDATE_INTERVAL}s"

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import {
   Sink_Status as Status,
   type TransferState,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
-import type { AkashClient } from "../reporter/akash";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
+import type { AuraClient } from "../reporter/aura";
 import { parseSinkId, type SinkId, compareIds } from "../shared/id";
 export type TransferEntry = { id: SinkId; transfer: TransferState };
 export type Page = { transfers: TransferState[]; nextKey: Uint8Array };
@@ -38,12 +38,12 @@ export async function collectPages(
 // Disputes first, then refund candidates: their veto and payment deadlines
 // are the most urgent work. A held transfer keeps its dispute position.
 export async function openTransfers(
-  akash: Pick<AkashClient, "transfers" | "disputes">,
+  aura: Pick<AuraClient, "transfers" | "disputes">,
   height: number,
 ) {
   const entries = new Map<SinkId, TransferEntry>();
   for (const entry of await collectPages((key) =>
-    akash.disputes(height, key, 500),
+    aura.disputes(height, key, 500),
   ))
     entries.set(entry.id, entry);
   for (const status of [
@@ -52,19 +52,19 @@ export async function openTransfers(
     Status.STATUS_TRANSFER_PENDING,
   ]) {
     for (const entry of await collectPages((key) =>
-      akash.transfers(height, { key, status, limit: 500 }),
+      aura.transfers(height, { key, status, limit: 500 }),
     ))
       entries.set(entry.id, entry);
   }
   return [...entries.values()];
 }
 export async function discoverTransfers(
-  akash: Pick<AkashClient, "transfers">,
+  aura: Pick<AuraClient, "transfers">,
   height: number,
   after?: DiscoveryCursor,
   limit = 500,
 ) {
-  const page = await akash.transfers(height, {
+  const page = await aura.transfers(height, {
     key: after?.key,
     limit,
   });

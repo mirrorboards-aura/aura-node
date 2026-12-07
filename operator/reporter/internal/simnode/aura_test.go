@@ -39,29 +39,29 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/clock"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/clock"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 const (
-	akashChain  = "simnode-test-1"
-	akashNodeID = "0123456789abcdef0123456789abcdef01234567"
+	auraChain  = "simnode-test-1"
+	auraNodeID = "0123456789abcdef0123456789abcdef01234567"
 	latest      = int64(10)
 	// latestOffset is the latest block's time relative to Start.
 	latestOffset = -2 * time.Second
 	challenge    = 72 * time.Hour
 
-	typeVote   = "/akash.sink.v1.MsgReportOutcome"
-	typeVeto   = "/akash.sink.v1.MsgVetoVoid"
-	typeRefund = "/akash.sink.v1.MsgFinalizeRefund"
+	typeVote   = "/aura.sink.v1.MsgReportOutcome"
+	typeVeto   = "/aura.sink.v1.MsgVetoVoid"
+	typeRefund = "/aura.sink.v1.MsgFinalizeRefund"
 )
 
 var threshold = sdkmath.LegacyMustNewDecFromStr("0.67")
 
-// chain is an Akash scenario: one reporter of a three-member policy and transfers in every state a message acts on.
+// chain is an Aura scenario: one reporter of a three-member policy and transfers in every state a message acts on.
 type chain struct {
 	priv     *secp256k1.PrivKey
 	reporter string
@@ -74,7 +74,7 @@ type chain struct {
 func bech(t *testing.T, raw []byte) string {
 	t.Helper()
 
-	s, err := bech32.ConvertAndEncode("akash", raw)
+	s, err := bech32.ConvertAndEncode("aura", raw)
 	require.NoError(t, err)
 
 	return s
@@ -91,7 +91,7 @@ func sinkID(t *testing.T, owner byte, height int64, sequence uint64) sinkid.ID {
 func newChain(t *testing.T) chain {
 	t.Helper()
 
-	priv := secp256k1.GenPrivKeyFromSecret([]byte("simnode akash test reporter"))
+	priv := secp256k1.GenPrivKeyFromSecret([]byte("simnode aura test reporter"))
 	reporter := bech(t, priv.PubKey().Address())
 
 	return chain{
@@ -138,9 +138,9 @@ func (c chain) scenario(t *testing.T) simnode.Scenario {
 	held := c.transfer(c.held, sinkv1.StatusTransferPending, 0)
 	held.Settlement.Hold = sinkv1.HoldConflict
 
-	return simnode.Scenario{Akash: &simnode.Akash{
-		ChainID:    akashChain,
-		NodeID:     akashNodeID,
+	return simnode.Scenario{Aura: &simnode.Aura{
+		ChainID:    auraChain,
+		NodeID:     auraNodeID,
 		Height:     latest,
 		BlockTimes: times,
 		Params: sinkv1.Params{
@@ -206,7 +206,7 @@ func (c chain) tx(t *testing.T, timeout time.Time, memo string, msgs ...sdk.Msg)
 	return raw
 }
 
-func startAkash(t *testing.T, sc simnode.Scenario, opts simnode.Options) (*simnode.Node, *clock.Fake) {
+func startAura(t *testing.T, sc simnode.Scenario, opts simnode.Options) (*simnode.Node, *clock.Fake) {
 	t.Helper()
 
 	fake := clock.NewFake(start)
@@ -306,7 +306,7 @@ func txResult(t *testing.T, c *rpchttp.HTTP, raw []byte) (height int64, code uin
 
 func TestHeightHeaderEcho(t *testing.T) {
 	c := newChain(t)
-	n, _ := startAkash(t, c.scenario(t), simnode.Options{})
+	n, _ := startAura(t, c.scenario(t), simnode.Options{})
 	q := sinkv1.NewQueryClient(grpcConn(t, n))
 
 	var header metadata.MD
@@ -327,7 +327,7 @@ func TestHeightHeaderEcho(t *testing.T) {
 	require.ErrorContains(t, err, "failed to load state at height 4")
 
 	rpc := comet(t, n)
-	res, err := rpc.ABCIQueryWithOptions(t.Context(), "/akash.sink.v1.Query/Params", nil, rpcclient.ABCIQueryOptions{Height: 8})
+	res, err := rpc.ABCIQueryWithOptions(t.Context(), "/aura.sink.v1.Query/Params", nil, rpcclient.ABCIQueryOptions{Height: 8})
 	require.NoError(t, err)
 	require.Zero(t, res.Response.Code, res.Response.Log)
 	require.EqualValues(t, 8, res.Response.Height)
@@ -335,7 +335,7 @@ func TestHeightHeaderEcho(t *testing.T) {
 	require.NoError(t, params.Unmarshal(res.Response.Value))
 
 	// An unpinned query answers at the latest height and echoes it, as BaseApp.Query does.
-	res, err = rpc.ABCIQueryWithOptions(t.Context(), "/akash.sink.v1.Query/Params", nil, rpcclient.ABCIQueryOptions{})
+	res, err = rpc.ABCIQueryWithOptions(t.Context(), "/aura.sink.v1.Query/Params", nil, rpcclient.ABCIQueryOptions{})
 	require.NoError(t, err)
 	require.Zero(t, res.Response.Code, res.Response.Log)
 	require.EqualValues(t, latest, res.Response.Height)
@@ -343,31 +343,31 @@ func TestHeightHeaderEcho(t *testing.T) {
 	require.Equal(t, challenge, params.Params.ReporterChallengePeriod)
 
 	// The echo option answers a different height on both transports.
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.EchoOffset = 1 })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.EchoOffset = 1 })
 	header = nil
 	_, err = q.State(metadata.NewOutgoingContext(t.Context(), pinned(7)), &sinkv1.QueryStateRequest{}, grpc.Header(&header))
 	require.NoError(t, err)
 	require.Equal(t, []string{"8"}, header.Get(grpctypes.GRPCBlockHeightHeader))
-	res, err = rpc.ABCIQueryWithOptions(t.Context(), "/akash.sink.v1.Query/State", nil, rpcclient.ABCIQueryOptions{Height: 7})
+	res, err = rpc.ABCIQueryWithOptions(t.Context(), "/aura.sink.v1.Query/State", nil, rpcclient.ABCIQueryOptions{Height: 7})
 	require.NoError(t, err)
 	require.EqualValues(t, 8, res.Response.Height)
 }
 
 func TestABCIQueryNotFound(t *testing.T) {
 	c := newChain(t)
-	n, _ := startAkash(t, c.scenario(t), simnode.Options{})
+	n, _ := startAura(t, c.scenario(t), simnode.Options{})
 
 	req, err := (&sinkv1.QueryTransferRequest{ID: sinkID(t, 0x77, 9, 9).Proto()}).Marshal()
 	require.NoError(t, err)
 
-	res, err := comet(t, n).ABCIQueryWithOptions(t.Context(), "/akash.sink.v1.Query/Transfer", req, rpcclient.ABCIQueryOptions{Height: latest})
+	res, err := comet(t, n).ABCIQueryWithOptions(t.Context(), "/aura.sink.v1.Query/Transfer", req, rpcclient.ABCIQueryOptions{Height: latest})
 	require.NoError(t, err)
 	require.EqualValues(t, 22, res.Response.Code)
 	require.Equal(t, "sdk", res.Response.Codespace)
 	require.EqualValues(t, latest, res.Response.Height)
 
 	// Unpinned, the error echoes the latest height too.
-	res, err = comet(t, n).ABCIQueryWithOptions(t.Context(), "/akash.sink.v1.Query/Transfer", req, rpcclient.ABCIQueryOptions{})
+	res, err = comet(t, n).ABCIQueryWithOptions(t.Context(), "/aura.sink.v1.Query/Transfer", req, rpcclient.ABCIQueryOptions{})
 	require.NoError(t, err)
 	require.EqualValues(t, 22, res.Response.Code)
 	require.EqualValues(t, latest, res.Response.Height)
@@ -375,7 +375,7 @@ func TestABCIQueryNotFound(t *testing.T) {
 	// A known transfer answers with its protobuf encoding.
 	req, err = (&sinkv1.QueryTransferRequest{ID: c.vote.Proto()}).Marshal()
 	require.NoError(t, err)
-	res, err = comet(t, n).ABCIQueryWithOptions(t.Context(), "/akash.sink.v1.Query/Transfer", req, rpcclient.ABCIQueryOptions{Height: latest})
+	res, err = comet(t, n).ABCIQueryWithOptions(t.Context(), "/aura.sink.v1.Query/Transfer", req, rpcclient.ABCIQueryOptions{Height: latest})
 	require.NoError(t, err)
 	require.Zero(t, res.Response.Code)
 	var got sinkv1.QueryTransferResponse
@@ -386,7 +386,7 @@ func TestABCIQueryNotFound(t *testing.T) {
 
 func TestGRPCNotFound(t *testing.T) {
 	c := newChain(t)
-	n, _ := startAkash(t, c.scenario(t), simnode.Options{})
+	n, _ := startAura(t, c.scenario(t), simnode.Options{})
 	conn := grpcConn(t, n)
 
 	_, err := sinkv1.NewQueryClient(conn).Transfer(t.Context(), &sinkv1.QueryTransferRequest{ID: sinkID(t, 0x77, 9, 9).Proto()})
@@ -403,15 +403,15 @@ func TestGRPCNotFound(t *testing.T) {
 
 	info, err := cmtservice.NewServiceClient(conn).GetNodeInfo(t.Context(), &cmtservice.GetNodeInfoRequest{})
 	require.NoError(t, err)
-	require.Equal(t, akashNodeID, info.DefaultNodeInfo.DefaultNodeID)
-	require.Equal(t, akashChain, info.DefaultNodeInfo.Network)
+	require.Equal(t, auraNodeID, info.DefaultNodeInfo.DefaultNodeID)
+	require.Equal(t, auraChain, info.DefaultNodeInfo.Network)
 }
 
 func TestSimulateMessageIndex(t *testing.T) {
 	c := newChain(t)
 	sc := c.scenario(t)
-	sc.Akash.SimFailures = []simnode.SimFailure{{ID: c.refundA.String(), Error: "injected failure"}}
-	n, _ := startAkash(t, sc, simnode.Options{})
+	sc.Aura.SimFailures = []simnode.SimFailure{{ID: c.refundA.String(), Error: "injected failure"}}
+	n, _ := startAura(t, sc, simnode.Options{})
 	svc := txtypes.NewServiceClient(grpcConn(t, n))
 	timeout := start.Add(latestOffset + time.Minute)
 
@@ -442,7 +442,7 @@ func TestSimulateMessageIndex(t *testing.T) {
 
 func TestCommitBlockIncludesBroadcasts(t *testing.T) {
 	c := newChain(t)
-	n, _ := startAkash(t, c.scenario(t), simnode.Options{})
+	n, _ := startAura(t, c.scenario(t), simnode.Options{})
 	rpc := comet(t, n)
 
 	raw := c.tx(t, start.Add(latestOffset+time.Minute), "", c.voteMsg(c.vote, 1))
@@ -462,7 +462,7 @@ func TestCommitBlockIncludesBroadcasts(t *testing.T) {
 	block, err := rpc.Block(t.Context(), &h)
 	require.NoError(t, err)
 	require.Equal(t, cmttypes.Txs{raw}, block.Block.Txs)
-	require.Equal(t, akashChain, block.Block.ChainID)
+	require.Equal(t, auraChain, block.Block.ChainID)
 
 	info, err := rpc.ABCIInfo(t.Context())
 	require.NoError(t, err)
@@ -471,10 +471,10 @@ func TestCommitBlockIncludesBroadcasts(t *testing.T) {
 	st, err := rpc.Status(t.Context())
 	require.NoError(t, err)
 	require.True(t, st.TxIndexEnabled())
-	require.Equal(t, akashNodeID, string(st.NodeInfo.DefaultNodeID))
+	require.Equal(t, auraNodeID, string(st.NodeInfo.DefaultNodeID))
 
 	// Without a transaction index, the node reports it and tx fails.
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.NoTxIndex = true })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.NoTxIndex = true })
 	st, err = rpc.Status(t.Context())
 	require.NoError(t, err)
 	require.False(t, st.TxIndexEnabled())
@@ -485,8 +485,8 @@ func TestCommitBlockIncludesBroadcasts(t *testing.T) {
 func TestIndexLag(t *testing.T) {
 	c := newChain(t)
 	sc := c.scenario(t)
-	sc.Akash.IndexLag = 1
-	n, _ := startAkash(t, sc, simnode.Options{})
+	sc.Aura.IndexLag = 1
+	n, _ := startAura(t, sc, simnode.Options{})
 	rpc := comet(t, n)
 
 	raw := c.tx(t, start.Add(latestOffset+time.Minute), "", c.voteMsg(c.vote, 1))
@@ -513,7 +513,7 @@ func TestIndexLag(t *testing.T) {
 	require.Zero(t, blocks(latest+1))
 
 	// Caught up, the indexes hold the block and its transaction.
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.IndexLag = 0 })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.IndexLag = 0 })
 	require.Equal(t, 1, blocks(latest+1))
 	txs, err = rpc.TxSearch(t.Context(), byHash, false, &page, &perPage, "")
 	require.NoError(t, err)
@@ -524,15 +524,15 @@ func TestIndexLag(t *testing.T) {
 	require.Equal(t, latest+1, h)
 
 	// Between indexing a block's events and writing its transactions, the block is found and its transaction is not.
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.TxIndexBehind = true })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.TxIndexBehind = true })
 	require.Equal(t, 1, blocks(latest+1))
 	txs, err = rpc.TxSearch(t.Context(), byHash, false, &page, &perPage, "")
 	require.NoError(t, err)
 	require.Zero(t, txs.TotalCount)
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.TxIndexBehind = false })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.TxIndexBehind = false })
 
 	// Without an index, both searches fail.
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.NoTxIndex = true })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.NoTxIndex = true })
 	_, err = rpc.TxSearch(t.Context(), byHash, false, &page, &perPage, "")
 	require.ErrorContains(t, err, "transaction indexing is disabled")
 	_, err = rpc.BlockSearch(t.Context(), "block.height = 1", &page, &perPage, "")
@@ -541,7 +541,7 @@ func TestIndexLag(t *testing.T) {
 
 func TestBatchFaults(t *testing.T) {
 	c := newChain(t)
-	n, _ := startAkash(t, c.scenario(t), simnode.Options{})
+	n, _ := startAura(t, c.scenario(t), simnode.Options{})
 	batch := func() []json.RawMessage { // status then abci_info in one batch; the answers in the order received
 		t.Helper()
 
@@ -571,12 +571,12 @@ func TestBatchFaults(t *testing.T) {
 	require.Len(t, got, 2)
 	require.Equal(t, []int{1, 2}, []int{id(got[0]), id(got[1])})
 
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.ReverseBatches = true })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.ReverseBatches = true })
 	got = batch()
 	require.Len(t, got, 2)
 	require.Equal(t, []int{2, 1}, []int{id(got[0]), id(got[1])})
 
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.RefuseBatches = true })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.RefuseBatches = true })
 	got = batch()
 	require.Len(t, got, 1)
 	require.Contains(t, string(got[0]), `"error"`)
@@ -585,14 +585,14 @@ func TestBatchFaults(t *testing.T) {
 func TestBroadcastInjection(t *testing.T) {
 	c := newChain(t)
 	sc := c.scenario(t)
-	sc.Akash.BroadcastFaults = []simnode.BroadcastFault{
+	sc.Aura.BroadcastFaults = []simnode.BroadcastFault{
 		{Kind: simnode.FaultTransport},
 		{Kind: simnode.FaultLostResponse},
 		{Kind: simnode.FaultInCache},
 		{Kind: simnode.FaultNonceTaken},
 		{Kind: simnode.FaultReject, Code: 5, Codespace: "sdk", Log: "insufficient funds"},
 	}
-	n, _ := startAkash(t, sc, simnode.Options{})
+	n, _ := startAura(t, sc, simnode.Options{})
 	rpc := comet(t, n)
 	timeout := start.Add(latestOffset + time.Minute)
 	txs := make([][]byte, 6)
@@ -638,7 +638,7 @@ func TestBroadcastInjection(t *testing.T) {
 	require.Zero(t, code, log)
 	require.Equal(t, map[string]int{voteKey(c.vote): 2}, n.Executions())
 
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.UnorderedDisabled = true })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.UnorderedDisabled = true })
 	for i := range 3 {
 		code, codespace, log = broadcast(t, rpc, c.tx(t, timeout.Add(time.Second+time.Duration(i)), "", c.voteMsg(c.vote2, 1)))
 		require.EqualValues(t, 37, code)
@@ -651,7 +651,7 @@ func TestNamedScenariosStart(t *testing.T) {
 	scenarios := simnode.Scenarios()
 	const (
 		clean = "clean"
-		stale = "stale-akash"
+		stale = "stale-aura"
 		votes = "votes"
 	)
 	for _, name := range []string{clean, stale, votes} {
@@ -706,7 +706,7 @@ func TestNamedScenariosStart(t *testing.T) {
 
 func TestReplayKeyRule(t *testing.T) {
 	c := newChain(t)
-	n, fake := startAkash(t, c.scenario(t), simnode.Options{})
+	n, fake := startAura(t, c.scenario(t), simnode.Options{})
 	rpc := comet(t, n)
 	q := sinkv1.NewQueryClient(grpcConn(t, n))
 	timeout := start.Add(latestOffset + time.Minute)
@@ -761,7 +761,7 @@ func TestReplayKeyRule(t *testing.T) {
 
 func TestBlockTimeAvoidsReplayTimeouts(t *testing.T) {
 	c := newChain(t)
-	n, fake := startAkash(t, c.scenario(t), simnode.Options{})
+	n, fake := startAura(t, c.scenario(t), simnode.Options{})
 	rpc := comet(t, n)
 
 	// The clock lands the next block exactly on a held key's timeout: the block moves 1 ns later, so the key is
@@ -779,7 +779,7 @@ func TestBlockTimeAvoidsReplayTimeouts(t *testing.T) {
 
 func TestMessageEffectsVersioned(t *testing.T) {
 	c := newChain(t)
-	n, fake := startAkash(t, c.scenario(t), simnode.Options{})
+	n, fake := startAura(t, c.scenario(t), simnode.Options{})
 	rpc := comet(t, n)
 	q := sinkv1.NewQueryClient(grpcConn(t, n))
 	next := start.Add(latestOffset + time.Minute)
@@ -940,8 +940,8 @@ func TestVoteBranches(t *testing.T) {
 	stale.Settlement.Votes = []sinkv1.Vote{ballot(other, sinkv1.OutcomeVoided, 1)}
 
 	sc := c.scenario(t)
-	sc.Akash.Policies = append(sc.Akash.Policies, v2)
-	sc.Akash.Transfers = []simnode.Transfer{
+	sc.Aura.Policies = append(sc.Aura.Policies, v2)
+	sc.Aura.Transfers = []simnode.Transfer{
 		{Transfer: stale},
 		under(conflictHeld, sinkv1.StatusTransferPending, func(s *sinkv1.SettlementData) { s.Hold = sinkv1.HoldConflict }),
 		under(terminal, sinkv1.StatusMinted, func(*sinkv1.SettlementData) {}),
@@ -955,13 +955,13 @@ func TestVoteBranches(t *testing.T) {
 		}),
 	}
 	before := map[string]sinkv1.TransferState{}
-	for _, tr := range sc.Akash.Transfers {
+	for _, tr := range sc.Aura.Transfers {
 		id, err := sinkid.FromProto(tr.Transfer.ID)
 		require.NoError(t, err)
 		before[id.String()] = tr.Transfer
 	}
 
-	n, _ := startAkash(t, sc, simnode.Options{})
+	n, _ := startAura(t, sc, simnode.Options{})
 	rpc := comet(t, n)
 	q := sinkv1.NewQueryClient(grpcConn(t, n))
 	next := start.Add(latestOffset + time.Minute)
@@ -1041,7 +1041,7 @@ func stripVotes(votes []sinkv1.Vote) []sinkv1.Vote {
 
 func TestTransfersPagination(t *testing.T) {
 	c := newChain(t)
-	n, _ := startAkash(t, c.scenario(t), simnode.Options{})
+	n, _ := startAura(t, c.scenario(t), simnode.Options{})
 	q := sinkv1.NewQueryClient(grpcConn(t, n))
 	ctx := metadata.NewOutgoingContext(t.Context(), pinned(latest))
 
@@ -1085,7 +1085,7 @@ func TestTransfersPagination(t *testing.T) {
 	// The same pages over abci_query, as the TS client reads them.
 	req, err := (&sinkv1.QueryTransfersRequest{Status: sinkv1.StatusTransferPending, Pagination: &sdkquery.PageRequest{Limit: 500}}).Marshal()
 	require.NoError(t, err)
-	res, err := comet(t, n).ABCIQueryWithOptions(t.Context(), "/akash.sink.v1.Query/Transfers", cmtbytes.HexBytes(req), rpcclient.ABCIQueryOptions{Height: latest})
+	res, err := comet(t, n).ABCIQueryWithOptions(t.Context(), "/aura.sink.v1.Query/Transfers", cmtbytes.HexBytes(req), rpcclient.ABCIQueryOptions{Height: latest})
 	require.NoError(t, err)
 	require.Zero(t, res.Response.Code, res.Response.Log)
 	var got sinkv1.QueryTransfersResponse
@@ -1103,8 +1103,8 @@ func TestTransfersPagination(t *testing.T) {
 func TestPageOverlap(t *testing.T) {
 	c := newChain(t)
 	sc := c.scenario(t)
-	sc.Akash.PageOverlap = true
-	n, _ := startAkash(t, sc, simnode.Options{})
+	sc.Aura.PageOverlap = true
+	n, _ := startAura(t, sc, simnode.Options{})
 	q := sinkv1.NewQueryClient(grpcConn(t, n))
 	ctx := metadata.NewOutgoingContext(t.Context(), pinned(latest))
 
@@ -1129,8 +1129,8 @@ func TestPageOverlap(t *testing.T) {
 func TestHistoryFailure(t *testing.T) {
 	c := newChain(t)
 	sc := c.scenario(t)
-	sc.Akash.FailHistory = []int{2}
-	n, _ := startAkash(t, sc, simnode.Options{})
+	sc.Aura.FailHistory = []int{2}
+	n, _ := startAura(t, sc, simnode.Options{})
 	q := sinkv1.NewQueryClient(grpcConn(t, n))
 	ctx := metadata.NewOutgoingContext(t.Context(), pinned(latest))
 	history := &sinkv1.QueryTransfersRequest{Pagination: &sdkquery.PageRequest{Limit: 100}}
@@ -1144,7 +1144,7 @@ func TestHistoryFailure(t *testing.T) {
 	// Walk 2 fails, here over abci_query as the TS client reads it.
 	req, err := history.Marshal()
 	require.NoError(t, err)
-	res, err := comet(t, n).ABCIQueryWithOptions(t.Context(), "/akash.sink.v1.Query/Transfers", cmtbytes.HexBytes(req), rpcclient.ABCIQueryOptions{Height: latest})
+	res, err := comet(t, n).ABCIQueryWithOptions(t.Context(), "/aura.sink.v1.Query/Transfers", cmtbytes.HexBytes(req), rpcclient.ABCIQueryOptions{Height: latest})
 	require.NoError(t, err)
 	require.NotZero(t, res.Response.Code)
 	require.Contains(t, res.Response.Log, "simnode: history walk 2 fails")
@@ -1174,7 +1174,7 @@ func TestNamedScenariosRoundTripJSON(t *testing.T) {
 
 func TestLagAndAlign(t *testing.T) {
 	c := newChain(t)
-	n, _ := startAkash(t, c.scenario(t), simnode.Options{})
+	n, _ := startAura(t, c.scenario(t), simnode.Options{})
 	rpc := comet(t, n)
 
 	n.SetLag(2)
@@ -1196,7 +1196,7 @@ func TestLagAndAlign(t *testing.T) {
 	for _, into := range []time.Duration{10 * time.Second, 65 * time.Second, 100 * time.Second, 119 * time.Second} {
 		now := time.Unix(1_794_480_000, 0).Truncate(window).Add(into)
 		fake := clock.NewFake(now)
-		n, _ := startAkash(t, c.scenario(t), simnode.Options{Clock: fake, AlignWindow: true})
+		n, _ := startAura(t, c.scenario(t), simnode.Options{Clock: fake, AlignWindow: true})
 		rpc := comet(t, n)
 
 		bt := latestTime(t, rpc)
@@ -1214,7 +1214,7 @@ func TestLagAndAlign(t *testing.T) {
 
 func TestBlockIntervalAndLatency(t *testing.T) {
 	c := newChain(t)
-	n, fake := startAkash(t, c.scenario(t), simnode.Options{BlockInterval: 6 * time.Second, AkashLatency: 20 * time.Millisecond})
+	n, fake := startAura(t, c.scenario(t), simnode.Options{BlockInterval: 6 * time.Second, AuraLatency: 20 * time.Millisecond})
 	rpc := comet(t, n)
 
 	began := time.Now()
@@ -1251,8 +1251,8 @@ func TestBlockIntervalAndLatency(t *testing.T) {
 func TestGRPCRepliesAreSnapshots(t *testing.T) {
 	c := newChain(t)
 	sc := c.scenario(t)
-	sc.Akash.Params.Reporters = []string{"0", "r1", "r2"} // Enabled is true and 0 is even: consistent
-	n, _ := startAkash(t, sc, simnode.Options{})
+	sc.Aura.Params.Reporters = []string{"0", "r1", "r2"} // Enabled is true and 0 is even: consistent
+	n, _ := startAura(t, sc, simnode.Options{})
 	q := sinkv1.NewQueryClient(grpcConn(t, n))
 	stop := make(chan struct{})
 	var (
@@ -1284,8 +1284,8 @@ func TestGRPCRepliesAreSnapshots(t *testing.T) {
 	base, deadline := replies.Load(), time.Now().Add(10*time.Second)
 	for i := 0; replies.Load()-base < 200 && time.Now().Before(deadline); i++ {
 		n.Mutate(func(sc *simnode.Scenario) {
-			sc.Akash.Params.Enabled = i%2 == 0
-			sc.Akash.Params.Reporters[0] = strconv.Itoa(i)
+			sc.Aura.Params.Enabled = i%2 == 0
+			sc.Aura.Params.Reporters[0] = strconv.Itoa(i)
 		})
 	}
 	during := replies.Load() - base

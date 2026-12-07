@@ -158,7 +158,7 @@ func (m *Metrics) RecordAlert(alert string) {
 	m.Alerts.WithLabelValues(alert).Inc()
 }
 
-// RecordRPC records an RPC call on chain "akash" or "solana"; a non-nil err also counts as an error.
+// RecordRPC records an RPC call on chain "aura" or "solana"; a non-nil err also counts as an error.
 func (m *Metrics) RecordRPC(chain, method string, d time.Duration, err error) {
 	if m == nil {
 		return

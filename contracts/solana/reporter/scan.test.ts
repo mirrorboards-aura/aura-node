@@ -7,8 +7,8 @@ import {
   Outcome,
   Sink_Status as Status,
   TransferState,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
-import { Scanner, type ScanAkash, type ScanObserver } from "./scan";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
+import { Scanner, type ScanAura, type ScanObserver } from "./scan";
 import { LightClientMismatchError } from "./solana";
 import {
   collectPages,
@@ -24,11 +24,11 @@ test("chronological discovery reuses the server's last-page cursor and finds lat
     later = testTransfer(
       1n,
       11n,
-      toBech32("akash", new Uint8Array(20).fill(1)),
+      toBech32("aura", new Uint8Array(20).fill(1)),
     ),
     token = new Uint8Array([255, 3, 19]);
   let tail = [third];
-  const akash = {
+  const aura = {
     async transfers(height: number, options: { key?: Uint8Array } = {}) {
       assert.equal(height, 20);
       if (!options.key?.length)
@@ -37,14 +37,14 @@ test("chronological discovery reuses the server's last-page cursor and finds lat
       return { transfers: tail, nextKey: new Uint8Array() };
     },
   };
-  const start = await discoverTransfers(akash, 20);
+  const start = await discoverTransfers(aura, 20);
   assert.deepEqual(start.cursor, {
     kind: "next",
     key: token,
     lastId: parseSinkId(second.id),
   });
   assert.equal(start.hasMore, true);
-  const end = await discoverTransfers(akash, 20, start.cursor);
+  const end = await discoverTransfers(aura, 20, start.cursor);
   assert.deepEqual(end.cursor, {
     kind: "tail",
     key: token,
@@ -52,11 +52,11 @@ test("chronological discovery reuses the server's last-page cursor and finds lat
   });
   assert.equal(end.hasMore, false);
   assert.equal(
-    (await discoverTransfers(akash, 20, end.cursor)).entries.length,
+    (await discoverTransfers(aura, 20, end.cursor)).entries.length,
     0,
   );
   tail = [third, later];
-  const next = await discoverTransfers(akash, 20, end.cursor);
+  const next = await discoverTransfers(aura, 20, end.cursor);
   assert.deepEqual(
     next.entries.map((entry) => entry.id),
     [parseSinkId(later.id)],
@@ -64,7 +64,7 @@ test("chronological discovery reuses the server's last-page cursor and finds lat
   assert.equal(next.cursor?.lastId, parseSinkId(later.id));
   tail = [later];
   await assert.rejects(
-    () => discoverTransfers(akash, 20, end.cursor),
+    () => discoverTransfers(aura, 20, end.cursor),
     /checkpoint disappeared/,
   );
 });
@@ -135,7 +135,7 @@ function fixture() {
     sendUsage: base.refundUsage,
     refundHead: base.transfer.id,
   };
-  const akash: ScanAkash = {
+  const aura: ScanAura = {
     async state() {
       return state;
     },
@@ -176,23 +176,23 @@ function fixture() {
     },
   };
   const output: unknown[] = [];
-  const scanner = new Scanner(akash, observer, {
+  const scanner = new Scanner(aura, observer, {
     reporter: "reporter",
     auditPerScan: 10,
     output: (v) => output.push(v),
     signal: new AbortController().signal,
   });
-  return { base, akash, observer, reads, output, scanner };
+  return { base, aura, observer, reads, output, scanner };
 }
 test("all held terminal disputes are reviewed first and reread before decisions", async () => {
   const f = fixture();
-  assert.equal((await openTransfers(f.akash, 20)).length, 2);
+  assert.equal((await openTransfers(f.aura, 20)).length, 2);
   assert.equal(await f.scanner.scan(), 0);
   assert.deepEqual(f.reads, [testId(2), testId()]);
 });
 test("pruned queries and light-client pin mismatches stop the scan without fallback", async () => {
   const f = fixture();
-  f.akash.transfers = async () => {
+  f.aura.transfers = async () => {
     throw new Error("height pruned");
   };
   assert.equal(await f.scanner.scan(), 1);
@@ -222,7 +222,7 @@ function backlog(counts: {
   ordered: number;
   pending: number;
 }) {
-  const owner = toBech32("akash", new Uint8Array(20).fill(9)),
+  const owner = toBech32("aura", new Uint8Array(20).fill(9)),
     row = (
       sequence: number,
       status: Status,
@@ -270,7 +270,7 @@ function backlog(counts: {
     history: pages(all),
   };
   const requests: string[] = [];
-  const akash = {
+  const aura = {
     async transfers(
       _height: number,
       options: { key?: Uint8Array; limit?: number; status?: Status } = {},
@@ -289,7 +289,7 @@ function backlog(counts: {
       return index.disputes(key, limit);
     },
   };
-  return { disputes, refunds, ordered, pending, all, akash, requests };
+  return { disputes, refunds, ordered, pending, all, aura, requests };
 }
 test("every open transfer past the old bounds is reviewed, disputes and refunds first", async () => {
   const b = backlog({ held: 501, refunds: 501, ordered: 501, pending: 8_498 });
@@ -298,8 +298,8 @@ test("every open transfer past the old bounds is reviewed, disputes and refunds 
     byId = new Map(
       b.all.map((transfer) => [parseSinkId(transfer.id), transfer]),
     );
-  Object.assign(f.akash, b.akash);
-  f.akash.transfer = async (id) => {
+  Object.assign(f.aura, b.aura);
+  f.aura.transfer = async (id) => {
     const found = byId.get(id);
     assert.ok(found);
     return found;
@@ -323,7 +323,7 @@ test("every open transfer past the old bounds is reviewed, disputes and refunds 
   });
 });
 test("fixed-height listings return every record past the old 100,000 bound", async () => {
-  const owner = toBech32("akash", new Uint8Array(20).fill(5)),
+  const owner = toBech32("aura", new Uint8Array(20).fill(5)),
     rows = Array.from({ length: 100_001 }, (_, i) =>
       TransferState.fromPartial({
         id: { owner, height: 7n, sequence: BigInt(i + 1) },
@@ -354,16 +354,16 @@ test("an audit query failure still reviews open transfers and retries its window
     terminal = testTransfer(3);
   assert.ok(terminal.settlement);
   terminal.status = Status.STATUS_MINTED;
-  const pending = await f.akash.transfer(testId(), 20),
-    held = await f.akash.transfer(testId(2), 20),
+  const pending = await f.aura.transfer(testId(), 20),
+    held = await f.aura.transfer(testId(2), 20),
     history = [pending, held, terminal],
-    listed = f.akash.transfers.bind(f.akash),
-    found = f.akash.transfer.bind(f.akash),
+    listed = f.aura.transfers.bind(f.aura),
+    found = f.aura.transfer.bind(f.aura),
     auditKeys: (Uint8Array | undefined)[] = [];
   let auditFails = false;
-  f.akash.transfer = async (id, height) =>
+  f.aura.transfer = async (id, height) =>
     id === testId(3) ? terminal : found(id, height);
-  f.akash.transfers = async (height, options = {}) => {
+  f.aura.transfers = async (height, options = {}) => {
     if (options.status !== undefined) return listed(height, options);
     auditKeys.push(options.key);
     if (auditFails) throw new Error("history page unavailable");
@@ -378,7 +378,7 @@ test("an audit query failure still reviews open transfers and retries its window
           : new Uint8Array(),
     };
   };
-  const scanner = new Scanner(f.akash, f.observer, {
+  const scanner = new Scanner(f.aura, f.observer, {
     reporter: "reporter",
     auditPerScan: 2,
     output: (value) => f.output.push(value),
@@ -415,7 +415,7 @@ test("broadcast scans do not pay for bare void orders, frozen same-outcome votes
   f.base.transfer.status = Status.STATUS_VOIDED;
   settlement.voidAuthorization = { requestedHeight: 1n, requestedRound: 1n };
   const submitted: unknown[] = [];
-  const scanner = new Scanner(f.akash, f.observer, {
+  const scanner = new Scanner(f.aura, f.observer, {
     reporter: "d",
     auditPerScan: 10,
     signal: new AbortController().signal,

@@ -5,11 +5,11 @@ description: "Set up development environment by loading direnv. Must be run befo
 # Instructions
 
 Before running any make target (`make test`, `make bins`, `make lint-go`, etc.), the direnv environment **must** be loaded.
-Without it, make will fail with errors about `AKASH_DIRENV_SET` or `AKASH_ROOT` not being set.
+Without it, make will fail with errors about `AURA_DIRENV_SET` or `AURA_ROOT` not being set.
 
 ## Steps
 
-1. **Allow and load direnv** for the project root. This sets all required variables (`AKASH_ROOT`, `AKASH_DIRENV_SET`, `GOTOOLCHAIN`, `GOPATH`, `GOWORK`, cache paths) adds tool directories to `PATH`, and runs `make cache` to download build tools and wasmvm libraries:
+1. **Allow and load direnv** for the project root. This sets all required variables (`AURA_ROOT`, `AURA_DIRENV_SET`, `GOTOOLCHAIN`, `GOPATH`, `GOWORK`, cache paths) adds tool directories to `PATH`, and runs `make cache` to download build tools and wasmvm libraries:
    ```bash
    direnv allow
    ```
@@ -21,7 +21,7 @@ Without it, make will fail with errors about `AKASH_DIRENV_SET` or `AKASH_ROOT` 
 
 3. **Validate**:
    ```bash
-   [[ "$AKASH_DIRENV_SET" == "1" ]] && echo "direnv loaded" || echo "ERROR: direnv not loaded"
+   [[ "$AURA_DIRENV_SET" == "1" ]] && echo "direnv loaded" || echo "ERROR: direnv not loaded"
    ```
 
 ## Notes

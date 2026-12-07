@@ -3,7 +3,7 @@ import {
   Hold,
   MsgSink,
   Sink_Status as Status,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { Program, web3 } from "@coral-xyz/anchor";
 import {
   createAccount,
@@ -15,13 +15,13 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import idl from "../../../.cache/solana/target/idl/akt.json";
 import type { Akt } from "../../../.cache/solana/target/types/akt";
-import { AkashClient } from "../reporter/akash";
+import { AuraClient } from "../reporter/aura";
 import { decodeRecord } from "../reporter/solana";
 import { sinkIdParts, type SinkId } from "../shared/id";
 import { coinAmount, statusAddress } from "../shared/proof";
 import { sinkMessage, sinkResponseId } from "../shared/sink";
 import {
-  AKASH_RPC,
+  AURA_RPC,
   CHAIN,
   cosmosSigner,
   fee,
@@ -42,11 +42,11 @@ async function main() {
   const sink = local.sinkAddress;
   const wallet = await provider();
   const program = new Program<Akt>(idl, wallet);
-  const akash = new AkashClient(AKASH_RPC, CHAIN, 60);
+  const aura = new AuraClient(AURA_RPC, CHAIN, 60);
   const sender = await cosmosSigner("sender");
   const mint = pda("mint");
   const mintBefore = await getMint(wallet.connection, mint);
-  const stateBefore = await akash.state();
+  const stateBefore = await aura.state();
   const recipient = web3.Keypair.generate();
   await save(
     join(ROOT, `demo-recipient-${recipient.publicKey.toBase58()}-keypair.json`),
@@ -54,7 +54,7 @@ async function main() {
   );
   const results: object[] = [];
   try {
-    const beforeInvalid = (await akash.state()).totals;
+    const beforeInvalid = (await aura.state()).totals;
     await assert.rejects(async () => {
       const tx = await sender.client.sendTokens(
         sender.address,
@@ -74,7 +74,7 @@ async function main() {
         sender.address,
         [
           {
-            typeUrl: "/akash.sink.v1.MsgSink",
+            typeUrl: "/aura.sink.v1.MsgSink",
             value: MsgSink.fromPartial({
               sender: sender.address,
               destType: DestType.DEST_TYPE_SOLANA,
@@ -88,7 +88,7 @@ async function main() {
       );
       if (tx.code !== 0) throw new Error(tx.rawLog);
     }, /destination|address|base58/i);
-    assert.deepEqual((await akash.state()).totals, beforeInvalid);
+    assert.deepEqual((await aura.state()).totals, beforeInvalid);
     console.log(
       "Direct bank deposit and malformed MsgSink destination rejected without creating a transfer.",
     );
@@ -109,7 +109,7 @@ async function main() {
       assert.equal(tx.code, 0, `deposit failed: ${tx.rawLog}`);
       const responseId = sinkResponseId(tx.msgResponses);
       const id = responseId;
-      const receipt = await akash.transfer(responseId, tx.height);
+      const receipt = await aura.transfer(responseId, tx.height);
       assert.ok(receipt?.settlement);
       assert.equal(receipt.status, Status.STATUS_TRANSFER_PENDING);
       const record = decodeRecord(receipt);
@@ -123,7 +123,7 @@ async function main() {
           event: "deposit",
           id: id,
           amount: amount.toString(),
-          akashTransaction: tx.transactionHash,
+          auraTransaction: tx.transactionHash,
         }),
       );
       return { id, tx };
@@ -134,7 +134,7 @@ async function main() {
       const end = Date.now() + 300_000;
       let last = "";
       while (Date.now() < end) {
-        const snapshot = await akash.snapshot(id);
+        const snapshot = await aura.snapshot(id);
         const settlement = snapshot.transfer.settlement;
         assert.ok(settlement);
         assert.equal(
@@ -148,8 +148,8 @@ async function main() {
           last = step;
         }
         if (snapshot.transfer.status === expected) {
-          const state = await akash.state();
-          const receipt = await akash.transfer(id, state.height);
+          const state = await aura.state();
+          const receipt = await aura.transfer(id, state.height);
           assert.equal(receipt?.status, expected);
           assert.deepEqual(receipt.data, snapshot.transfer.data);
           return snapshot;
@@ -174,13 +174,13 @@ async function main() {
       outcome: "minted",
       amount: "10000000",
       recipient: recipient.publicKey.toBase58(),
-      akashTransaction: good.tx.transactionHash,
+      auraTransaction: good.tx.transactionHash,
     });
     console.log(
-      "10 AKT minted to the fresh recipient; reporter quorum confirmed it on Akash.",
+      "10 AKT minted to the fresh recipient; reporter quorum confirmed it on Aura.",
     );
 
-    // An on-curve SPL account passes Akash's format check but is not a wallet.
+    // An on-curve SPL account passes Aura's format check but is not a wallet.
     const payer = wallet.wallet.payer;
     assert.ok(payer, "local wallet needs its development payer key");
     const tokenAccount = await createAccount(
@@ -212,13 +212,13 @@ async function main() {
       outcome: "refunded",
       amount: "3000000",
       invalidRecipient: tokenAccount.toBase58(),
-      akashTransaction: bad.tx.transactionHash,
+      auraTransaction: bad.tx.transactionHash,
     });
     console.log(
-      "3 AKT permanently voided on Solana and refunded to the original Akash sender after the challenge.",
+      "3 AKT permanently voided on Solana and refunded to the original Aura sender after the challenge.",
     );
 
-    const after = await akash.state();
+    const after = await aura.state();
     const mintAfter = await getMint(wallet.connection, mint, "finalized");
     assert.equal(
       coinAmount(after.totals.mintedAmount) -
@@ -259,7 +259,7 @@ async function main() {
     await save(join(ROOT, "demo-result.json"), report);
     console.log(JSON.stringify(report, null, 2));
   } finally {
-    akash.close();
+    aura.close();
     sender.client.disconnect();
   }
 }

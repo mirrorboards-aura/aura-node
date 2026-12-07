@@ -2,7 +2,7 @@ import type { SinkId } from "../shared/id";
 import {
   Sink_Status as Status,
   Hold,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 
 // Reconciliation decisions without RPC access, so they can be tested directly.
 
@@ -27,14 +27,14 @@ export function inSnapshot(resolvedAtSlot: bigint, slot: number) {
 
 export function transferAlerts(input: {
   id: SinkId;
-  akash: Status;
+  aura: Status;
   hold: Hold;
   solana?: "minted" | "voided";
   resolvedAtSlot?: bigint;
   slot: number;
   reportLagSeconds: number;
 }) {
-  const { id, akash, solana } = input;
+  const { id, aura, solana } = input;
   const alerts: string[] = [];
   if (input.hold !== Hold.HOLD_NONE)
     alerts.push(
@@ -42,28 +42,28 @@ export function transferAlerts(input: {
     );
   if (
     solana === "minted" &&
-    (akash === Status.STATUS_REFUNDED || akash === Status.STATUS_REFUND_PENDING)
+    (aura === Status.STATUS_REFUNDED || aura === Status.STATUS_REFUND_PENDING)
   )
-    alerts.push(`minted transfer ${id} has ${Status[akash]} on Akash`);
-  if (akash === Status.STATUS_MINTED && solana !== "minted")
+    alerts.push(`minted transfer ${id} has ${Status[aura]} on Aura`);
+  if (aura === Status.STATUS_MINTED && solana !== "minted")
     alerts.push(`mint confirmation ${id} lacks finalized Solana mint`);
-  if (akash === Status.STATUS_REFUNDED && solana !== "voided")
+  if (aura === Status.STATUS_REFUNDED && solana !== "voided")
     alerts.push(`refund ${id} lacks finalized Solana void`);
   // Only a Solana void can authorize a refund. Without a status the transfer
   // can still mint, and the refund would then pay a second time.
-  if (akash === Status.STATUS_REFUND_PENDING && solana === undefined)
-    alerts.push(`void ${id} on Akash lacks any finalized Solana status`);
+  if (aura === Status.STATUS_REFUND_PENDING && solana === undefined)
+    alerts.push(`void ${id} on Aura lacks any finalized Solana status`);
   if (
     solana !== undefined &&
-    (akash === Status.STATUS_TRANSFER_PENDING ||
-      akash === Status.STATUS_VOIDED) &&
+    (aura === Status.STATUS_TRANSFER_PENDING ||
+      aura === Status.STATUS_VOIDED) &&
     input.resolvedAtSlot !== undefined
   ) {
     const lag = Math.max(0, input.slot - Number(input.resolvedAtSlot));
     const seconds = Math.round(lag * SLOT_SECONDS);
     if (seconds >= input.reportLagSeconds)
       alerts.push(
-        `transfer ${id} ${solana} on Solana about ${seconds} s ago is still pending on Akash; reporters missed its evidence`,
+        `transfer ${id} ${solana} on Solana about ${seconds} s ago is still pending on Aura; reporters missed its evidence`,
       );
   }
   return alerts;

@@ -183,12 +183,12 @@ admin bundle --emit "$run/tx/launch-metadata.json" "$run/tx/metadata.json" "$run
 execute launch-metadata
 
 echo '== 8. Multisig: checkpoint client and bridge in one transaction'
-checkpoint akash-rehearsal-2 1000 checkpoint.json
+checkpoint aura-rehearsal-2 1000 checkpoint.json
 emit client init-client --program "$client_id" --access-manager "$manager_id" \
   --checkpoint "$run/checkpoint.json" --trusting-period 86400 --unbonding-period 1814400 \
   --max-clock-drift 10
 # Seed-window policy: 1,000,000 AKT per transfer, 10,000,000 AKT per UTC day.
-emit bridge configure-bridge --program "$client_id" --chain-id akash-rehearsal-2 \
+emit bridge configure-bridge --program "$client_id" --chain-id aura-rehearsal-2 \
   --per-transfer-max 1000000000000 --daily-mint-cap 10000000000000 --checkpoint "$run/checkpoint.json"
 admin bundle --emit "$run/tx/launch-bridge.json" "$run/tx/client.json" "$run/tx/bridge.json"
 execute launch-bridge
@@ -218,7 +218,7 @@ sol program deploy "$run/programs/ics07_repin.so" --program-id "$run/keys/ics07_
   --upgrade-authority "$run/keys/ceremony.json"
 sol program set-upgrade-authority "$repin_id" --upgrade-authority "$run/keys/ceremony.json" \
   --new-upgrade-authority "$vault" --skip-new-upgrade-authority-signer-check
-checkpoint akash-rehearsal-2 2000 checkpoint-repin.json
+checkpoint aura-rehearsal-2 2000 checkpoint-repin.json
 emit repin-client init-client --program "$repin_id" --access-manager "$manager_id" \
   --checkpoint "$run/checkpoint-repin.json" --trusting-period 86400 --unbonding-period 1814400 \
   --max-clock-drift 10

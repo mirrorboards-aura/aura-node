@@ -1,9 +1,9 @@
 package market
 
 import (
-	mv1 "pkg.akt.dev/go/node/market/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 
-	"pkg.akt.dev/node/v2/x/market/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/market/keeper"
 )
 
 const (

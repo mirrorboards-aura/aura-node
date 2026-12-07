@@ -844,7 +844,7 @@ test("checkpoints come from agreeing CometBFT commits", () => {
   assert.equal(rfc3339Nanos("2026-10-19T12:00:01Z"), 1792411201000000000n);
   assert.throws(() => rfc3339Nanos("2026-10-19T12:00:01+02:00"), /UTC/);
   assert.equal(revisionNumber("akashnet-2"), 2n);
-  assert.equal(revisionNumber("akash-bridge-testnetify-team-1"), 1n);
+  assert.equal(revisionNumber("aura-bridge-testnetify-team-1"), 1n);
   assert.equal(revisionNumber("local"), 0n);
   assert.equal(revisionNumber("chain-01"), 0n);
 

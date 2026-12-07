@@ -29,14 +29,14 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
-	"pkg.akt.dev/go/sdkutil"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/signer/kmspb"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
-	reportertx "pkg.akt.dev/node/v2/operator/reporter/tx"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer/kmspb"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
+	reportertx "github.com/mirrorboards-aura/aura-node/operator/reporter/tx"
 )
 
 const (
@@ -44,10 +44,10 @@ const (
 	kmsKeyID    = "reporter"
 	// blockInterval keeps blocks coming while a broadcasting reporter waits for its transactions.
 	blockInterval = 200 * time.Millisecond
-	voteType      = "/akash.sink.v1.MsgReportOutcome"
+	voteType      = "/aura.sink.v1.MsgReportOutcome"
 )
 
-// startVotes starts the votes scenario on a node whose Akash time is window-aligned and that commits a block every
+// startVotes starts the votes scenario on a node whose Aura time is window-aligned and that commits a block every
 // blockInterval, or, when opts.BlockInterval is negative, only when the test commits one. change edits the scenario
 // first.
 func startVotes(t *testing.T, opts simnode.Options, change func(*simnode.Scenario)) *simnode.Node {
@@ -247,18 +247,18 @@ func TestStartupRefusals(t *testing.T) {
 	t.Run("node-ID mismatch", func(t *testing.T) {
 		n := startVotes(t, simnode.Options{}, nil)
 		other := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) {
-			sc.Akash.NodeID = "0123456789abcdef0123456789abcdef01234567"
+			sc.Aura.NodeID = "0123456789abcdef0123456789abcdef01234567"
 		})
 
 		args := append(reporterArgs(n, withKey(t), "scan", keyringBroadcast...), "--grpc-addr", other.GRPCAddr)
-		refused(t, runToEnd(t, args...), "Akash RPC and gRPC endpoints are different nodes")
+		refused(t, runToEnd(t, args...), "Aura RPC and gRPC endpoints are different nodes")
 	})
 
 	t.Run("height-echo mismatch on the first snapshot, before the keyring is read", func(t *testing.T) {
-		n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Akash.EchoOffset = 1 })
+		n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Aura.EchoOffset = 1 })
 
 		// The keyring holds no key: the snapshot check comes first.
-		refused(t, runToEnd(t, reporterArgs(n, t.TempDir(), "scan", keyringBroadcast...)...), "Akash query height mismatch")
+		refused(t, runToEnd(t, reporterArgs(n, t.TempDir(), "scan", keyringBroadcast...)...), "Aura query height mismatch")
 	})
 
 	t.Run("a missing keyring key", func(t *testing.T) {
@@ -268,7 +268,7 @@ func TestStartupRefusals(t *testing.T) {
 	})
 
 	t.Run("a KMS key that does not derive reporter, before the account is read", func(t *testing.T) {
-		n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Akash.Accounts = nil })
+		n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Aura.Accounts = nil })
 
 		other, err := secp256k1.GeneratePrivateKey()
 		require.NoError(t, err)
@@ -280,7 +280,7 @@ func TestStartupRefusals(t *testing.T) {
 	})
 
 	t.Run("a missing account", func(t *testing.T) {
-		n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Akash.Accounts = nil })
+		n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Aura.Accounts = nil })
 
 		refused(t, runToEnd(t, reporterArgs(n, withKey(t), "scan", keyringBroadcast...)...), "reporter account not found")
 		require.Empty(t, n.Broadcasts())
@@ -455,7 +455,7 @@ func TestScanTwiceNoRepeat(t *testing.T) {
 func TestScanUnderBlockMaxGas(t *testing.T) {
 	t.Run("simulation and sending under a block max gas below tx.max-gas", func(t *testing.T) {
 		const votes = 30
-		n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Akash.BlockMaxGas = 10_000_000 })
+		n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Aura.BlockMaxGas = 10_000_000 })
 
 		r := runToEnd(t, reporterArgs(n, withKey(t), "scan", keyringBroadcast...)...)
 		require.Equal(t, 0, r.code, r.stderr)
@@ -470,8 +470,8 @@ func TestScanUnderBlockMaxGas(t *testing.T) {
 	t.Run("a vote over the block max gas is not sent", func(t *testing.T) {
 		// One vote needs 100,000 gas in simnode, a limit of 200,000 at gas-adjustment 2.0.
 		n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) {
-			sc.Akash.Transfers = sc.Akash.Transfers[:1]
-			sc.Akash.BlockMaxGas = 150_000
+			sc.Aura.Transfers = sc.Aura.Transfers[:1]
+			sc.Aura.BlockMaxGas = 150_000
 		})
 
 		r := runToEnd(t, reporterArgs(n, withKey(t), "scan", keyringBroadcast...)...)
@@ -491,8 +491,8 @@ func TestScanUnderBlockMaxGas(t *testing.T) {
 
 // oneVote keeps only the first transfer of the votes scenario and fails the first executed transaction.
 func oneVote(sc *simnode.Scenario) {
-	sc.Akash.Transfers = sc.Akash.Transfers[:1]
-	sc.Akash.Deliveries = []simnode.Delivery{{Code: 5, Codespace: "sdk", Log: "insufficient funds"}}
+	sc.Aura.Transfers = sc.Aura.Transfers[:1]
+	sc.Aura.Deliveries = []simnode.Delivery{{Code: 5, Codespace: "sdk", Log: "insufficient funds"}}
 }
 
 func TestScanCountsTransactionFailures(t *testing.T) {
@@ -617,7 +617,7 @@ func TestStartSigtermOrdering(t *testing.T) {
 		return len(n.Broadcasts()) > len(n.Executions())
 	}, 30*time.Second, 5*time.Millisecond, "no transaction in flight")
 	n.Mutate(func(sc *simnode.Scenario) {
-		sc.Akash.Deliveries = []simnode.Delivery{{Code: 5, Codespace: "sdk", Log: "insufficient funds"}}
+		sc.Aura.Deliveries = []simnode.Delivery{{Code: 5, Codespace: "sdk", Log: "insufficient funds"}}
 	})
 	require.NotContains(t, stdout.String(), `"scanned"`, "the pass ended before the signal")
 
@@ -666,7 +666,7 @@ func TestStartSigtermOrdering(t *testing.T) {
 func TestScanSigtermJoinsFollowUp(t *testing.T) {
 	sc := simnode.Scenarios()["refund-queue"]()
 	sc.Solana.Failures = map[string]simnode.Failure{"getBlock": {Code: -32004, Message: "block not available"}}
-	rec, err := sinkid.DecodeRecord(sc.Akash.Transfers[1].Transfer)
+	rec, err := sinkid.DecodeRecord(sc.Aura.Transfers[1].Transfer)
 	require.NoError(t, err)
 
 	// Blocks come only when the test commits one, so R1's refund is included after the pass.
@@ -684,7 +684,7 @@ func TestScanSigtermJoinsFollowUp(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return strings.Count(stdout.String(), `"observed"`) >= 3
 	}, 60*time.Second, 5*time.Millisecond, stderr.String())
-	n.Mutate(func(sc *simnode.Scenario) { sc.Akash.Transfers[1].Transfer.Settlement.Votes = nil })
+	n.Mutate(func(sc *simnode.Scenario) { sc.Aura.Transfers[1].Transfer.Settlement.Votes = nil })
 
 	require.Eventually(t, func() bool {
 		n.CommitBlock()
@@ -745,7 +745,7 @@ func TestReadOnlyHome(t *testing.T) {
 		t.Skip("root ignores directory modes")
 	}
 
-	n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Akash.Transfers = sc.Akash.Transfers[:1] })
+	n := startVotes(t, simnode.Options{}, func(sc *simnode.Scenario) { sc.Aura.Transfers = sc.Aura.Transfers[:1] })
 	home := withKey(t)
 
 	var dirs []string

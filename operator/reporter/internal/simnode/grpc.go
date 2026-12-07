@@ -34,7 +34,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 // view is the height and block time a query reads.
@@ -109,7 +109,7 @@ func (n *Node) serveGRPC(ctx context.Context) (string, error) {
 // answered at its header's height, or at the latest height without one, and the response header repeats that height.
 func (n *Node) intercept(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 	n.count(info.FullMethod)
-	if err := delay(ctx, n.opts.AkashLatency); err != nil {
+	if err := delay(ctx, n.opts.AuraLatency); err != nil {
 		return nil, status.FromContextError(err).Err()
 	}
 
@@ -132,12 +132,12 @@ func (n *Node) intercept(ctx context.Context, req any, info *grpc.UnaryServerInf
 		return nil, err
 	}
 
-	echo := strconv.FormatInt(h+n.sc.Akash.EchoOffset, 10)
+	echo := strconv.FormatInt(h+n.sc.Aura.EchoOffset, 10)
 	if err := grpc.SetHeader(ctx, metadata.Pairs(grpctypes.GRPCBlockHeightHeader, echo)); err != nil {
 		return nil, err
 	}
 
-	t, _ := n.akashBlockTime(h)
+	t, _ := n.auraBlockTime(h)
 
 	res, err := handler(withView(ctx, view{height: h, time: t}), req)
 	if err != nil {
@@ -195,11 +195,11 @@ type sinkQuery struct {
 }
 
 func (q *sinkQuery) Params(context.Context, *sinkv1.QueryParamsRequest) (*sinkv1.QueryParamsResponse, error) {
-	return &sinkv1.QueryParamsResponse{Params: q.n.sc.Akash.Params}, nil
+	return &sinkv1.QueryParamsResponse{Params: q.n.sc.Aura.Params}, nil
 }
 
 func (q *sinkQuery) Reporters(_ context.Context, req *sinkv1.QueryReportersRequest) (*sinkv1.QueryReportersResponse, error) {
-	policies := slices.SortedFunc(slices.Values(q.n.sc.Akash.Policies), func(a, b sinkv1.ReporterPolicy) int {
+	policies := slices.SortedFunc(slices.Values(q.n.sc.Aura.Policies), func(a, b sinkv1.ReporterPolicy) int {
 		return cmp.Compare(a.Version, b.Version)
 	})
 
@@ -253,7 +253,7 @@ func (q *sinkQuery) Account(_ context.Context, req *sinkv1.QueryAccountRequest) 
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	a := q.n.sc.Akash
+	a := q.n.sc.Aura
 	usage, ok := a.Usage[req.Owner]
 	if !ok {
 		zero := sdk.NewInt64Coin("uakt", 0)
@@ -265,7 +265,7 @@ func (q *sinkQuery) Account(_ context.Context, req *sinkv1.QueryAccountRequest) 
 
 func (q *sinkQuery) State(ctx context.Context, _ *sinkv1.QueryStateRequest) (*sinkv1.QueryStateResponse, error) {
 	v := viewOf(ctx)
-	s := q.n.sc.Akash.State
+	s := q.n.sc.Aura.State
 
 	return &sinkv1.QueryStateResponse{
 		Totals:      s.Totals,
@@ -301,7 +301,7 @@ func (q *sinkQuery) Transfers(ctx context.Context, req *sinkv1.QueryTransfersReq
 
 	if w.path == pathHistory {
 		walk := int(q.n.historyWalks.Add(1))
-		if slices.Contains(q.n.sc.Akash.FailHistory, walk) {
+		if slices.Contains(q.n.sc.Aura.FailHistory, walk) {
 			return nil, status.Errorf(codes.Unavailable, "simnode: history walk %d fails", walk)
 		}
 	}
@@ -468,7 +468,7 @@ func (n *Node) walk(h int64, w walk, resume []byte, page sdkquery.PageRequest) (
 		}
 
 		if uint64(len(out)) == limit {
-			if n.sc.Akash.PageOverlap && last != nil {
+			if n.sc.Aura.PageOverlap && last != nil {
 				return out, encodeCursor(w, last)
 			}
 
@@ -495,7 +495,7 @@ func (q *authQuery) Account(_ context.Context, req *authtypes.QueryAccountReques
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	for _, a := range q.n.sc.Akash.Accounts {
+	for _, a := range q.n.sc.Aura.Accounts {
 		if a.Address != req.Address {
 			continue
 		}
@@ -529,7 +529,7 @@ type consensusQuery struct {
 func (q *consensusQuery) Params(context.Context, *consensustypes.QueryParamsRequest) (*consensustypes.QueryParamsResponse, error) {
 	params := cmttypes.DefaultConsensusParams().ToProto()
 	params.Block.MaxGas = -1
-	if g := q.n.sc.Akash.BlockMaxGas; g > 0 {
+	if g := q.n.sc.Aura.BlockMaxGas; g > 0 {
 		params.Block.MaxGas = g
 	}
 
@@ -578,7 +578,7 @@ func (n *Node) simFailure(_ int, msg sdk.Msg) error {
 		return nil
 	}
 
-	for _, f := range n.sc.Akash.SimFailures {
+	for _, f := range n.sc.Aura.SimFailures {
 		if f.ID == idText(id) && (f.TypeURL == "" || f.TypeURL == sdk.MsgTypeURL(msg)) {
 			return errors.New(f.Error)
 		}

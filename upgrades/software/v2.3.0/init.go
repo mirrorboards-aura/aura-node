@@ -1,7 +1,7 @@
 package v2_3_0
 
 import (
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
 func init() {

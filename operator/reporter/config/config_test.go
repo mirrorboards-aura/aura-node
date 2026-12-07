@@ -17,8 +17,8 @@ import (
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/config"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/config"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 const (
@@ -37,7 +37,7 @@ const testGenesis = "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY"
 func reporterAddress(t *testing.T) string {
 	t.Helper()
 
-	addr, err := bech32.ConvertAndEncode("akash", bytes.Repeat([]byte{7}, 20))
+	addr, err := bech32.ConvertAndEncode("aura", bytes.Repeat([]byte{7}, 20))
 	require.NoError(t, err)
 
 	return addr
@@ -119,7 +119,7 @@ func TestDefaults(t *testing.T) {
 	require.Equal(t, 100, c.Scan.AuditPerScan)
 	require.Equal(t, 500, c.Scan.PageSize)
 	require.Equal(t, 16, c.Scan.Workers)
-	require.Equal(t, 32, c.Scan.AkashConcurrency)
+	require.Equal(t, 32, c.Scan.AuraConcurrency)
 	require.Equal(t, 8, c.Scan.SolanaConcurrency)
 	require.Equal(t, 2, c.Scan.BlockConcurrency)
 	require.Equal(t, uint64(20_000_000), c.Tx.MaxGas)
@@ -359,9 +359,9 @@ func TestResolveRules(t *testing.T) {
 			c.Reporter, _ = bech32.ConvertAndEncode("cosmos", bytes.Repeat([]byte{7}, 20))
 		}, errReporter},
 		{"reporter 32 bytes", func(c *config.Config) {
-			c.Reporter, _ = bech32.ConvertAndEncode("akash", bytes.Repeat([]byte{7}, 32))
+			c.Reporter, _ = bech32.ConvertAndEncode("aura", bytes.Repeat([]byte{7}, 32))
 		}, errReporter},
-		{"reporter garbage", func(c *config.Config) { c.Reporter = "akash1nope" }, errReporter},
+		{"reporter garbage", func(c *config.Config) { c.Reporter = "aura1nope" }, errReporter},
 		{"chain-id missing", func(c *config.Config) { c.ChainID = "" }, "chain-id: is required"},
 		{"node websocket", func(c *config.Config) { c.Node = "ws://localhost:26657" }, "node: scheme must be one of"},
 		{"node credentials", func(c *config.Config) { c.Node = "http://user:s3cret@localhost:26657" }, "node: use a local authenticated proxy"},
@@ -416,7 +416,7 @@ func TestResolveRules(t *testing.T) {
 		{"scan.page-size high", func(c *config.Config) { c.Scan.PageSize = 5_001 }, "scan.page-size: must be between"},
 		{"scan.workers zero", func(c *config.Config) { c.Scan.Workers = 0 }, "scan.workers: must be between"},
 		{"scan.workers high", func(c *config.Config) { c.Scan.Workers = 257 }, "scan.workers: must be between"},
-		{"scan.akash-concurrency high", func(c *config.Config) { c.Scan.AkashConcurrency = 257 }, "scan.akash-concurrency: must be between"},
+		{"scan.aura-concurrency high", func(c *config.Config) { c.Scan.AuraConcurrency = 257 }, "scan.aura-concurrency: must be between"},
 		{"scan.solana-concurrency high", func(c *config.Config) { c.Scan.SolanaConcurrency = 65 }, "scan.solana-concurrency: must be between"},
 		{"scan.block-concurrency high", func(c *config.Config) { c.Scan.BlockConcurrency = 17 }, "scan.block-concurrency: must be between"},
 		{"tx.max-gas zero", func(c *config.Config) { c.Tx.MaxGas = 0 }, "tx.max-gas: must be between"},

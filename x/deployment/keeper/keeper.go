@@ -13,11 +13,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/runtime"
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	"pkg.akt.dev/go/node/deployment/v1"
-	types "pkg.akt.dev/go/node/deployment/v1beta4"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 
-	dimports "pkg.akt.dev/node/v2/x/deployment/imports"
-	"pkg.akt.dev/node/v2/x/deployment/keeper/keys"
+	dimports "github.com/mirrorboards-aura/aura-node/x/deployment/imports"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper/keys"
 )
 
 type IKeeper interface {
@@ -235,7 +235,7 @@ func (k Keeper) Create(ctx sdk.Context, deployment v1.Deployment, groups []types
 		return err
 	}
 
-	telemetry.IncrCounter(1.0, "akash.deployment_created")
+	telemetry.IncrCounter(1.0, "aura.deployment_created")
 
 	return nil
 }

@@ -1,11 +1,11 @@
-// oracle.rs - Akash x/oracle module integration
+// oracle.rs - Aura x/oracle module integration
 
 use cosmwasm_std::Binary;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// DataID uniquely identifies a price pair by asset and base denomination
-/// Matches proto: akash.oracle.v2.DataID
+/// Matches proto: aura.oracle.v2.DataID
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, JsonSchema)]
 pub struct DataID {
     /// Asset denomination (e.g., "akt")
@@ -31,7 +31,7 @@ impl DataID {
 }
 
 /// MsgAddPriceEntry defines an SDK message to add oracle price entry
-/// Matches proto: akash.oracle.v2.MsgAddPriceEntry
+/// Matches proto: aura.oracle.v2.MsgAddPriceEntry
 ///
 /// Proto layout:
 ///   Field 1: signer (string)
@@ -39,7 +39,7 @@ impl DataID {
 ///   Field 3: price (string, cosmos.Dec)
 ///   Field 4: timestamp (google.protobuf.Timestamp)
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, JsonSchema)]
-#[serde(rename = "akash/oracle/v2/MsgAddPriceEntry")]
+#[serde(rename = "aura/oracle/v2/MsgAddPriceEntry")]
 pub struct MsgAddPriceEntry {
     /// Signer is the bech32 address of the account
     pub signer: String,
@@ -262,7 +262,7 @@ mod tests {
     #[test]
     fn test_msg_add_price_entry_creation() {
         let msg = MsgAddPriceEntry::new(
-            "akash1abc123".to_string(),
+            "aura1abc123".to_string(),
             "akt".to_string(),
             "usd".to_string(),
             "524683000000000000".to_string(), // LegacyDec format
@@ -270,7 +270,7 @@ mod tests {
             0,
         );
 
-        assert_eq!(msg.signer, "akash1abc123");
+        assert_eq!(msg.signer, "aura1abc123");
         assert_eq!(msg.id.denom, "akt");
         assert_eq!(msg.id.base_denom, "usd");
         assert_eq!(msg.price, "524683000000000000");
@@ -284,12 +284,12 @@ mod tests {
     #[test]
     fn test_msg_add_price_entry_akt_usd() {
         let msg = MsgAddPriceEntry::akt_usd(
-            "akash1test".to_string(),
+            "aura1test".to_string(),
             "1234567890000000000".to_string(), // 1.23456789 in LegacyDec format
             1234567890,
         );
 
-        assert_eq!(msg.signer, "akash1test");
+        assert_eq!(msg.signer, "aura1test");
         assert_eq!(msg.id.denom, "akt");
         assert_eq!(msg.id.base_denom, "usd");
         assert_eq!(msg.price, "1234567890000000000");
@@ -298,7 +298,7 @@ mod tests {
     #[test]
     fn test_encode_to_binary() {
         let msg = MsgAddPriceEntry::new(
-            "akash1test".to_string(),
+            "aura1test".to_string(),
             "akt".to_string(),
             "usd".to_string(),
             "1230000000000000000".to_string(), // 1.23 in LegacyDec format

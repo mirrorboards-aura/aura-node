@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"pkg.akt.dev/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	tmproto "github.com/cometbft/cometbft/proto/tendermint/types"
 
@@ -19,11 +19,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
-	types "pkg.akt.dev/go/node/cert/v1"
-	"pkg.akt.dev/go/testutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	"pkg.akt.dev/node/v2/x/cert/handler"
-	"pkg.akt.dev/node/v2/x/cert/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/cert/handler"
+	"github.com/mirrorboards-aura/aura-node/x/cert/keeper"
 )
 
 type testSuite struct {

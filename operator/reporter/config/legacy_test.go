@@ -10,16 +10,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/config"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/config"
 )
 
 func legacyJSON(t *testing.T) map[string]any {
 	t.Helper()
 	c := valid(t)
 	return map[string]any{
-		"akashRpc":          "http://127.0.0.1:26657/native%2Frpc?project=r176&n=1",
+		"auraRpc":          "http://127.0.0.1:26657/native%2Frpc?project=r176&n=1",
 		"solanaRpc":         "http://127.0.0.1:8899/solana?project=r176",
-		"akashChainId":      c.ChainID,
+		"auraChainId":      c.ChainID,
 		"reporter":          c.Reporter,
 		"solanaGenesisHash": c.Solana.GenesisHash,
 		"programId":         c.Solana.ProgramID,
@@ -55,9 +55,9 @@ func TestLegacyMapsExistingSettings(t *testing.T) {
 	input := legacyJSON(t)
 	c, err := readLegacy(t, input, true)
 	require.NoError(t, err)
-	require.Equal(t, input["akashRpc"], c.Node)
+	require.Equal(t, input["auraRpc"], c.Node)
 	require.Equal(t, input["solanaRpc"], c.Solana.RPC)
-	require.Equal(t, input["akashChainId"], c.ChainID)
+	require.Equal(t, input["auraChainId"], c.ChainID)
 	require.Equal(t, input["reporter"], c.Config.Reporter)
 	require.Equal(t, input["solanaGenesisHash"], c.Solana.GenesisHash)
 	require.Equal(t, input["programId"], c.ProgramID.String())
@@ -102,8 +102,8 @@ func TestLegacyRejectsMalformedOrUnsupported(t *testing.T) {
 		{
 			name: "case folded",
 			change: func(m map[string]any) {
-				m["AkashRpc"] = m["akashRpc"]
-				delete(m, "akashRpc")
+				m["AuraRpc"] = m["auraRpc"]
+				delete(m, "auraRpc")
 			},
 			text: "unknown",
 		},
@@ -224,14 +224,14 @@ func TestLegacyRejectsMalformedOrUnsupported(t *testing.T) {
 		{
 			name: "credentials",
 			change: func(m map[string]any) {
-				m["akashRpc"] = "http://user:SECRET@127.0.0.1"
+				m["auraRpc"] = "http://user:SECRET@127.0.0.1"
 			},
 			text: "without credentials",
 		},
 		{
 			name: "broken URL",
 			change: func(m map[string]any) {
-				m["akashRpc"] = "http://SECRET:%Q/"
+				m["auraRpc"] = "http://SECRET:%Q/"
 			},
 			text: "without credentials",
 		},
@@ -252,7 +252,7 @@ func TestLegacyStrictJSONAndModes(t *testing.T) {
 	input := legacyJSON(t)
 	data, err := json.Marshal(input)
 	require.NoError(t, err)
-	for _, bad := range []string{"null", "[]", "{", string(data) + " {}", strings.Replace(string(data), "{", "{\"akashRpc\":\"http://127.0.0.1\",", 1)} {
+	for _, bad := range []string{"null", "[]", "{", string(data) + " {}", strings.Replace(string(data), "{", "{\"auraRpc\":\"http://127.0.0.1\",", 1)} {
 		_, err := readLegacyBytes(t, []byte(bad), false)
 		require.Error(t, err)
 	}

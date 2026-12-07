@@ -15,9 +15,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	types "pkg.akt.dev/go/node/sink/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/util/query"
+	"github.com/mirrorboards-aura/aura-node/util/query"
 )
 
 // Transfers cursors use the util/query encoding. Its unsolicited byte marks the

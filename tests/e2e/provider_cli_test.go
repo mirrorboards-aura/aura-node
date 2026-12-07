@@ -6,12 +6,12 @@ import (
 	"context"
 	"path/filepath"
 
-	"pkg.akt.dev/go/cli"
-	clitestutil "pkg.akt.dev/go/cli/testutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
+	clitestutil "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/testutil"
 
-	types "pkg.akt.dev/go/node/provider/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 
-	"pkg.akt.dev/node/v2/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil"
 )
 
 type providerIntegrationTestSuite struct {

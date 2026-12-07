@@ -2,7 +2,7 @@ import {
   Hold,
   MsgRequestVoid,
   Sink_Status as Status,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { web3 } from "@coral-xyz/anchor";
 import { toBech32 } from "@cosmjs/encoding";
 import {
@@ -26,7 +26,7 @@ import { sinkIdParts, type SinkId } from "../shared/id";
 import { coinAmount, statusAddress } from "../shared/proof";
 import { sinkMessage, sinkResponseId } from "../shared/sink";
 import {
-  AKASH_RPC,
+  AURA_RPC,
   CHAIN,
   cosmosSigner,
   fee,
@@ -107,7 +107,7 @@ async function main() {
     assert.equal(tx.code, 0, `deposit failed: ${tx.rawLog}`);
     const responseId = sinkResponseId(tx.msgResponses);
     const id = responseId;
-    const receipt = await relay.akash.transfer(responseId, tx.height);
+    const receipt = await relay.aura.transfer(responseId, tx.height);
     assert.ok(receipt?.settlement);
     assert.equal(receipt.status, Status.STATUS_TRANSFER_PENDING);
     const record = decodeRecord(receipt);
@@ -121,12 +121,12 @@ async function main() {
   async function settlement(id: SinkId, status: Status) {
     const deadline = Date.now() + 150_000;
     while (true) {
-      const snapshot = await relay.akash.snapshot(id);
+      const snapshot = await relay.aura.snapshot(id);
       assert.ok(snapshot.transfer.settlement);
       assert.equal(snapshot.transfer.settlement.hold, Hold.HOLD_NONE);
       if (snapshot.transfer.status === status) {
-        const state = await relay.akash.state();
-        const receipt = await relay.akash.transfer(id, state.height);
+        const state = await relay.aura.state();
+        const receipt = await relay.aura.transfer(id, state.height);
         assert.equal(receipt?.status, status);
         assert.deepEqual(receipt.data, snapshot.transfer.data);
         return snapshot;
@@ -146,7 +146,7 @@ async function main() {
   try {
     assert.equal((await node.validatorsAll()).validators.length, 4);
     assert.equal(
-      (await relay.akash.state()).totals.pendingCount,
+      (await relay.aura.state()).totals.pendingCount,
       0n,
       "finish existing transfers before fault injection",
     );
@@ -156,7 +156,7 @@ async function main() {
     const beforeOutage = await height();
     await waitHeight(beforeOutage + 4);
     const target = (await height()) - 1;
-    const response = await fetch(`${AKASH_RPC}/commit?height=${target}`, {
+    const response = await fetch(`${AURA_RPC}/commit?height=${target}`, {
       signal: AbortSignal.timeout(15_000),
     });
     const commit = object(
@@ -217,7 +217,7 @@ async function main() {
       null,
     );
     assert.equal(
-      (await relay.akash.snapshot(paused.id)).transfer.status,
+      (await relay.aura.snapshot(paused.id)).transfer.status,
       Status.STATUS_TRANSFER_PENDING,
     );
     assert.equal(
@@ -253,17 +253,17 @@ async function main() {
     await enabled(false);
     const governed = await deposit(5_000_000n);
     sender.client.registry.register(
-      "/akash.sink.v1.MsgRequestVoid",
+      "/aura.sink.v1.MsgRequestVoid",
       MsgRequestVoid,
     );
-    const expectedRound = (await relay.akash.snapshot(governed.id)).transfer
+    const expectedRound = (await relay.aura.snapshot(governed.id)).transfer
       .settlement?.round;
     assert.ok(expectedRound);
     const forbidden = await sender.client.signAndBroadcast(
       sender.address,
       [
         {
-          typeUrl: "/akash.sink.v1.MsgRequestVoid",
+          typeUrl: "/aura.sink.v1.MsgRequestVoid",
           value: {
             authority: sender.address,
             id: sinkIdParts(governed.id),
@@ -279,7 +279,7 @@ async function main() {
       "ordinary sender authorized a governance void",
     );
     assert.equal(
-      (await relay.akash.snapshot(governed.id)).transfer.settlement
+      (await relay.aura.snapshot(governed.id)).transfer.settlement
         ?.voidAuthorization,
       undefined,
     );
@@ -290,7 +290,7 @@ async function main() {
     let proposalId: bigint;
     try {
       const authority = toBech32(
-        "akash",
+        "aura",
         createHash("sha256").update("gov").digest().subarray(0, 20),
       );
       const tx = await proposer.client.signAndBroadcast(
@@ -306,7 +306,7 @@ async function main() {
               initialDeposit: [{ denom: "uakt", amount: "100000000" }],
               messages: [
                 {
-                  typeUrl: "/akash.sink.v1.MsgRequestVoid",
+                  typeUrl: "/aura.sink.v1.MsgRequestVoid",
                   value: MsgRequestVoid.encode(
                     MsgRequestVoid.fromPartial({
                       authority,
@@ -355,7 +355,7 @@ async function main() {
     }
     const deadline = Date.now() + 45_000;
     while (
-      !(await relay.akash.snapshot(governed.id)).transfer.settlement
+      !(await relay.aura.snapshot(governed.id)).transfer.settlement
         ?.voidAuthorization
     ) {
       assert.ok(
@@ -364,9 +364,9 @@ async function main() {
       );
       await sleep(500);
     }
-    const ordered = await relay.akash.transfer(
+    const ordered = await relay.aura.transfer(
       governed.id,
-      (await relay.akash.state()).height,
+      (await relay.aura.state()).height,
     );
     assert.ok(ordered?.settlement?.voidAuthorization);
     assert.equal(ordered.status, Status.STATUS_VOIDED);
@@ -393,12 +393,12 @@ async function main() {
       id: governed.id,
       proposalId: proposalId.toString(),
       deposit: governed.tx.transactionHash,
-      refundConfirmedByHeight: (await relay.akash.state()).height,
+      refundConfirmedByHeight: (await relay.aura.state()).height,
       refundedUakt: "5000000",
       ordinarySenderRejected: true,
     });
 
-    const final = await relay.akash.state();
+    const final = await relay.aura.state();
     const supply = (await getMint(relay.wallet.connection, mint, "finalized"))
       .supply;
     assert.equal(coinAmount(final.totals.pendingAmount), 0n);

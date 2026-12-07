@@ -1,6 +1,6 @@
 # Running a relayer
 
-The relayer carries Akash state to Solana. It uploads signed Akash headers to
+The relayer carries Aura state to Solana. It uploads signed Aura headers to
 the ICS07 light client and submits ICS23 proofs to `mint_transfer` and
 `void_transfer`. It holds no trusted power: the light client verifies every
 header and the AKT program verifies every proof. Anyone can run one against any
@@ -16,10 +16,10 @@ deployment; without it, it runs the [local stack](local-stack.md).
 **Workspace.** Use `contracts/solana` from the node repository and follow [setup](setup.md). A
 relayer host needs the packed chain SDK and `npm ci`, the AKT IDL from
 `npm run build`, the patched verifier from `npm run setup:light-client` and the
-header encoder from `npm run build:header-encoder`. It needs no Akash or Solana
+header encoder from `npm run build:header-encoder`. It needs no Aura or Solana
 validator.
 
-**Akash node.** A CometBFT RPC endpoint you run or trust:
+**Aura node.** A CometBFT RPC endpoint you run or trust:
 
 - `abci_query` with `prove=true` on the `sink` store, at every height from the
   light client's latest verified height to now. Each relay proves at that
@@ -53,8 +53,8 @@ paths resolve against the config file's directory. Unknown fields are rejected.
 
 | Field                    | Required | Meaning                                                                       |
 | ------------------------ | -------- | ----------------------------------------------------------------------------- |
-| `akashRpc`               | yes      | CometBFT RPC URL                                                              |
-| `akashChainId`           | yes      | Akash chain; the node and the bridge account must both match                  |
+| `auraRpc`               | yes      | CometBFT RPC URL                                                              |
+| `auraChainId`           | yes      | Aura chain; the node and the bridge account must both match                  |
 | `solanaRpc`              | yes      | Solana JSON-RPC URL; no credentials in the URL                                |
 | `solanaGenesisHash`      | yes      | Checked at startup; get it from a trusted source, not the RPC you configure   |
 | `programId`              | yes      | AKT program                                                                   |
@@ -66,7 +66,7 @@ paths resolve against the config file's directory. Unknown fields are rejected.
 | `refreshFraction`        | no       | Update an idle client after this share of its trusting period, default 1/5    |
 | `retryMaxSeconds`        | no       | Longest backoff for a failed transfer, default 900                            |
 | `pruneIntervalSeconds`   | no       | Consensus-state pruning interval, default 600                                 |
-| `maxAgeSeconds`          | no       | Oldest acceptable Akash block, default 60                                     |
+| `maxAgeSeconds`          | no       | Oldest acceptable Aura block, default 60                                     |
 | `pollSeconds`            | no       | Pause between passes, default 3                                               |
 | `headerEncoder`          | no       | Encoder binary, default `../../.cache/solana/target/debug/akt-header-encoder` |
 
@@ -106,7 +106,7 @@ verifier addresses. Every pass it reads:
   follows it. A header upload in flight for the old client moves to
   `header-uploads/abandoned-*.json`; its temporary accounts keep their rent
   under the old program.
-- A bridge that accepts a chain other than `akashChainId` logs
+- A bridge that accepts a chain other than `auraChainId` logs
   `bridge-chain-mismatch` and the relayer pays nothing.
 - With `lightClientProgram` set, a different program logs
   `light-client-mismatch` and the relayer pays nothing until the bridge or the
@@ -171,7 +171,7 @@ The ledger is `<stateDir>/relay-budget-v2-<genesis>-<programId>.json`, so restar
 keep it. Investigate the transfer's `relay-retry` errors first, then reset:
 
 ```bash
-npx tsx local/relay.ts --config /etc/akt-relayer/config.json --reset-budget 'akash1.../9001/42'
+npx tsx local/relay.ts --config /etc/akt-relayer/config.json --reset-budget 'aura1.../9001/42'
 npx tsx local/relay.ts --config /etc/akt-relayer/config.json --reset-budget all
 ```
 
@@ -184,11 +184,11 @@ For each transfer without a Solana status, the relayer:
 
 1. Waits without paying while the bridge is paused or the per-transfer maximum
    or daily cap applies (`relay-wait`).
-2. Never mints a record Akash shows as refund-pending or refunded without a
+2. Never mints a record Aura shows as refund-pending or refunded without a
    Solana status. It still relays a governance void order in either status.
    Without that order, it reports `relay-unbacked-settlement`.
 3. Right before the first paid transaction, re-reads the transfer at the newest
-   Akash height. It skips if a planned mint became unbacked or the void order
+   Aura height. It skips if a planned mint became unbacked or the void order
    changed (`relay-final-check`).
 4. Simulates every transaction before sending it, so a failing one costs
    nothing.
@@ -200,7 +200,7 @@ relayers. The reconciler reports unbacked records.
 
 The relayer queries every dispute, then refund-pending, then void-requested (`VOIDED`), then transfer-pending transfer. It also discovers immutable history in chronological order. Every page uses one committed height. A durable full-ID checkpoint survives empty `next_key` pages and restarts. No numeric fallback exists. An open-set listing error stops the pass. A history discovery failure raises `relay-discovery-failed` and retains the checkpoint; open transfers still run.
 
-A terminal conflict is still discoverable. An Akash refund-pending or paid refund without a finalized Solana status produces an alert and no mint. An immutable governance order is a distinct proof action, not a changed deposit value.
+A terminal conflict is still discoverable. An Aura refund-pending or paid refund without a finalized Solana status produces an alert and no mint. An immutable governance order is a distinct proof action, not a changed deposit value.
 
 ## Alerts
 
@@ -210,10 +210,10 @@ Route these to a person.
 | ----------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------ |
 | `light-client-changed`                                | Governance re-pinned the bridge                    | Confirm the proposal; check `relayer-access`     |
 | `light-client-mismatch`                               | Bridge differs from the pin; paying stopped        | Verify the re-pin, then update or remove the pin |
-| `bridge-chain-mismatch`                               | Bridge accepts another Akash chain; paying stopped | Check `akashChainId` and the deployment          |
+| `bridge-chain-mismatch`                               | Bridge accepts another Aura chain; paying stopped | Check `auraChainId` and the deployment          |
 | `relayer-access` with `none`, `relay-header-blocked`  | Payer cannot update the client                     | Request the role, or rely on another updater     |
 | `relay-budget-exhausted`                              | Spend limit reached for one transfer               | Read its `relay-retry` errors, fix, reset        |
-| `relay-final-check`                                   | Akash changed between planning and paying          | Review the transfer; usually a governance action |
+| `relay-final-check`                                   | Aura changed between planning and paying          | Review the transfer; usually a governance action |
 | `relay-unbacked-settlement`                           | Refund state without a Solana status or void order | Investigate the reporters or governance          |
 | `relay-discovery-failed`                              | History scan failed; open relays continue          | Restore access to the required history           |
 | repeated `relay-retry`, `header-retry`                | Transfers or updates keep failing                  | Check RPCs, payer balance and client status      |
@@ -230,4 +230,4 @@ Follow [buffer funding and recovery](sink-migration-v2.md#buffer-funding-and-rec
 
 An expired blockhash with no signature history cannot establish whether the transaction landed earlier. The relayer retains the exact signed intent and reports `expired transaction history unresolved`. This stops the recovery pass, including proof-buffer cleanup and ledger completion, until the configured Solana RPC supplies the signature outcome and transaction metadata. Restore access to retained or archival history for the same genesis and retry. A permanent transfer-status account establishes the business outcome but supplies neither the transaction fee nor the payer balance change. A budget reset cannot resolve this history gap. Even an expired transaction that never landed stays blocked when the available RPC evidence cannot establish that fact.
 
-For an unfinished proof, the relayer checks the exact saved key at its old Akash state height. Only the store's explicit `version does not exist` response at that key and height permits moving past a lost checkpoint. Signed Solana intent reconciliation runs first. The relayer obtains a newer exact native proof and rechecks current state before closing the owned old buffer and replacing the job. Fees and returned rent use transaction metadata as usual. If no newer usable checkpoint exists, the job remains. Unknown RPC failures, ambiguous Solana history, and invalid replacement proofs preserve the evidence for retry. Final on-chain proof verification and clock checks remain required.
+For an unfinished proof, the relayer checks the exact saved key at its old Aura state height. Only the store's explicit `version does not exist` response at that key and height permits moving past a lost checkpoint. Signed Solana intent reconciliation runs first. The relayer obtains a newer exact native proof and rechecks current state before closing the owned old buffer and replacing the job. Fees and returned rent use transaction metadata as usual. If no newer usable checkpoint exists, the job remains. Unknown RPC failures, ambiguous Solana history, and invalid replacement proofs preserve the evidence for retry. Final on-chain proof verification and clock checks remain required.

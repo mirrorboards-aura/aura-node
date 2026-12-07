@@ -144,8 +144,8 @@ export async function testBridge(
 
 export function relayTestConfig(stateDir: string) {
   return {
-    akashRpc: "http://127.0.0.1:9",
-    akashChainId: CHAIN_ID,
+    auraRpc: "http://127.0.0.1:9",
+    auraChainId: CHAIN_ID,
     solanaRpc: "http://127.0.0.1:9",
     programId: PROGRAM_ID,
     payerKeyFile: "/unused",

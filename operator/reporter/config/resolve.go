@@ -17,7 +17,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 	"github.com/gagliardetto/solana-go"
 
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 const (
@@ -203,7 +203,7 @@ func Resolve(c Config) (Resolved, error) {
 	between(&r, "scan.audit-per-scan", c.Scan.AuditPerScan, 1, 10_000)
 	between(&r, "scan.page-size", c.Scan.PageSize, 1, 5_000)
 	between(&r, "scan.workers", c.Scan.Workers, 1, 256)
-	between(&r, "scan.akash-concurrency", c.Scan.AkashConcurrency, 1, 256)
+	between(&r, "scan.aura-concurrency", c.Scan.AuraConcurrency, 1, 256)
 	between(&r, "scan.solana-concurrency", c.Scan.SolanaConcurrency, 1, 64)
 	between(&r, "scan.block-concurrency", c.Scan.BlockConcurrency, 1, 16)
 
@@ -242,13 +242,13 @@ func (r *rules) reporter(out *Resolved) {
 		var again string
 		again, err = bech32.ConvertAndEncode(hrp, raw)
 
-		if err == nil && (hrp != "akash" || len(raw) != 20 || again != out.Config.Reporter) {
+		if err == nil && (hrp != "aura" || len(raw) != 20 || again != out.Config.Reporter) {
 			err = errors.New("noncanonical")
 		}
 	}
 
 	if err != nil {
-		r.add("reporter", "invalid reporter address: must be a canonical lowercase akash1... address of 20 bytes")
+		r.add("reporter", "invalid reporter address: must be a canonical lowercase aura1... address of 20 bytes")
 
 		return
 	}

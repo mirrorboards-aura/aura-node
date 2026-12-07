@@ -22,7 +22,7 @@ import json, sys
 source, destination, program = sys.argv[1:]
 with open(source) as file:
     config = json.load(file)
-config.update(akashChainId='akash-bridge-v2-compose-test-1', solanaGenesisHash=program, programId=program)
+config.update(auraChainId='aura-bridge-v2-compose-test-1', solanaGenesisHash=program, programId=program)
 with open(destination, 'w') as file:
     json.dump(config, file)
 PY

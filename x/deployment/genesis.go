@@ -7,11 +7,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 
-	"pkg.akt.dev/node/v2/x/deployment/keeper"
-	"pkg.akt.dev/node/v2/x/deployment/keeper/keys"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper/keys"
 )
 
 // ValidateGenesis does validation check of the Genesis and return error in case of failure

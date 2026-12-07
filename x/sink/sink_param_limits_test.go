@@ -6,7 +6,7 @@ import (
 	sdkmath "cosmossdk.io/math"
 	"github.com/stretchr/testify/require"
 
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 func TestSinkIndependentSendingCaps(t *testing.T) {
@@ -41,7 +41,7 @@ func TestSinkIndependentSendingCaps(t *testing.T) {
 			res = h.deliver(t, "", h.deposit(1))
 			require.Equal(t, tc.code, res.Code, res.Log)
 			require.Equal(t, before, h.totals())
-			require.NoError(t, h.a.Keepers.Akash.Sink.CheckBalance(h.ctx()))
+			require.NoError(t, h.a.Keepers.Aura.Sink.CheckBalance(h.ctx()))
 		})
 	}
 }

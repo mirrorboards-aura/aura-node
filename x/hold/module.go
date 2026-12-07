@@ -16,11 +16,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 
-	types "pkg.akt.dev/go/node/hold/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 
-	"pkg.akt.dev/node/v2/x/hold/handler"
-	"pkg.akt.dev/node/v2/x/hold/keeper"
-	"pkg.akt.dev/node/v2/x/hold/simulation"
+	"github.com/mirrorboards-aura/aura-node/x/hold/handler"
+	"github.com/mirrorboards-aura/aura-node/x/hold/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/hold/simulation"
 )
 
 var (

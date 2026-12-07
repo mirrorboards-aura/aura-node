@@ -4,7 +4,7 @@ import {
   SettlementData,
   TransferState,
   Sink_Status as Status,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { testId, testSnapshot } from "../tests/sink-fixtures";
@@ -48,7 +48,7 @@ test("reports exact composite identity, current policy and round; dedupes only s
   const snapshot = testSnapshot(),
     observed = resolved(Outcome.OUTCOME_MINTED);
   const message = planOutcome("reporter", snapshot, observed).messages[0];
-  assert.ok(message?.typeUrl === "/akash.sink.v1.MsgReportOutcome");
+  assert.ok(message?.typeUrl === "/aura.sink.v1.MsgReportOutcome");
   assert.deepEqual(message.value.id, snapshot.transfer.id);
   assert.deepEqual(message.value.observation, observed.observation);
   assert.equal(message.value.policyVersion, 1n);
@@ -63,7 +63,7 @@ test("reports exact composite identity, current policy and round; dedupes only s
   assert.equal(planOutcome("reporter", snapshot, observed).messages.length, 0);
   snapshot.policy.version = 9007199254740993n;
   const next = planOutcome("reporter", snapshot, observed).messages[0];
-  assert.ok(next?.typeUrl === "/akash.sink.v1.MsgReportOutcome");
+  assert.ok(next?.typeUrl === "/aura.sink.v1.MsgReportOutcome");
   assert.equal(next.value.policyVersion, snapshot.policy.version);
   assert.equal(
     planOutcome("reporter", snapshot, resolved()).messages.length,
@@ -102,7 +102,7 @@ test("fresh absence vetoes only during challenge and never behind plausible evid
   assert.equal(
     planOutcome("reporter", snapshot, { kind: "absent", contextSlot: 110n })
       .messages[0]?.typeUrl,
-    "/akash.sink.v1.MsgVetoVoid",
+    "/aura.sink.v1.MsgVetoVoid",
   );
   settlement.votes[0].observation = {
     outcome: Outcome.OUTCOME_VOIDED,
@@ -129,7 +129,7 @@ test("fresh absence vetoes only during challenge and never behind plausible evid
 test("refund requires finalized void, queue head, authorization, challenge, cap, enablement and no hold", () => {
   assert.equal(
     planOutcome("reporter", voided().snapshot, resolved()).messages[0]?.typeUrl,
-    "/akash.sink.v1.MsgFinalizeRefund",
+    "/aura.sink.v1.MsgFinalizeRefund",
   );
   const changes: ((s: Snapshot) => void)[] = [
     (s) => {
@@ -160,7 +160,7 @@ test("refund requires finalized void, queue head, authorization, challenge, cap,
     change(snapshot);
     assert.ok(
       planOutcome("reporter", snapshot, resolved()).messages.every(
-        (m) => m.typeUrl !== "/akash.sink.v1.MsgFinalizeRefund",
+        (m) => m.typeUrl !== "/aura.sink.v1.MsgFinalizeRefund",
       ),
     );
   }
@@ -187,7 +187,7 @@ test("refund capacity follows the native epoch without shortening the challenge"
   snapshot.time++;
   assert.equal(
     planOutcome("reporter", snapshot, resolved()).messages[0]?.typeUrl,
-    "/akash.sink.v1.MsgFinalizeRefund",
+    "/aura.sink.v1.MsgFinalizeRefund",
   );
 
   snapshot.epoch = 0n;
@@ -204,7 +204,7 @@ test("governance refund authorization survives policy rotation; paid and minted 
   snapshot.policy.version++;
   assert.equal(
     planOutcome("reporter", snapshot, resolved()).messages[0]?.typeUrl,
-    "/akash.sink.v1.MsgFinalizeRefund",
+    "/aura.sink.v1.MsgFinalizeRefund",
   );
   snapshot.transfer.status = Status.STATUS_REFUNDED;
   settlement.challengeEnd = 0n;
@@ -220,7 +220,7 @@ test("governance refund authorization survives policy rotation; paid and minted 
   assert.match(conflict.alerts.join(), /contradicts/);
   assert.equal(
     conflict.messages[0]?.typeUrl,
-    "/akash.sink.v1.MsgReportOutcome",
+    "/aura.sink.v1.MsgReportOutcome",
   );
   assert.equal(settlement.policy?.version, 1n);
   assert.ok(settlement.governanceObservation);
@@ -273,7 +273,7 @@ test("a frozen certificate does not buy repeated same-outcome votes from the rem
   const opposite = planOutcome("d", snapshot, resolved(Outcome.OUTCOME_MINTED));
   assert.equal(
     opposite.messages[0]?.typeUrl,
-    "/akash.sink.v1.MsgReportOutcome",
+    "/aura.sink.v1.MsgReportOutcome",
   );
   const settlement = snapshot.transfer.settlement;
   assert.ok(settlement);
@@ -295,14 +295,14 @@ test("policy rotation refreshes only unheld unpaid attempts and retains held evi
   snapshot.policy.version++;
   assert.equal(
     planOutcome("d", snapshot, resolved()).messages[0]?.typeUrl,
-    "/akash.sink.v1.MsgReportOutcome",
+    "/aura.sink.v1.MsgReportOutcome",
   );
   settlement.hold = Hold.HOLD_VETO;
   assert.equal(planOutcome("d", snapshot, resolved()).messages.length, 0);
   assert.equal(
     planOutcome("d", snapshot, resolved(Outcome.OUTCOME_MINTED)).messages[0]
       ?.typeUrl,
-    "/akash.sink.v1.MsgReportOutcome",
+    "/aura.sink.v1.MsgReportOutcome",
   );
   settlement.hold = Hold.HOLD_CONFLICT;
   assert.equal(

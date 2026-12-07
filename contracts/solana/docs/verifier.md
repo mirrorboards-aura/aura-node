@@ -2,7 +2,7 @@
 
 The ICS07 Tendermint client and access manager come from
 [akash-network/ibc-contracts](https://github.com/akash-network/ibc-contracts/tree/0da3165d8428a1b7792cc17551ecd1d3985761e6),
-commit `0da3165d8428a1b7792cc17551ecd1d3985761e6` on `space/akash`.
+commit `0da3165d8428a1b7792cc17551ecd1d3985761e6` on `space/aura`.
 Artur merged the four changes into that repository:
 
 | Commit     | Change                                                                    |
@@ -85,7 +85,7 @@ error codes 6034 and 6035.
   `AccountNotInitialized`, and the AKT program's `mint_transfer` and
   `void_transfer` reject the account as `InvalidLightClient` before any CPI. The
   relayer proves against the latest height. A record written at height H can be
-  proved at any later verified height while it remains in Akash state.
+  proved at any later verified height while it remains in Aura state.
 
 At steady state the client keeps one trusting period of states. On the test
 network that is about one day, roughly 1.55 SOL at the observed update rate;
@@ -193,7 +193,7 @@ that way while relaying is open.
 - `latest_height` only increases ([monotonic latest height](#monotonic-latest-height)),
   so an old authentic header cannot move it back.
 - A second, different authentic header at a stored height freezes the client.
-  That is Akash validator misbehaviour, which anyone can now also prove with
+  That is Aura validator misbehaviour, which anyone can now also prove with
   `assemble_and_submit_misbehaviour`.
 - Header chunks, misbehaviour chunks and signature batches are keyed by
   submitter, and assembly reads only the submitter's chunks. A relayer cannot

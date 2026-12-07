@@ -8,7 +8,7 @@ Register the current node major version as a vanity URL in the `github.com/com/a
 
 ## Steps
 
-1. **Read the major version** from `go.mod` in this repo. Extract the version suffix from the module path (e.g. `pkg.akt.dev/node/v2` → `v2`). If the module path has no version suffix (v0/v1), abort — no vanity entry is needed.
+1. **Read the major version** from `go.mod` in this repo. Extract the version suffix from the module path (e.g. `github.com/mirrorboards-aura/aura-node` → `v2`). If the module path has no version suffix (v0/v1), abort — no vanity entry is needed.
 
 2. **Get the current git branch name** using `git rev-parse --abbrev-ref HEAD`.
 

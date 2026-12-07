@@ -15,18 +15,18 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/config"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/config"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 func legacyCLIFile(t *testing.T, endpoint string) string {
 	t.Helper()
-	address, err := bech32.ConvertAndEncode("akash", bytes.Repeat([]byte{7}, 20))
+	address, err := bech32.ConvertAndEncode("aura", bytes.Repeat([]byte{7}, 20))
 	require.NoError(t, err)
 	cfg := map[string]any{
-		"akashRpc":          endpoint,
+		"auraRpc":          endpoint,
 		"solanaRpc":         endpoint,
-		"akashChainId":      "r176-test",
+		"auraChainId":      "r176-test",
 		"reporter":          address,
 		"solanaGenesisHash": solana.TokenProgramID.String(),
 		"programId":         solana.TokenProgramID.String(),

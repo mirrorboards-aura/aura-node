@@ -11,7 +11,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/signer"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/signer"
 )
 
 // Expectations were observed through the actual TS loadSigner on 300 files:
@@ -19,7 +19,7 @@ import (
 // TS key.ts SHA256: c6d7a5ec06e656cbcbd867fcf0960ce8408b6cde7e442a4bf0bc5aa94900c09f
 // Oracle evidence SHA256: c6c30a7c17f0066bb98b0d06f76f9736dd9844b34cb743420ac6f1867d930cc4
 func TestRawFileECMAScriptTrimOracle(t *testing.T) {
-	_, address, err := bech32.DecodeAndConvert("akash1w508d6qejxtdg4y5r3zarvary0c5xw7khx6akz")
+	_, address, err := bech32.DecodeAndConvert("aura1w508d6qejxtdg4y5r3zarvary0c5xw7kptqcdp")
 	require.NoError(t, err)
 	const scalar1 = "0000000000000000000000000000000000000000000000000000000000000001"
 	for _, tc := range []struct {

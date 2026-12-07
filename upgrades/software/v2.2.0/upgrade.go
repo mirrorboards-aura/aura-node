@@ -12,10 +12,10 @@ import (
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	apptypes "pkg.akt.dev/node/v2/app/types"
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	apptypes "github.com/mirrorboards-aura/aura-node/app/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
 const UpgradeName = "v2.2.0"
@@ -47,7 +47,7 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 
 		cache, write := sctx.CacheContext()
 
-		swept, err := up.Keepers.Akash.Sink.PrepareInstall(cache, up.Keepers.Cosmos.Distr)
+		swept, err := up.Keepers.Aura.Sink.PrepareInstall(cache, up.Keepers.Cosmos.Distr)
 		if err != nil {
 			return nil, fmt.Errorf("prepare sink address: %w", err)
 		}
@@ -61,7 +61,7 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 			return toVM, err
 		}
 
-		result, err := RepairEscrowPayments(cache, up.Keepers.Akash.Escrow, up.Keepers.Akash.Market)
+		result, err := RepairEscrowPayments(cache, up.Keepers.Aura.Escrow, up.Keepers.Aura.Market)
 		if err != nil {
 			return nil, err
 		}
@@ -72,7 +72,7 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 		msgServer := wasmkeeper.NewMsgServerImpl(up.Keepers.Cosmos.Wasm)
 		govAddr := up.Keepers.Cosmos.Wasm.GetAuthority()
 
-		contractAddr := "akash1zwv6feuzhy6a9wekh96cd57lsarmqlwxdypdsplw6zhfncqw6ftqucuysk"
+		contractAddr := "aura1zwv6feuzhy6a9wekh96cd57lsarmqlwxdypdsplw6zhfncqw6ftq6qg6an"
 
 		_, err = msgServer.StoreAndMigrateContract(cache, &wasmtypes.MsgStoreAndMigrateContract{
 			Authority:             govAddr,
@@ -85,11 +85,11 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 			return toVM, err
 		}
 
-		if err = up.Keepers.Akash.Sink.CheckBalance(cache); err != nil {
+		if err = up.Keepers.Aura.Sink.CheckBalance(cache); err != nil {
 			return nil, err
 		}
 
-		err = up.Keepers.Akash.Sink.SetParams(cache, sinktypes.DefaultParams())
+		err = up.Keepers.Aura.Sink.SetParams(cache, sinktypes.DefaultParams())
 		if err != nil {
 			return nil, err
 		}

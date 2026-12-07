@@ -1,9 +1,9 @@
 package provider
 
 import (
-	types "pkg.akt.dev/go/node/provider/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 
-	"pkg.akt.dev/node/v2/x/provider/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/provider/keeper"
 )
 
 const (

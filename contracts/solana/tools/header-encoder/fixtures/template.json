@@ -4,7 +4,7 @@
       "version": {
         "block": "11"
       },
-      "chain_id": "akash-bridge-testnetify-1",
+      "chain_id": "aura-bridge-testnetify-1",
       "height": "1664",
       "time": "2026-10-09T22:19:54.165192Z",
       "last_block_id": {

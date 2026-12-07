@@ -29,7 +29,7 @@ import { testProvider } from "./helpers";
 import { testReporterReturn } from "./reporter";
 
 // Runs on its own fresh validator after the shared genesis tests. The input
-// comes from a signed MsgSink executed and committed by the actual Akash app.
+// comes from a signed MsgSink executed and committed by the actual Aura app.
 export async function runSinkProofTests(t: TestContext, path: string) {
   const fixture: unknown = JSON.parse(readFileSync(path, "utf8"));
   assert.ok(
@@ -107,7 +107,7 @@ export async function runSinkProofTests(t: TestContext, path: string) {
     client.programId,
   )[0];
   // Deliberately trusted test checkpoint. This tests app proofs and minting;
-  // it does not authenticate an Akash header or test validator signatures.
+  // it does not authenticate an Aura header or test validator signatures.
   const clock = await provider.connection.getAccountInfo(
     web3.SYSVAR_CLOCK_PUBKEY,
   );
@@ -245,7 +245,7 @@ export async function runSinkProofTests(t: TestContext, path: string) {
   const supplyBefore = (await getMint(provider.connection, mint)).supply;
   let mintedSignature: string | undefined;
   await t.test(
-    "rejects an amount altered after the Akash commitment",
+    "rejects an amount altered after the Aura commitment",
     async () => {
       await assert.rejects(() =>
         mintRecord({ ...record, amount: record.amount + 1n }),
@@ -272,10 +272,10 @@ export async function runSinkProofTests(t: TestContext, path: string) {
     });
     assert.ok(tx?.meta && tx.meta.err === null);
     t.diagnostic(
-      `${proof.length}-byte Akash app proof; ${tx.meta.computeUnitsConsumed} Solana compute units`,
+      `${proof.length}-byte Aura app proof; ${tx.meta.computeUnitsConsumed} Solana compute units`,
     );
   });
-  await t.test("cannot mint the committed Akash deposit twice", async () => {
+  await t.test("cannot mint the committed Aura deposit twice", async () => {
     await assert.rejects(() => mintRecord(record));
     assert.equal(
       (await getAccount(provider.connection, recipientTokenAccount)).amount,
@@ -283,7 +283,7 @@ export async function runSinkProofTests(t: TestContext, path: string) {
     );
   });
   await t.test(
-    "reporters observe finalized mint and sign native Akash reports",
+    "reporters observe finalized mint and sign native Aura reports",
     async () => {
       assert.ok(mintedSignature);
       const finalized = await provider.connection.confirmTransaction(

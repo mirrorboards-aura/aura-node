@@ -11,7 +11,7 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/grpc-ecosystem/grpc-gateway/runtime"
 	"github.com/spf13/cobra"
-	mv1 "pkg.akt.dev/go/node/market/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -20,13 +20,13 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 
-	mtypes "pkg.akt.dev/go/node/market/v1beta5"
+	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 
-	akeeper "pkg.akt.dev/node/v2/x/audit/keeper"
-	ekeeper "pkg.akt.dev/node/v2/x/escrow/keeper"
-	"pkg.akt.dev/node/v2/x/market/handler"
-	"pkg.akt.dev/node/v2/x/market/keeper"
-	"pkg.akt.dev/node/v2/x/market/simulation"
+	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
+	ekeeper "github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/market/handler"
+	"github.com/mirrorboards-aura/aura-node/x/market/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/market/simulation"
 )
 
 // type check to ensure the interface is properly implemented
@@ -94,12 +94,12 @@ func (AppModuleBasic) RegisterGRPCGatewayRoutes(clientCtx client.Context, mux *r
 
 // GetQueryCmd returns the root query command of this module
 func (AppModuleBasic) GetQueryCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // GetTxCmd returns the root tx command of this module
 func (AppModuleBasic) GetTxCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // GetQueryClient returns a new query client for this module

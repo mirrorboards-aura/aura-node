@@ -46,10 +46,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/genutil"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
-	cflags "pkg.akt.dev/go/cli/flags"
-	"pkg.akt.dev/go/sdkutil"
+	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
+	"github.com/mirrorboards-aura/aura-node/app"
 )
 
 const (

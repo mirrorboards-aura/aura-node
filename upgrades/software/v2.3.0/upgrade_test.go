@@ -17,23 +17,23 @@ import (
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 
-	htypes "pkg.akt.dev/go/node/hold/v1"
-	"pkg.akt.dev/go/sdkutil"
+	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/testutil/state"
-	upgrade "pkg.akt.dev/node/v2/upgrades/software/v2.3.0"
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
-	holdkeeper "pkg.akt.dev/node/v2/x/hold/keeper"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	upgrade "github.com/mirrorboards-aura/aura-node/upgrades/software/v2.3.0"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
+	holdkeeper "github.com/mirrorboards-aura/aura-node/x/hold/keeper"
 )
 
-var akashCodec = addresscodec.NewBech32Codec(sdkutil.Bech32PrefixAccAddr)
+var auraCodec = addresscodec.NewBech32Codec(sdkutil.Bech32PrefixAccAddr)
 
 func address(t *testing.T, b byte) (sdk.AccAddress, string) {
 	t.Helper()
 
 	addr := sdk.AccAddress(bytes.Repeat([]byte{b}, 20))
-	str, err := akashCodec.BytesToString(addr)
+	str, err := auraCodec.BytesToString(addr)
 	require.NoError(t, err)
 
 	return addr, str
@@ -43,13 +43,13 @@ func TestParsePendingWallets(t *testing.T) {
 	a, aStr := address(t, 1)
 	b, bStr := address(t, 2)
 
-	wallets, err := upgrade.ParsePendingWallets([]string{aStr, bStr}, akashCodec)
+	wallets, err := upgrade.ParsePendingWallets([]string{aStr, bStr}, auraCodec)
 	require.NoError(t, err)
 	require.Equal(t, []sdk.AccAddress{a, b}, wallets)
 
 	// An upper-case address is valid on its own, so the case-variant row
 	// below fails as a duplicate of the same bytes, not as malformed input.
-	wallets, err = upgrade.ParsePendingWallets([]string{strings.ToUpper(aStr)}, akashCodec)
+	wallets, err = upgrade.ParsePendingWallets([]string{strings.ToUpper(aStr)}, auraCodec)
 	require.NoError(t, err)
 	require.Equal(t, []sdk.AccAddress{a}, wallets)
 
@@ -61,7 +61,7 @@ func TestParsePendingWallets(t *testing.T) {
 		wallets []string
 		want    string
 	}{
-		{name: "malformed", wallets: []string{aStr, "akash1bad"}, want: "pendingWallets[1]"},
+		{name: "malformed", wallets: []string{aStr, "aura1bad"}, want: "pendingWallets[1]"},
 		{name: "empty", wallets: []string{""}, want: "pendingWallets[0]"},
 		{name: "padded", wallets: []string{" " + aStr}, want: "pendingWallets[0]"},
 		{name: "duplicate", wallets: []string{bStr, aStr, aStr}, want: "pendingWallets[2] " + aStr + " duplicates pendingWallets[1]"},
@@ -71,7 +71,7 @@ func TestParsePendingWallets(t *testing.T) {
 
 	for _, tc := range invalid {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := upgrade.ParsePendingWallets(tc.wallets, akashCodec)
+			_, err := upgrade.ParsePendingWallets(tc.wallets, auraCodec)
 			require.ErrorContains(t, err, tc.want)
 		})
 	}
@@ -79,7 +79,7 @@ func TestParsePendingWallets(t *testing.T) {
 
 // preHold returns an app context that looks like the chain just before the
 // upgrade: an empty hold store and no account at the hold address.
-func preHold(t *testing.T) (*app.AkashApp, sdk.Context) {
+func preHold(t *testing.T) (*app.AuraApp, sdk.Context) {
 	t.Helper()
 
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".cache", "hold-test-homes"))
@@ -109,7 +109,7 @@ func preHold(t *testing.T) (*app.AkashApp, sdk.Context) {
 	return a, ctx
 }
 
-func holdKeys(t *testing.T, a *app.AkashApp, ctx sdk.Context) [][]byte {
+func holdKeys(t *testing.T, a *app.AuraApp, ctx sdk.Context) [][]byte {
 	t.Helper()
 
 	it := storetypes.KVStorePrefixIterator(ctx.KVStore(a.GetKey(htypes.StoreKey)), nil)
@@ -123,7 +123,7 @@ func holdKeys(t *testing.T, a *app.AkashApp, ctx sdk.Context) [][]byte {
 	return keys
 }
 
-func versionsWithoutHold(a *app.AkashApp) map[string]uint64 {
+func versionsWithoutHold(a *app.AuraApp) map[string]uint64 {
 	from := a.MM.GetVersionMap()
 	delete(from, htypes.ModuleName)
 
@@ -186,7 +186,7 @@ func TestUpgradeInstallsHold(t *testing.T) {
 	require.Len(t, added, listed, "upgrades/software/v2.3.0/pending_wallets.go must list the %d compromised wallets", listed)
 
 	// The hold store holds exactly the wallets the upgrade announced.
-	genesis, err := a.Keepers.Akash.Hold.ExportGenesis(ctx)
+	genesis, err := a.Keepers.Aura.Hold.ExportGenesis(ctx)
 	require.NoError(t, err)
 
 	stored := slices.Clone(genesis.PendingWallets)

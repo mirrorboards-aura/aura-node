@@ -36,7 +36,7 @@ pub(super) fn generate(
     }
     let set = validator::Set::without_proposer(validators);
     let block = &mut input.signed_header.header;
-    block.chain_id = "akash-scale-1".parse()?;
+    block.chain_id = "aura-scale-1".parse()?;
     block.validators_hash = set.hash();
     block.next_validators_hash = set.hash();
     block.proposer_address = set.validators()[0].address;

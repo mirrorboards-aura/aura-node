@@ -7,11 +7,11 @@ import (
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
-	atypes "pkg.akt.dev/go/node/audit/v1"
-	dbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	mvbeta "pkg.akt.dev/go/node/market/v1beta5"
-	ptypes "pkg.akt.dev/go/node/provider/v1beta4"
+	atypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
+	dbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 )
 
 type msgServer struct {
@@ -131,7 +131,7 @@ func (ms msgServer) CreateBid(goCtx context.Context, msg *mvbeta.MsgCreateBid) (
 		return &mvbeta.MsgCreateBidResponse{}, err
 	}
 
-	telemetry.IncrCounter(1.0, "akash.bids")
+	telemetry.IncrCounter(1.0, "aura.bids")
 	return &mvbeta.MsgCreateBidResponse{}, nil
 }
 
@@ -186,7 +186,7 @@ func (ms msgServer) CloseBid(goCtx context.Context, msg *mvbeta.MsgCloseBid) (*m
 
 	_ = ms.keepers.Escrow.PaymentClose(ctx, lease.ID.ToEscrowPaymentID())
 
-	telemetry.IncrCounter(1.0, "akash.order_closed")
+	telemetry.IncrCounter(1.0, "aura.order_closed")
 
 	return &mvbeta.MsgCloseBidResponse{}, nil
 }

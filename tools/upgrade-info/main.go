@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	utilcli "pkg.akt.dev/node/v2/util/cli"
+	utilcli "github.com/mirrorboards-aura/aura-node/util/cli"
 )
 
 func main() {

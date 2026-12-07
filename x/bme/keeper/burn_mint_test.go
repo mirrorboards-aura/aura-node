@@ -10,13 +10,13 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"pkg.akt.dev/go/sdkutil"
-	"pkg.akt.dev/go/testutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	types "pkg.akt.dev/go/node/bme/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
 
-	"pkg.akt.dev/node/v2/testutil/state"
-	"pkg.akt.dev/node/v2/x/bme/keeper"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	"github.com/mirrorboards-aura/aura-node/x/bme/keeper"
 )
 
 type bmeSuite struct {

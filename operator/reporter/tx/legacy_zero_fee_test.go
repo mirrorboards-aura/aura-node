@@ -12,17 +12,17 @@ import (
 	"github.com/gagliardetto/solana-go"
 	"github.com/stretchr/testify/require"
 
-	"pkg.akt.dev/node/v2/operator/reporter/config"
-	aktsolana "pkg.akt.dev/node/v2/operator/reporter/solana"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/config"
+	aktsolana "github.com/mirrorboards-aura/aura-node/operator/reporter/solana"
 )
 
 // This is offline signing with a disposable test signer, not native simulation or admission.
 func TestLegacyFixedFeeTransactionShape(t *testing.T) {
 	s := testSigner(t)
 	input := map[string]any{
-		"akashRpc":          "http://127.0.0.1:1",
+		"auraRpc":          "http://127.0.0.1:1",
 		"solanaRpc":         "http://127.0.0.1:1",
-		"akashChainId":      testChainID,
+		"auraChainId":      testChainID,
 		"reporter":          s.Address().String(),
 		"solanaGenesisHash": solana.TokenProgramID.String(),
 		"programId":         solana.TokenProgramID.String(),

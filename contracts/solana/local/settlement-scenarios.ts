@@ -9,7 +9,7 @@ import {
   Sink_Params as Params,
   Sink_Status as Status,
   type Observation,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import type { DeliverTxResponse } from "@cosmjs/stargate";
 import { AnchorProvider, Wallet, web3 } from "@coral-xyz/anchor";
 import {
@@ -20,7 +20,7 @@ import {
 } from "@solana/spl-token";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import type { AkashClient } from "../reporter/akash";
+import type { AuraClient } from "../reporter/aura";
 import { planOutcome, reportedObservations } from "../reporter/policy";
 import { SolanaObserver, decodeRecord } from "../reporter/solana";
 import { sinkIdParts, type SinkId } from "../shared/id";
@@ -65,7 +65,7 @@ export async function refundCapScenario({
   prepare: () => Promise<{ id: SinkId; challengeEnd: bigint }>;
   state: () => Promise<
     Pick<
-      Awaited<ReturnType<AkashClient["state"]>>,
+      Awaited<ReturnType<AuraClient["state"]>>,
       "epoch" | "time" | "refundUsage"
     >
   >;
@@ -124,13 +124,13 @@ async function main() {
   const mint = pda("mint");
   const payer = relay.wallet.wallet.payer;
   assert.ok(payer);
-  const original = (await relay.akash.state()).params;
+  const original = (await relay.aura.state()).params;
   const observer = new SolanaObserver(relay.wallet.connection, {
     genesisHash: await relay.wallet.connection.getGenesisHash(),
     programId: PROGRAM_ID,
     mint,
     // Unpinned: follows the light client the bridge names.
-    akashChainId: CHAIN,
+    auraChainId: CHAIN,
     maxAgeSeconds: 60,
   });
   const results: object[] = [];
@@ -159,7 +159,7 @@ async function main() {
     assert.equal(tx.code, 0, `deposit failed: ${tx.rawLog}`);
     const responseId = sinkResponseId(tx.msgResponses);
     const id = responseId;
-    const receipt = await relay.akash.transfer(responseId, tx.height);
+    const receipt = await relay.aura.transfer(responseId, tx.height);
     assert.ok(receipt?.settlement);
     assert.equal(receipt.status, Status.STATUS_TRANSFER_PENDING);
     const record = decodeRecord(receipt);
@@ -171,10 +171,10 @@ async function main() {
     return id;
   }
   async function relayDeposit(id: SinkId) {
-    const record = decodeRecord((await relay.akash.snapshot(id)).transfer);
-    while ((await relay.akash.state()).height <= Number(record.height) + 1)
+    const record = decodeRecord((await relay.aura.snapshot(id)).transfer);
+    while ((await relay.aura.state()).height <= Number(record.height) + 1)
       await sleep(500);
-    const target = (await relay.akash.state()).height - 1;
+    const target = (await relay.aura.state()).height - 1;
     await relay.update(target);
     await relay.relay(id, target);
     const status = await relay.program.account.transferStatus.fetch(
@@ -189,7 +189,7 @@ async function main() {
   async function report(index: number, id: SinkId) {
     const signer = await cosmosWallet(`reporter${index}`);
     const address = (await signer.getAccounts())[0].address;
-    const snapshot = await relay.akash.snapshot(id);
+    const snapshot = await relay.aura.snapshot(id);
     const own = snapshot.transfer.settlement?.votes.find(
       (v) => v.reporter === address,
     )?.observation;
@@ -199,7 +199,7 @@ async function main() {
       own,
     );
     const plan = planOutcome(address, snapshot, observed);
-    const submit = relay.akash.broadcaster(signer, address, {
+    const submit = relay.aura.broadcaster(signer, address, {
       amount: "12500",
       gas: "500000",
     });
@@ -209,25 +209,25 @@ async function main() {
   async function settleMint(id: SinkId) {
     for (let i = 0; i < 3; i++) await report(i, id);
     assert.equal(
-      (await relay.akash.snapshot(id)).transfer.status,
+      (await relay.aura.snapshot(id)).transfer.status,
       Status.STATUS_MINTED,
     );
-    const receipt = await relay.akash.transfer(
+    const receipt = await relay.aura.transfer(
       id,
-      (await relay.akash.state()).height,
+      (await relay.aura.state()).height,
     );
     assert.equal(receipt?.status, Status.STATUS_MINTED);
   }
   async function falseVoid(index: number, id: SinkId) {
     const signer = await cosmosSigner(`reporter${index}`);
-    const snapshot = await relay.akash.snapshot(id);
+    const snapshot = await relay.aura.snapshot(id);
     assert.ok(snapshot.transfer.settlement);
     try {
       const tx = await signer.client.signAndBroadcast(
         signer.address,
         [
           {
-            typeUrl: "/akash.sink.v1.MsgReportOutcome",
+            typeUrl: "/aura.sink.v1.MsgReportOutcome",
             value: {
               reporter: signer.address,
               id: sinkIdParts(id),
@@ -258,7 +258,7 @@ async function main() {
           signer.address,
           [
             {
-              typeUrl: "/akash.sink.v1.MsgFinalizeRefund",
+              typeUrl: "/aura.sink.v1.MsgFinalizeRefund",
               value: { executor: signer.address, id: sinkIdParts(id) },
             },
           ],
@@ -269,7 +269,7 @@ async function main() {
       } else {
         const tx = await send();
         assert.equal(tx.code, 0, tx.rawLog);
-        const receipt = await relay.akash.transfer(id, tx.height);
+        const receipt = await relay.aura.transfer(id, tx.height);
         assert.equal(receipt?.status, Status.STATUS_REFUNDED);
       }
     } finally {
@@ -281,7 +281,7 @@ async function main() {
     decision: Decision,
     observation?: Observation,
   ) {
-    const before = (await relay.akash.snapshot(id)).transfer.settlement;
+    const before = (await relay.aura.snapshot(id)).transfer.settlement;
     assert.ok(before);
     const common = {
       authority: governanceAddress,
@@ -292,12 +292,12 @@ async function main() {
     const message =
       decision === Decision.DECISION_RESTART
         ? {
-            typeUrl: "/akash.sink.v1.MsgRestartTransfer",
+            typeUrl: "/aura.sink.v1.MsgRestartTransfer",
             value: MsgRestartTransfer.encode(common).finish(),
           }
         : decision === Decision.DECISION_CONFIRM_MINT
           ? {
-              typeUrl: "/akash.sink.v1.MsgConfirmMint",
+              typeUrl: "/aura.sink.v1.MsgConfirmMint",
               value: MsgConfirmMint.encode({
                 ...common,
                 evidence: observation && {
@@ -307,7 +307,7 @@ async function main() {
               }).finish(),
             }
           : {
-              typeUrl: "/akash.sink.v1.MsgConfirmVoid",
+              typeUrl: "/aura.sink.v1.MsgConfirmVoid",
               value: MsgConfirmVoid.encode({
                 ...common,
                 evidence: observation && {
@@ -320,7 +320,7 @@ async function main() {
       "Resolve local sink reporter dispute",
       [message],
       async () =>
-        (await relay.akash.snapshot(id)).transfer.settlement?.round ===
+        (await relay.aura.snapshot(id)).transfer.settlement?.round ===
         before.round + 1n,
     );
   }
@@ -329,7 +329,7 @@ async function main() {
       "Set local sink refund test limits",
       [
         {
-          typeUrl: "/akash.sink.v1.MsgUpdateParams",
+          typeUrl: "/aura.sink.v1.MsgUpdateParams",
           value: MsgUpdateParams.encode({
             authority: governanceAddress,
             params: value,
@@ -337,7 +337,7 @@ async function main() {
         },
       ],
       async () => {
-        const live = (await relay.akash.state()).params;
+        const live = (await relay.aura.state()).params;
         return (
           coinAmount(live.maxAmountPerTransfer) ===
             coinAmount(value.maxAmountPerTransfer) &&
@@ -348,7 +348,7 @@ async function main() {
   }
   try {
     assert.equal(
-      (await relay.akash.state()).totals.pendingCount,
+      (await relay.aura.state()).totals.pendingCount,
       0n,
       "finish prior scenarios first",
     );
@@ -360,7 +360,7 @@ async function main() {
     const offline = await deposit(5_000_000n, recipient.publicKey);
     await relayDeposit(offline);
     assert.equal(
-      (await relay.akash.snapshot(offline)).transfer.status,
+      (await relay.aura.snapshot(offline)).transfer.status,
       Status.STATUS_TRANSFER_PENDING,
     );
     let view = await reconcile();
@@ -382,7 +382,7 @@ async function main() {
     await report(0, offline);
     await report(1, offline);
     assert.equal(
-      (await relay.akash.snapshot(offline)).transfer.status,
+      (await relay.aura.snapshot(offline)).transfer.status,
       Status.STATUS_TRANSFER_PENDING,
     );
     await report(2, offline);
@@ -398,17 +398,17 @@ async function main() {
     const vetoed = await deposit(1_000_000n);
     for (let i = 0; i < 3; i++) await falseVoid(i, vetoed);
     assert.equal(
-      (await relay.akash.snapshot(vetoed)).transfer.status,
+      (await relay.aura.snapshot(vetoed)).transfer.status,
       Status.STATUS_REFUND_PENDING,
     );
     await report(3, vetoed); // The independent fourth reporter sees no Solana status and vetoes.
     assert.equal(
-      (await relay.akash.snapshot(vetoed)).transfer.settlement?.hold,
+      (await relay.aura.snapshot(vetoed)).transfer.settlement?.hold,
       Hold.HOLD_VETO,
     );
-    const vetoedReceipt = await relay.akash.transfer(
+    const vetoedReceipt = await relay.aura.transfer(
       vetoed,
-      (await relay.akash.state()).height,
+      (await relay.aura.state()).height,
     );
     assert.equal(vetoedReceipt?.status, Status.STATUS_REFUND_PENDING);
     assert.equal(vetoedReceipt.settlement?.hold, Hold.HOLD_VETO);
@@ -434,7 +434,7 @@ async function main() {
 
     await falseVoid(0, offline);
     assert.equal(
-      (await relay.akash.snapshot(offline)).transfer.settlement?.hold,
+      (await relay.aura.snapshot(offline)).transfer.settlement?.hold,
       Hold.HOLD_CONFLICT,
     );
     await finalize(
@@ -442,13 +442,13 @@ async function main() {
       /refund needs current authorization without a hold: invalid settlement/,
     );
     const actual = await observer.observe(
-      decodeRecord((await relay.akash.snapshot(offline)).transfer),
+      decodeRecord((await relay.aura.snapshot(offline)).transfer),
     );
     assert.equal(actual.kind, "resolved");
     assert.ok(actual.kind === "resolved");
     await resolve(offline, Decision.DECISION_CONFIRM_MINT, actual.observation);
     assert.equal(
-      (await relay.akash.snapshot(offline)).transfer.settlement?.hold,
+      (await relay.aura.snapshot(offline)).transfer.settlement?.hold,
       Hold.HOLD_NONE,
     );
     await record({
@@ -473,7 +473,7 @@ async function main() {
       web3.Keypair.generate(),
     );
     const { refunds, epoch } = await refundCapScenario({
-      state: () => relay.akash.state(),
+      state: () => relay.aura.state(),
       setCap: async (amount) => {
         await params(
           Params.fromPartial({
@@ -487,12 +487,12 @@ async function main() {
         const id = await deposit(2_000_000n, tokenAccount);
         await relayDeposit(id);
         for (let r = 0; r < 3; r++) await report(r, id);
-        const until = (await relay.akash.snapshot(id)).transfer.settlement
+        const until = (await relay.aura.snapshot(id)).transfer.settlement
           ?.challengeEnd;
         assert.ok(until);
-        const challenged = await relay.akash.transfer(
+        const challenged = await relay.aura.transfer(
           id,
-          (await relay.akash.state()).height,
+          (await relay.aura.state()).height,
         );
         assert.equal(challenged?.status, Status.STATUS_REFUND_PENDING);
         assert.ok(challenged.settlement?.challengeEnd === until);
@@ -524,11 +524,11 @@ async function main() {
 
     const unfunded = await deposit(1_000_000n);
     const native = decodeRecord(
-      (await relay.akash.snapshot(unfunded)).transfer,
+      (await relay.aura.snapshot(unfunded)).transfer,
     );
-    while ((await relay.akash.state()).height <= Number(native.height) + 1)
+    while ((await relay.aura.state()).height <= Number(native.height) + 1)
       await sleep(500);
-    const proofHeight = (await relay.akash.state()).height - 1;
+    const proofHeight = (await relay.aura.state()).height - 1;
     await relay.update(proofHeight);
     const rescue = web3.Keypair.generate();
     await save(join(ROOT, "payer-rescue.json"), Array.from(rescue.secretKey));
@@ -562,7 +562,7 @@ async function main() {
         null,
       );
       assert.equal(
-        (await relay.akash.snapshot(unfunded)).transfer.status,
+        (await relay.aura.snapshot(unfunded)).transfer.status,
         Status.STATUS_TRANSFER_PENDING,
       );
       assert.equal(

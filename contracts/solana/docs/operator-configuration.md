@@ -18,7 +18,7 @@ not automatically forwarded into the service.
 | `OPERATOR_UID`     | `10001`            | Container user; must own the key and relayer state, and be able to read the reporter home           |
 | `OPERATOR_GID`     | `10001`            | Container group                                                                                     |
 | `OPERATOR_HOME`    | Required, reporter | Existing host directory mounted read-only at `/home/akt-reporter`                                   |
-| `OPERATOR_NETWORK` | `mainnet`, relayer | `mainnet` requires Akash mainnet and Solana mainnet-beta; `testnet` rejects both mainnet identities |
+| `OPERATOR_NETWORK` | `mainnet`, relayer | `mainnet` requires Aura mainnet and Solana mainnet-beta; `testnet` rejects both mainnet identities |
 | `OPERATOR_CONFIG`  | Required, relayer  | Absolute host path to the existing JSON config; mounted read-only                                   |
 | `OPERATOR_KEY`     | Required, relayer  | Absolute host path to the existing `0600` key; mounted read-only at `/run/keys/key`                 |
 | `OPERATOR_STATE`   | Required, relayer  | Existing writable host directory mounted at `/data`; retain across upgrades                         |
@@ -46,7 +46,7 @@ for the mapping from the TypeScript reporter's JSON fields.
   is its output with the defaults.
 - **Flags.** Every key below is a flag of the same name, for example
   `--solana.rpc`. The logging flags `--log_level`, `--log_format plain|json`,
-  `--log_color` and `--log_timestamp` match `akash`. Logs go to stderr; stdout
+  `--log_color` and `--log_timestamp` match `aura`. Logs go to stderr; stdout
   carries only events.
 - **Environment.** Add the prefix `AKT_REPORTER_` and replace `.` and `-` with
   `_`: `solana.rpc` is `AKT_REPORTER_SOLANA_RPC`. An empty value is ignored.
@@ -63,7 +63,7 @@ for the mapping from the TypeScript reporter's JSON fields.
 | --------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `network`                                           | `mainnet`                   | `mainnet` or `testnet` (see [validation](#validation))                                                  |
 | `broadcast`                                         | `false`                     | `false` means preview                                                                                   |
-| `reporter`                                          | required                    | Canonical lowercase `akash1…` address of 20 bytes                                                       |
+| `reporter`                                          | required                    | Canonical lowercase `aura1…` address of 20 bytes                                                       |
 | `chain-id`                                          | required                    |                                                                                                         |
 | `node`                                              | `tcp://localhost:26657`     | `tcp`, `http` or `https`; no credentials in the URL                                                     |
 | `grpc-addr`                                         | `localhost:9090`            | `host:port`                                                                                             |
@@ -87,7 +87,7 @@ for the mapping from the TypeScript reporter's JSON fields.
 | `scan.audit-per-scan`                               | `100`                       | 1 to 10,000                                                                                             |
 | `scan.page-size`                                    | `500`                       | 1 to 5,000                                                                                              |
 | `scan.workers`                                      | `16`                        | 1 to 256                                                                                                |
-| `scan.akash-concurrency`                            | `32`                        | 1 to 256                                                                                                |
+| `scan.aura-concurrency`                            | `32`                        | 1 to 256                                                                                                |
 | `scan.solana-concurrency`                           | `8`                         | 1 to 64                                                                                                 |
 | `scan.block-concurrency`                            | `2`                         | 1 to 16                                                                                                 |
 | `tx.max-gas`                                        | `20000000`                  | 1 to 20,000,000; a lower positive block max gas of the chain caps it further                            |
@@ -120,7 +120,7 @@ for both nodes. `scan.interval` is the wait between passes of `start`.
 
 `check` validates offline and prints
 `Configuration valid. No RPC request or transaction sent.` `start` and `scan` then
-connect to both Akash endpoints and verify that they reach one node.
+connect to both Aura endpoints and verify that they reach one node.
 `init` writes the file even when it breaks a rule, because a fresh file has its
 required keys empty, and prints every rule the file does not yet satisfy.
 
@@ -128,13 +128,13 @@ required keys empty, and prints every rule the file does not yet satisfy.
 
 | Field                | Requirement                                                        |
 | -------------------- | ------------------------------------------------------------------ |
-| `akashRpc`           | HTTP(S) CometBFT endpoint with proofs and historical state         |
-| `akashChainId`       | Exact expected chain identity                                      |
+| `auraRpc`           | HTTP(S) CometBFT endpoint with proofs and historical state         |
+| `auraChainId`       | Exact expected chain identity                                      |
 | `solanaRpc`          | HTTP(S) endpoint with finalized history                            |
 | `solanaGenesisHash`  | Exact expected cluster genesis hash                                |
 | `programId`          | Deployed AKT program ID                                            |
 | `lightClientProgram` | Optional pin; omitted means follow the AKT bridge's current client |
-| `maxAgeSeconds`      | Maximum age of Akash state; relayer default 60                     |
+| `maxAgeSeconds`      | Maximum age of Aura state; relayer default 60                     |
 | `pollSeconds`        | Poll interval; relayer default 3                                   |
 
 ## Relayer JSON fields

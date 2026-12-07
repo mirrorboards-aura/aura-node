@@ -1,11 +1,11 @@
 include $(abspath $(CURDIR)/../../make/init.mk)
 
-ifeq ($(AKASH_RUN_NAME),)
-$(error "AKASH_RUN_NAME is not set")
+ifeq ($(AURA_RUN_NAME),)
+$(error "AURA_RUN_NAME is not set")
 endif
 
-ifeq ($(AKASH_RUN_DIR),)
-$(error "AKASH_RUN_DIR is not set")
+ifeq ($(AURA_RUN_DIR),)
+$(error "AURA_RUN_DIR is not set")
 endif
 
 ifneq ($(AURA_HOME),)
@@ -22,8 +22,8 @@ endif
 .PHONY: aura
 aura:
 ifneq ($(SKIP_BUILD), true)
-	make -C $(AKASH_ROOT) aura
-	make -C $(AKASH_ROOT) docker-image
+	make -C $(AURA_ROOT) aura
+	make -C $(AURA_ROOT) docker-image
 endif
 
 .PHONY: bins

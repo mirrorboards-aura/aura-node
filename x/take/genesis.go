@@ -3,9 +3,9 @@ package take
 import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	types "pkg.akt.dev/go/node/take/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/take/v1"
 
-	"pkg.akt.dev/node/v2/x/take/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/take/keeper"
 )
 
 // ValidateGenesis does validation check of the Genesis and return error incase of failure

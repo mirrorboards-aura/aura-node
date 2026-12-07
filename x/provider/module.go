@@ -18,12 +18,12 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 
-	types "pkg.akt.dev/go/node/provider/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 
-	mkeeper "pkg.akt.dev/node/v2/x/market/keeper"
-	"pkg.akt.dev/node/v2/x/provider/handler"
-	"pkg.akt.dev/node/v2/x/provider/keeper"
-	"pkg.akt.dev/node/v2/x/provider/simulation"
+	mkeeper "github.com/mirrorboards-aura/aura-node/x/market/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/provider/handler"
+	"github.com/mirrorboards-aura/aura-node/x/provider/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/provider/simulation"
 )
 
 // type check to ensure the interface is properly implemented
@@ -94,12 +94,12 @@ func (AppModuleBasic) RegisterGRPCGatewayRoutes(clientCtx client.Context, mux *r
 
 // GetQueryCmd returns the root query command of this module
 func (AppModuleBasic) GetQueryCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // GetTxCmd returns the transaction commands for this module
 func (AppModuleBasic) GetTxCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // NewAppModule creates a new AppModule object

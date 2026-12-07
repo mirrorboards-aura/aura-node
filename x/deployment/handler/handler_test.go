@@ -19,23 +19,23 @@ import (
 	authzkeeper "github.com/cosmos/cosmos-sdk/x/authz/keeper"
 	distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
 
-	"pkg.akt.dev/go/node/deployment/v1"
-	dvbeta "pkg.akt.dev/go/node/deployment/v1beta4"
-	emodule "pkg.akt.dev/go/node/escrow/module"
-	ev1 "pkg.akt.dev/go/node/escrow/v1"
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	deposit "pkg.akt.dev/go/node/types/deposit/v1"
-	"pkg.akt.dev/go/sdkutil"
-	"pkg.akt.dev/go/testutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
+	ev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/testutil"
 
-	cmocks "pkg.akt.dev/node/v2/testutil/cosmos/mocks"
-	"pkg.akt.dev/node/v2/testutil/state"
-	bmemodule "pkg.akt.dev/node/v2/x/bme"
-	"pkg.akt.dev/node/v2/x/deployment/handler"
-	dimports "pkg.akt.dev/node/v2/x/deployment/imports"
-	"pkg.akt.dev/node/v2/x/deployment/keeper"
-	ehandler "pkg.akt.dev/node/v2/x/escrow/handler"
-	mkeeper "pkg.akt.dev/node/v2/x/market/keeper"
+	cmocks "github.com/mirrorboards-aura/aura-node/testutil/cosmos/mocks"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	bmemodule "github.com/mirrorboards-aura/aura-node/x/bme"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/handler"
+	dimports "github.com/mirrorboards-aura/aura-node/x/deployment/imports"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper"
+	ehandler "github.com/mirrorboards-aura/aura-node/x/escrow/handler"
+	mkeeper "github.com/mirrorboards-aura/aura-node/x/market/keeper"
 )
 
 type testSuite struct {
@@ -648,7 +648,7 @@ func TestFundedDeployment(t *testing.T) {
 		bkeeper.
 			On("SendCoinsFromModuleToModule", mock.Anything, emodule.ModuleName, distrtypes.ModuleName, sdk.Coins{sdk.NewInt64Coin(depositMsg.Deposit.Amount.Denom, 10_000)}).
 			Return(nil).Once().
-			On("SendCoinsFromModuleToAccount", mock.Anything, emodule.ModuleName, mock.Anything, sdk.NewCoins(testutil.AkashCoin(t, 490_000))).
+			On("SendCoinsFromModuleToAccount", mock.Anything, emodule.ModuleName, mock.Anything, sdk.NewCoins(testutil.AuraCoin(t, 490_000))).
 			Return(nil).Once()
 	})
 

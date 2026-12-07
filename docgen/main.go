@@ -5,12 +5,12 @@ import (
 	"os"
 
 	"github.com/spf13/cobra/doc"
-	root "pkg.akt.dev/node/v2/cmd/aura/cmd"
+	root "github.com/mirrorboards-aura/aura-node/cmd/aura/cmd"
 )
 
 func main() {
 	if len(os.Args) != 2 {
-		fmt.Fprint(os.Stderr, "Usage is:\n\takash_docgen <output path>\n")
+		fmt.Fprint(os.Stderr, "Usage is:\n\taura_docgen <output path>\n")
 		os.Exit(1)
 	}
 	outputPath := os.Args[1]

@@ -7,13 +7,13 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"pkg.akt.dev/go/cli"
-	clitestutil "pkg.akt.dev/go/cli/testutil"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
+	clitestutil "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/testutil"
 
 	sdktestutil "github.com/cosmos/cosmos-sdk/testutil"
-	types "pkg.akt.dev/go/node/provider/v1beta4"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 
-	"pkg.akt.dev/node/v2/testutil"
+	"github.com/mirrorboards-aura/aura-node/testutil"
 )
 
 type providerGRPCRestTestSuite struct {
@@ -81,13 +81,13 @@ func (s *providerGRPCRestTestSuite) TestGetProviders() {
 	}{
 		{
 			"get providers without pagination",
-			fmt.Sprintf("%s/akash/provider/v1beta4/providers", val.APIAddress),
+			fmt.Sprintf("%s/aura/provider/v1beta4/providers", val.APIAddress),
 			provider,
 			1,
 		},
 		{
 			"get providers with pagination",
-			fmt.Sprintf("%s/akash/provider/v1beta4/providers?pagination.offset=2", val.APIAddress),
+			fmt.Sprintf("%s/aura/provider/v1beta4/providers?pagination.offset=2", val.APIAddress),
 			types.Provider{},
 			0,
 		},
@@ -125,19 +125,19 @@ func (s *providerGRPCRestTestSuite) TestGetProvider() {
 	}{
 		{
 			"get provider with empty input",
-			fmt.Sprintf("%s/akash/provider/v1beta4/providers/%s", val.APIAddress, ""),
+			fmt.Sprintf("%s/aura/provider/v1beta4/providers/%s", val.APIAddress, ""),
 			true,
 			types.Provider{},
 		},
 		{
 			"get provider with invalid input",
-			fmt.Sprintf("%s/akash/provider/v1beta4/providers/%s", val.APIAddress, "hellohai"),
+			fmt.Sprintf("%s/aura/provider/v1beta4/providers/%s", val.APIAddress, "hellohai"),
 			true,
 			types.Provider{},
 		},
 		{
 			"valid get provider request",
-			fmt.Sprintf("%s/akash/provider/v1beta4/providers/%s", val.APIAddress, provider.Owner),
+			fmt.Sprintf("%s/aura/provider/v1beta4/providers/%s", val.APIAddress, provider.Owner),
 			false,
 			provider,
 		},

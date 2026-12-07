@@ -32,5 +32,5 @@ sed -i.bak 's/timeout_propose = "3s"/timeout_propose = "1s"/g' ~/.aura/config/co
 sed -i.bak 's/index_all_keys = false/index_all_keys = true/g' ~/.aura/config/config.toml
 rm -f ~/.aura/config/config.toml.bak
 
-# Start the akash
+# Start the aura
 aura start --pruning=nothing

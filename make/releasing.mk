@@ -40,8 +40,8 @@ $(AURA): wasmvm-libs
 aura: $(AURA)
 
 .PHONY: aura_docgen
-aura_docgen: $(AKASH_DEVCACHE)
-	$(GO_BUILD) $(BUILD_FLAGS) -o $(AKASH_DEVCACHE_BIN)/aura_docgen ./docgen
+aura_docgen: $(AURA_DEVCACHE)
+	$(GO_BUILD) $(BUILD_FLAGS) -o $(AURA_DEVCACHE_BIN)/aura_docgen ./docgen
 
 .PHONY: install
 install: wasmvm-libs
@@ -81,7 +81,7 @@ goreleaser: wasmvm-libs build-contracts
 		-e GOPATH=/go \
 		-v /var/run/docker.sock:/var/run/docker.sock \
 		-v $(GOPATH):/go \
-		-v $(AKASH_ROOT):/go/src/$(GORELEASER_MOD_MOUNT) \
+		-v $(AURA_ROOT):/go/src/$(GORELEASER_MOD_MOUNT) \
 		-w /go/src/$(GORELEASER_MOD_MOUNT) \
 		$(GORELEASER_IMAGE) \
 		-f "$(GORELEASER_CONFIG)" \

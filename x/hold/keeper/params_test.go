@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	types "pkg.akt.dev/go/node/hold/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 )
 
 func requireParams(t *testing.T, env *testEnv, want types.Params) {
@@ -25,12 +25,12 @@ func TestSetParams(t *testing.T) {
 	// A mistyped proposal fails instead of silently allowing nothing. Every
 	// entry is checked before anything is stored.
 	for _, msgs := range [][]string{
-		{"/akash.hold.v1.MsgNope"},
-		{"/cosmos.bank.v1beta1.MsgSend", "/akash.hold.v1.MsgNope"},
+		{"/aura.hold.v1.MsgNope"},
+		{"/cosmos.bank.v1beta1.MsgSend", "/aura.hold.v1.MsgNope"},
 	} {
 		err := env.k.SetParams(env.ctx, types.Params{AllowedMsgs: msgs})
 		require.ErrorIs(t, err, types.ErrInvalidParam, msgs)
-		require.ErrorContains(t, err, "/akash.hold.v1.MsgNope is not a registered message")
+		require.ErrorContains(t, err, "/aura.hold.v1.MsgNope is not a registered message")
 		requireParams(t, env, types.DefaultParams())
 	}
 

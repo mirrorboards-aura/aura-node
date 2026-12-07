@@ -8,8 +8,8 @@ import (
 	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	epochstypes "pkg.akt.dev/go/node/epochs/v1beta1"
-	types "pkg.akt.dev/go/node/oracle/v2"
+	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
 )
 
 var _ epochstypes.EpochHooks = &keeper{}

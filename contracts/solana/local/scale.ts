@@ -131,7 +131,7 @@ async function testPrune(
   await update(4, 3);
   await update(5, 4);
   await waitExpired(1);
-  await assertClientActive(wallet, client, "akash-scale-1");
+  await assertClientActive(wallet, client, "aura-scale-1");
   const outsiderKey = web3.Keypair.generate();
   await wallet.sendAndConfirm(
     new web3.Transaction().add(
@@ -155,7 +155,7 @@ async function testPrune(
   );
   results.rejectsWithoutRole = true;
   results.prunedWhileActiveLamports = await pruned(1);
-  await assertClientActive(wallet, client, "akash-scale-1");
+  await assertClientActive(wallet, client, "aura-scale-1");
   await assert.rejects(
     () =>
       client.methods
@@ -703,7 +703,7 @@ async function testLatestHeight(
     ).consensusState,
     older.consensus,
   );
-  await assertClientActive(wallet, client, "akash-scale-1");
+  await assertClientActive(wallet, client, "aura-scale-1");
   return {
     passed: true,
     latestAfterNewer: 5,
@@ -976,7 +976,7 @@ async function main() {
     await client.methods
       .initialize(
         {
-          chainId: "akash-scale-1",
+          chainId: "aura-scale-1",
           trustLevelNumerator: new BN(1),
           trustLevelDenominator: new BN(3),
           trustingPeriod: new BN(

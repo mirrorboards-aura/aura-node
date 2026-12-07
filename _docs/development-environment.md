@@ -3,7 +3,7 @@
 ## Install dependencies
 ### macOS
 
-> **WARNING**: macOS uses ancient version of the `make`. Akash's environment uses some tricks available in `make 4`.
+> **WARNING**: macOS uses ancient version of the `make`. Aura's environment uses some tricks available in `make 4`.
 We recommend use homebrew to installs most up-to-date version of the `make`. Keep in mind `make` is keg-only, and you'll need manually add its location to the `PATH`.
 Make sure homebrew's make path takes precedence of `/usr/bin`
 
@@ -25,7 +25,7 @@ sudo apt install -y jq curl wget build-essentials ca-certificates npm direnv gcc
 
 ## Direnv
 
-Both [akash](https://github.com/akash-network/node) [provider-services](https://github.com/akash-network/provider) are extensively using `direnv` to set up and seamlessly update environment
+Both [aura](https://github.com/akash-network/node) [provider-services](https://github.com/mirrorboards-aura/aura-provider) are extensively using `direnv` to set up and seamlessly update environment
 while traversing across various directories. It is especially handy for running `provider-services` examples.
 
 > [!WARNING]
@@ -37,7 +37,7 @@ To do so use following template to edit `${XDG_CONFIG_HOME:-$HOME/.config}/diren
 ```toml
 [whitelist]
 prefix = [
-    "<path to akash sources>",
+    "<path to aura sources>",
     "<path to provider-services sources>"
 ]
 ```
@@ -45,7 +45,7 @@ prefix = [
 ## Cache
 
 Build environment will create `.cache` directory in the root of source-tree. We use it to install specific versions of temporary build tools. Refer to `make/setup-cache.mk` for exact list.
-It is possible to set custom path to `.cache` with `AKASH_DEVCACHE` environment variable.
+It is possible to set custom path to `.cache` with `AURA_DEVCACHE` environment variable.
 
 All tools are referred as `makefile targets` and set as dependencies thus installed (to `.cache/bin`) only upon necessity.
 For example `protoc` installed only when `proto-gen` target called.
@@ -68,18 +68,18 @@ Following are added to `make/init.mk`
     ```makefile
     MODVENDOR_VERSION                  ?= v0.3.0
     ```
-2. Add variable tracking version file `<NAME>_VERSION_FILE := $(AKASH_DEVCACHE_VERSIONS)/<tool>/$(<TOOL>)` to the `# ==== Build tools version tracking ====` section
+2. Add variable tracking version file `<NAME>_VERSION_FILE := $(AURA_DEVCACHE_VERSIONS)/<tool>/$(<TOOL>)` to the `# ==== Build tools version tracking ====` section
     ```makefile
-    MODVENDOR_VERSION_FILE             := $(AKASH_DEVCACHE_VERSIONS)/modvendor/$(MODVENDOR)
+    MODVENDOR_VERSION_FILE             := $(AURA_DEVCACHE_VERSIONS)/modvendor/$(MODVENDOR)
     ```
 3. Add variable referencing executable to the `# ==== Build tools executables ====` section
     ```makefile
-    MODVENDOR                          := $(AKASH_DEVCACHE_VERSIONS)/bin/modvendor
+    MODVENDOR                          := $(AURA_DEVCACHE_VERSIONS)/bin/modvendor
     ```
 
 4. Add installation rules. Following template is used followed by the example
     ```makefile
-    $(<TOOL>_VERSION_FILE): $(AKASH_DEVCACHE)
+    $(<TOOL>_VERSION_FILE): $(AURA_DEVCACHE)
     	@echo "installing <tool> $(<TOOL>_VERSION) ..."
     	rm -f $(<TOOL>)      # remove current binary if exists
     	# installation procedure depends on distribution type. Check make/setup-cache.mk for various examples
@@ -92,10 +92,10 @@ Following are added to `make/init.mk`
     Following are added to `make/setup-cache.mk`
 
     ```makefile
-    $(MODVENDOR_VERSION_FILE): $(AKASH_DEVCACHE)
+    $(MODVENDOR_VERSION_FILE): $(AURA_DEVCACHE)
     	@echo "installing modvendor $(MODVENDOR_VERSION) ..."
     	rm -f $(MODVENDOR)
-    	GOBIN=$(AKASH_DEVCACHE_BIN) $(GO) install github.com/goware/modvendor@$(MODVENDOR_VERSION)
+    	GOBIN=$(AURA_DEVCACHE_BIN) $(GO) install github.com/goware/modvendor@$(MODVENDOR_VERSION)
     	rm -rf "$(dir $@)"
     	mkdir -p "$(dir $@)"
     	touch $@
@@ -104,12 +104,12 @@ Following are added to `make/init.mk`
 
 ## Releasing
 
-With following release instructions Akash Network team attempted to unify build and release processes:
+With following release instructions Aura Network team attempted to unify build and release processes:
 - reproducible builds
 - correct Go toolchains and CGO environment (required for Ledger devices support)
 
 Build is performed by [Goreleaser-cross](https://github.com/goreleaser/goreleaser-cross).
-This project was created and is maintained by [Akash Network](https://github.com/akash-network) core member @troian, and it solves cross-compilation for Golang project with CGO on various hosts for various platforms.
+This project was created and is maintained by [Aura Network](https://github.com/akash-network) core member @troian, and it solves cross-compilation for Golang project with CGO on various hosts for various platforms.
 
 > [!CAUTION]
 > The goreleaser-cross image is roughly 7GB in size. You've been warned!

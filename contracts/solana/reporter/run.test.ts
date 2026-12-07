@@ -20,9 +20,9 @@ function offline() {
       [Buffer.from("mint")],
       new web3.PublicKey(idl.address),
     )[0].toBase58(),
-    akashRpc: "http://127.0.0.1:9",
+    auraRpc: "http://127.0.0.1:9",
     solanaRpc: "http://127.0.0.1:9",
-    reporter: toBech32("akash", new Uint8Array(20).fill(7)),
+    reporter: toBech32("aura", new Uint8Array(20).fill(7)),
     solanaGenesisHash: web3.Keypair.generate().publicKey.toBase58(),
   };
 }
@@ -50,7 +50,7 @@ test("config accepts an optional bounded maxSlotLead", () => {
       [Buffer.from("mint")],
       new web3.PublicKey(idl.address),
     )[0].toBase58(),
-    reporter: toBech32("akash", new Uint8Array(20).fill(7)),
+    reporter: toBech32("aura", new Uint8Array(20).fill(7)),
     solanaGenesisHash: web3.Keypair.generate().publicKey.toBase58(),
   };
   assert.equal(parseConfig(base).maxSlotLead, undefined);
@@ -70,7 +70,7 @@ test("config rejects unknown fields, including the removed maxTransfers", () => 
       [Buffer.from("mint")],
       new web3.PublicKey(idl.address),
     )[0].toBase58(),
-    reporter: toBech32("akash", new Uint8Array(20).fill(7)),
+    reporter: toBech32("aura", new Uint8Array(20).fill(7)),
     solanaGenesisHash: web3.Keypair.generate().publicKey.toBase58(),
   };
   assert.ok(!("maxTransfers" in example));
@@ -90,7 +90,7 @@ test("config pins a light client only when one is set", () => {
       [Buffer.from("mint")],
       new web3.PublicKey(idl.address),
     )[0].toBase58(),
-    reporter: toBech32("akash", new Uint8Array(20).fill(7)),
+    reporter: toBech32("aura", new Uint8Array(20).fill(7)),
     solanaGenesisHash: web3.Keypair.generate().publicKey.toBase58(),
   };
   assert.ok(!("lightClientProgram" in example));

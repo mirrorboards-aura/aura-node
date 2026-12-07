@@ -2,18 +2,18 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the TypeScript sink reporter release with a CGO-free Go binary, `akt-reporter`. It must make the same decisions, review 100,000 open transfers per pass in at most 60 s, broadcast through unordered Akash transactions, take akash-style configuration, and ship through GoReleaser as a self-starting multi-arch image.
+**Goal:** Replace the TypeScript sink reporter release with a CGO-free Go binary, `akt-reporter`. It must make the same decisions, review 100,000 open transfers per pass in at most 60 s, broadcast through unordered Aura transactions, take aura-style configuration, and ship through GoReleaser as a self-starting multi-arch image.
 
-**Architecture:** Each pass reads Akash state through gRPC at one pinned height, lists open transfers as compact IDs, and reviews them in chunks of 96. A chunk shares one finalized Solana snapshot, and evidence comes from a per-slot block index. A pure policy package plans messages, and a broadcaster sends them in batched, unordered transactions signed by the Cosmos keyring or a Cosmos-KMS `SignerService`. Each transaction's timeout comes from a fixed nonce slot of its messages (spec §6.1), so the chain refuses any second execution of a vote, veto or refund.
+**Architecture:** Each pass reads Aura state through gRPC at one pinned height, lists open transfers as compact IDs, and reviews them in chunks of 96. A chunk shares one finalized Solana snapshot, and evidence comes from a per-slot block index. A pure policy package plans messages, and a broadcaster sends them in batched, unordered transactions signed by the Cosmos keyring or a Cosmos-KMS `SignerService`. Each transaction's timeout comes from a fixed nonce slot of its messages (spec §6.1), so the chain refuses any second execution of a vote, veto or refund.
 
-**Tech Stack:** Go (module `pkg.akt.dev/node/v2`), cobra and viper, cosmos-sdk fork v0.53.8-akash.1 (client, tx, keyring, keys), CometBFT fork v0.38.26-akash.1 RPC client, chain-sdk `pkg.akt.dev/go/node/sink/v1`, `gagliardetto/solana-go` v1.14.0 (keys and PDAs only), grpc, prometheus, `golang.org/x/sync`, testify, GoReleaser v2.17.1 `dockers_v2`.
+**Tech Stack:** Go (module `github.com/mirrorboards-aura/aura-node`), cobra and viper, cosmos-sdk fork v0.53.8-akash.1 (client, tx, keyring, keys), CometBFT fork v0.38.26-akash.1 RPC client, chain-sdk `github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1`, `gagliardetto/solana-go` v1.14.0 (keys and PDAs only), grpc, prometheus, `golang.org/x/sync`, testify, GoReleaser v2.17.1 `dockers_v2`.
 
 **Spec:** `docs/superpowers/specs/2026-11-12-akt-reporter-go-design.md`. Section numbers below (for example §6.4) refer to it, and executors read both documents.
 
 ## Global Constraints
 
-- Every `go` command in this plan runs with `GOWORK=off`. Export it before you start; the commands below omit it for brevity. The local `go.work` points `pkg.akt.dev/go` at a sibling checkout, which CI does not have.
-- All reporter code lives in module `pkg.akt.dev/node/v2` and builds with `CGO_ENABLED=0 -mod=readonly`. Do not add, remove or upgrade modules in `go.mod`; only the direct/indirect moves from `go mod tidy` are allowed.
+- Every `go` command in this plan runs with `GOWORK=off`. Export it before you start; the commands below omit it for brevity. The local `go.work` points `github.com/mirrorboards-aura/aura-chain-sdk/go` at a sibling checkout, which CI does not have.
+- All reporter code lives in module `github.com/mirrorboards-aura/aura-node` and builds with `CGO_ENABLED=0 -mod=readonly`. Do not add, remove or upgrade modules in `go.mod`; only the direct/indirect moves from `go mod tidy` are allowed.
 - Solana blocks and transactions are decoded from JSON (`encoding: json`, `maxSupportedTransactionVersion: 1`). Never decode binary Solana transactions.
 - The event schema is the TS schema (§9.1, Appendix A):
   - 64-bit integers and amounts are decimal strings;
@@ -71,7 +71,7 @@ These are the failure modes the spec implies but no ported TS test exercises. Ea
 | `operator/reporter/solana/evidence.go` | `Resolves`, status matching, per-slot evidence index |
 | `operator/reporter/config/{config,load,resolve,template}.go` | Config struct, flags, viper loading, validation, TOML template |
 | `operator/reporter/internal/simnode/...` | Test simulator: Solana JSON-RPC, CometBFT RPC, gRPC; scenarios; `cmd/simnode` |
-| `operator/reporter/akash/{client,tracker,list}.go` | gRPC and CometBFT clients, height tracker, listing, audit cursor, broadcast and tx lookup |
+| `operator/reporter/aura/{client,tracker,list}.go` | gRPC and CometBFT clients, height tracker, listing, audit cursor, broadcast and tx lookup |
 | `operator/reporter/observe/observe.go` | Port of `SolanaObserver` |
 | `operator/reporter/scan/scan.go` | Pass orchestration |
 | `operator/reporter/signer/{signer,keyring,remote}.go`, `signer/kmspb/` | Signers and the vendored Cosmos-KMS proto with generated code |
@@ -110,7 +110,7 @@ At the end of Task 15, `akt-reporter scan` and `start` run in preview against re
 
 ```go
 func TestParse(t *testing.T) {
-	// valid: canonical lowercase akash owner of 20 bytes, "/1/1" and "/9223372036854775807/18446744073709551615"
+	// valid: canonical lowercase aura owner of 20 bytes, "/1/1" and "/9223372036854775807/18446744073709551615"
 	// invalid, each with the error "ID must be canonical owner/positive-int64-height/positive-uint64-sequence":
 	//   "/01/1", "/+1/1", "/0/1", "/1/0", height 9223372036854775808, an uppercase owner, prefix "cosmos", a 0-byte owner
 }
@@ -464,7 +464,7 @@ func TestRenderRoundTrip(t *testing.T) { // Load(Render(c)) == c for Default() w
 
 - [ ] **Step 4: Run the tests and confirm they pass.** Expected: PASS.
 
-- [ ] **Step 5: Commit** `feat(reporter): add akash-style configuration`
+- [ ] **Step 5: Commit** `feat(reporter): add aura-style configuration`
 
 ### Task 8: Test simulator, Solana side
 
@@ -477,10 +477,10 @@ func TestRenderRoundTrip(t *testing.T) { // Load(Render(c)) == c for Default() w
 - Produces:
   - `simnode.Scenario`: a JSON-serializable chain state.
     - **Solana part:** genesis hash; slots and block times; program, config, bridge, mint and status accounts; blocks and transactions with logs; failures to inject.
-    - **Akash part:** added in Task 9.
+    - **Aura part:** added in Task 9.
     - `Passes int`: how many passes the goldens run; default 1.
     - All times are offsets from start. `Start` rebases them to `Options.Clock.Now()`, so freshness checks pass in both the Go tests and the TS golden export.
-  - `simnode.Options{Clock clock.Clock; AkashLatency, SolanaLatency, BlockFetchLatency, BlockInterval time.Duration}`
+  - `simnode.Options{Clock clock.Clock; AuraLatency, SolanaLatency, BlockFetchLatency, BlockInterval time.Duration}`
   - `simnode.Start(ctx, Scenario, Options) (*Node, error)`; `Node{CometURL, GRPCAddr, SolanaURL string}`; `(*Node).Close()`; `(*Node).Calls(method string) int`; `(*Node).Mutate(func(*Scenario))`
   - `simnode.Scenarios() map[string]func() Scenario`, defined in `scenarios.go`. It starts empty here; later tasks add named entries to the same file.
   - Encoders in `encode.go` for the AKT accounts and the `TransferResolved` event. They are an independent test oracle and must not call the production decoders.
@@ -509,17 +509,17 @@ func TestTimesRebased(t *testing.T) { // a block time offset of -5s reads as Clo
 
 - [ ] **Step 5: Commit** `test(reporter): add Solana side of the chain simulator`
 
-### Task 9: Test simulator, Akash side
+### Task 9: Test simulator, Aura side
 
 **Files:**
-- Create: `operator/reporter/internal/simnode/akash.go`, `comet.go`, `grpc.go`
+- Create: `operator/reporter/internal/simnode/aura.go`, `comet.go`, `grpc.go`
 - Modify: `operator/reporter/internal/simnode/scenarios.go`
-- Test: `operator/reporter/internal/simnode/akash_test.go`
+- Test: `operator/reporter/internal/simnode/aura_test.go`
 
 **Interfaces:**
 - Consumes: chain-sdk `sinkv1` types and QueryServer; cosmos-sdk `authtypes`, `txtypes` and `cmtservice` server interfaces.
 - Produces:
-  - The Akash part of `Scenario`:
+  - The Aura part of `Scenario`:
     - chain ID, node ID, tx index on or off;
     - heights with block times, the application last height;
     - params, policies, sink state, transfers per height, accounts;
@@ -527,7 +527,7 @@ func TestTimesRebased(t *testing.T) { // a block time offset of -5s reads as Clo
     - broadcast injection (§6.5): per broadcast attempt, a transport error before admission, admission followed by a lost response, a `tx already exists in cache` JSON-RPC error, a `failed to add unordered nonce` rejection, or a CheckTx rejection with a given code, codespace and log;
     - `UnorderedDisabled bool`, which rejects every transaction with `unordered transactions are not enabled`;
     - per-transaction delivery codes.
-  - CometBFT JSON-RPC endpoints: `status`, `abci_info`, `block`, `abci_query`, `broadcast_tx_sync`, `tx`. `abci_query` routes `/akash.sink.v1.Query/*` and `/cosmos.auth.v1beta1.Query/Account`, and answers a missing transfer with code 22, codespace `sdk`.
+  - CometBFT JSON-RPC endpoints: `status`, `abci_info`, `block`, `abci_query`, `broadcast_tx_sync`, `tx`. `abci_query` routes `/aura.sink.v1.Query/*` and `/cosmos.auth.v1beta1.Query/Account`, and answers a missing transfer with code 22, codespace `sdk`.
   - A gRPC server with the gogoproto codec: sink `Query`, auth `Account`, tx `Simulate`, tendermint `GetNodeInfo`. It applies the `x-cosmos-block-height` semantics of `baseapp/grpcserver.go:50-77`.
   - `(*Node).CommitBlock()` (includes pending transactions and advances the height and time), `(*Node).Broadcasts() [][]byte`, `(*Node).Halt()`
   - The chain's execution model (spec §2.2), which the no-repeat tests rely on:
@@ -559,7 +559,7 @@ func TestTimesRebased(t *testing.T) { // a block time offset of -5s reads as Clo
       - CLI tests set it together with `max-age = "80s"` and a `BlockInterval` of at most 5 s. Block age then stays under 80 s, and a run never starts inside a send cutoff.
   - Named scenarios in `scenarios.go`:
     - `clean`: open transfers that plan nothing;
-    - `stale-akash`: the latest block is older than `max-age`;
+    - `stale-aura`: the latest block is older than `max-age`;
     - `votes`: 30 resolved, void-requested transfers that each plan one `MsgReportOutcome`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -577,7 +577,7 @@ func TestCommitBlockIncludesBroadcasts(t *testing.T) { // broadcast_tx_sync then
 }
 func TestBroadcastInjection(t *testing.T) { // each injected outcome is returned for its attempt; UnorderedDisabled rejects every tx
 }
-func TestNamedScenariosStart(t *testing.T) { // clean, stale-akash and votes all Start without error
+func TestNamedScenariosStart(t *testing.T) { // clean, stale-aura and votes all Start without error
 }
 func TestReplayKeyRule(t *testing.T) {
 	// two txs from one signer with one timeout: broadcast refuses the second with code 18 "failed to add unordered nonce";
@@ -601,20 +601,20 @@ func TestLagAndAlign(t *testing.T) {
 
 - [ ] **Step 4: Run the tests and confirm they pass.** Expected: PASS.
 
-- [ ] **Step 5: Commit** `test(reporter): add Akash side of the chain simulator`
+- [ ] **Step 5: Commit** `test(reporter): add Aura side of the chain simulator`
 
-### Task 10: Akash client
+### Task 10: Aura client
 
 **Files:**
-- Create: `operator/reporter/akash/client.go`, `tracker.go`, `list.go`
-- Test: `operator/reporter/akash/akash_test.go`
+- Create: `operator/reporter/aura/client.go`, `tracker.go`, `list.go`
+- Test: `operator/reporter/aura/aura_test.go`
 
 **Interfaces:**
 - Consumes: `sinkid`, `clock`, `metrics`, `simnode` (tests).
 - Produces:
-  - `akash.Options{Node, GRPCAddr string; GRPCInsecure bool; ChainID string; MaxAge, RequestTimeout time.Duration; Concurrency int; MinRefresh time.Duration /*default 1s*/; Clock clock.Clock; Metrics *metrics.Metrics}`
-  - `akash.Dial(ctx, Options) (*Client, error)`
-  - `akash.State{Height int64; Time time.Time; Params sinkv1.Params; Policy sinkv1.ReporterPolicy; RefundUsage, SendUsage sinkv1.EpochUsage; Totals sinkv1.Totals; Epoch uint64; RefundHead *sinkid.ID}`
+  - `aura.Options{Node, GRPCAddr string; GRPCInsecure bool; ChainID string; MaxAge, RequestTimeout time.Duration; Concurrency int; MinRefresh time.Duration /*default 1s*/; Clock clock.Clock; Metrics *metrics.Metrics}`
+  - `aura.Dial(ctx, Options) (*Client, error)`
+  - `aura.State{Height int64; Time time.Time; Params sinkv1.Params; Policy sinkv1.ReporterPolicy; RefundUsage, SendUsage sinkv1.EpochUsage; Totals sinkv1.Totals; Epoch uint64; RefundHead *sinkid.ID}`
   - Methods on `*Client`:
     - `Latest(ctx) (*State, error)`
     - `Transfer(ctx, height int64, id sinkid.ID) (sinkv1.TransferState, error)` (`ErrRecordNotFound` = `Sink record not found`)
@@ -631,14 +631,14 @@ func TestLagAndAlign(t *testing.T) {
 - [ ] **Step 1: Write the failing tests** against `simnode`.
 
 ```go
-func TestAkashFromTS(t *testing.T) {
-	// subtests port akash.test.ts and the paging and audit tests of scan.test.ts:
+func TestAuraFromTS(t *testing.T) {
+	// subtests port aura.test.ts and the paging and audit tests of scan.test.ts:
 	// "chronological discovery reuses the server's last-page cursor and finds later earlier-sorting owners",
 	// "native pages preserve fixed height, reject duplicates, stalled cursors and pruned state",
 	// "fixed-height listings return every record past the old 100,000 bound";
 	// every TS error text listed for the tracker and listing in spec §5.3 appears verbatim
 }
-func TestDialRejectsDifferentNodes(t *testing.T) { // node IDs differ => "Akash RPC and gRPC endpoints are different nodes"
+func TestDialRejectsDifferentNodes(t *testing.T) { // node IDs differ => "Aura RPC and gRPC endpoints are different nodes"
 }
 func TestTrackerRefreshAtMostOncePerInterval(t *testing.T) { // 100 concurrent Latest => 1 status call
 }
@@ -648,7 +648,7 @@ func TestTrackerAcceptsLowerHeight(t *testing.T) { // Review Focus 1: H=10 then 
 }
 func TestFreshnessWindow(t *testing.T) { // Review Focus 4: block time now+10s accepted, now+11s and now-61s rejected
 }
-func TestHeightEchoMismatch(t *testing.T) { // simnode echoes H+1 => "Akash query height mismatch"
+func TestHeightEchoMismatch(t *testing.T) { // simnode echoes H+1 => "Aura query height mismatch"
 }
 func TestMergeOrder(t *testing.T) {
 	// one ID both disputed and refund-pending keeps its dispute position; order is disputes,
@@ -662,7 +662,7 @@ func TestTxResultCodespace(t *testing.T) { // a delivered tx with codespace "sdk
 }
 ```
 
-- [ ] **Step 2: Run the tests and confirm they fail.** Run: `go test ./operator/reporter/akash/...`. Expected: FAIL.
+- [ ] **Step 2: Run the tests and confirm they fail.** Run: `go test ./operator/reporter/aura/...`. Expected: FAIL.
 
 - [ ] **Step 3: Implement.**
   - **gRPC:** `grpc.NewClient` with the SDK gogoproto codec and a 64 MiB receive limit. Credentials are plaintext for loopback hosts and when `GRPCInsecure` is set, and TLS 1.2 or later otherwise.
@@ -673,7 +673,7 @@ func TestTxResultCodespace(t *testing.T) { // a delivered tx with codespace "sdk
 
 - [ ] **Step 4: Run the tests and confirm they pass.** Expected: PASS.
 
-- [ ] **Step 5: Commit** `feat(reporter): add height-pinned Akash client`
+- [ ] **Step 5: Commit** `feat(reporter): add height-pinned Aura client`
 
 ### Task 11: Solana observer
 
@@ -729,11 +729,11 @@ func TestOwnSignatureWithZeroBytes(t *testing.T) { // a 64-byte own signature co
 - Test: `operator/reporter/scan/scan_test.go`
 
 **Interfaces:**
-- Consumes: `akash.Client`, `observe.Observer`, `events.Writer`, `policy.PlanOutcome`, `policy.Planned` and `KeyOf`, `sinkid.ID`, `metrics`.
+- Consumes: `aura.Client`, `observe.Observer`, `events.Writer`, `policy.PlanOutcome`, `policy.Planned` and `KeyOf`, `sinkid.ID`, `metrics`.
 - Produces:
   - `scan.Queuer` interface: `Queue(policy.Planned) bool`. Every `Planned` carries the chunk snapshot's height and block time.
   - `scan.Options{Reporter string; Broadcast bool; Workers, PageSize, AuditPerScan int}`
-  - `scan.New(a *akash.Client, o *observe.Observer, ev *events.Writer, opts Options, q Queuer) *Scanner`, where `q` is nil in preview
+  - `scan.New(a *aura.Client, o *observe.Observer, ev *events.Writer, opts Options, q Queuer) *Scanner`, where `q` is nil in preview
   - `(*Scanner).Pass(ctx context.Context, settle func() int) (failures int)`. `ctx` bounds the reviews. Once they end (finished, cancelled or aborted), `Pass` calls `settle` exactly once, if it is non-nil, and adds its result to the failures. Only then does it write the summary, and only when the pass reached the review phase. The caller decides what `settle` waits for (Task 21).
   - `(*Scanner).ReviewRefundHead(ctx, minHeight int64) error` and `(*Scanner).Review(ctx, ids []sinkid.ID, minHeight int64) error`, the follow-up reviews of spec §6.6, used by Tasks 19 and 20.
     - Both take `Latest` until its height is at least `minHeight`, retrying at the tracker's refresh rate until `ctx` ends.
@@ -826,7 +826,7 @@ func TestVersionOutput(t *testing.T) { // lines "service akt-reporter", "version
 }
 
 // operator/reporter/clitest/preview_test.go
-func TestScanExitCodes(t *testing.T) { // scenario "clean" => 0; scenario "stale-akash" => 1 plus {"error":...}
+func TestScanExitCodes(t *testing.T) { // scenario "clean" => 0; scenario "stale-aura" => 1 plus {"error":...}
 }
 func TestStartStopsOnCancel(t *testing.T) { // cancelling the context ends start with code 0 after writing one summary
 }
@@ -840,7 +840,7 @@ func TestMetricsInPreview(t *testing.T) { // metrics.listen set in preview => GE
 
 - [ ] **Step 3: Implement.**
   - **Root:** `--home` (`AKT_REPORTER_HOME`), the log flags `--log_level`, `--log_format`, `--log_color`, `--log_timestamp` (zerolog to stderr), and `config.AddFlags` as persistent flags.
-  - **Bech32 prefixes:** import `pkg.akt.dev/go/sdkutil` for its prefix `init`.
+  - **Bech32 prefixes:** import `github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil` for its prefix `init`.
   - **`keys`:** `keys.Commands()` from cosmos-sdk `client/keys`. It declares its own `--keyring-backend` (default `os`) and `--keyring-dir`, which shadow the root flags for `keys` subcommands. Its `PersistentPreRunE` loads the config and builds the `client.Context` with `Codec`, `InterfaceRegistry`, `Input` (stdin, which `import-hex` reads), `Output`, `HomeDir` and a keyring from the configured backend and directory, unless `--keyring-backend` or `--keyring-dir` is explicitly changed on the command line.
   - **Signals:** SIGINT and SIGTERM cancel the review context; a second signal exits immediately.
   - **Construction:** the observer's `onChange` callback must reach the scanner, which is built after it. Declare `var sc *scan.Scanner`, pass `func(c observe.Change) { sc.OnChange(c) }` to `observe.New`, then assign `sc = scan.New(...)`.
@@ -858,7 +858,7 @@ func TestMetricsInPreview(t *testing.T) { // metrics.listen set in preview => GE
 - Test: `operator/reporter/scan/golden_test.go`, `operator/reporter/solana/pda_vectors_test.go`
 
 **Interfaces:**
-- Consumes: `simnode.Scenarios()`, the `Scanner`, the TS `Scanner`, `AkashClient` and `SolanaObserver`.
+- Consumes: `simnode.Scenarios()`, the `Scanner`, the TS `Scanner`, `AuraClient` and `SolanaObserver`.
 - Produces: `simnode serve --scenario NAME` (prints `{"comet":...,"grpc":...,"solana":...}` and serves until stdin closes) and `simnode list`; the golden files; `make reporter-goldens` (added to `make/reporter.mk` in Task 23).
 
 - [ ] **Step 1: Add scenarios** covering the bullet list in spec §11.2, one `Scenarios()` entry each, named in kebab case. The round-robin audit scenario sets `Passes: 3`.
@@ -878,7 +878,7 @@ func TestPDAVectors(t *testing.T) { // testdata/pda_vectors.json from TS: Status
 
 - [ ] **Step 3: Run the tests and confirm they fail.** Run: `go test ./operator/reporter/... -run 'Goldens|PDAVectors'`. Expected: FAIL (the golden files do not exist).
 
-- [ ] **Step 4: Write `goldens.ts`.** For each scenario it spawns `go run ./operator/reporter/internal/simnode/cmd/simnode serve --scenario NAME` with `GOWORK=off` and its working directory at the repository root. It builds the TS `AkashClient`, `SolanaObserver` and `Scanner` (preview, `auditPerScan` 100), runs `scan()` `Passes` times, and writes every event to `operator/reporter/testdata/goldens/NAME.jsonl`. It also writes `pda_vectors.json`.
+- [ ] **Step 4: Write `goldens.ts`.** For each scenario it spawns `go run ./operator/reporter/internal/simnode/cmd/simnode serve --scenario NAME` with `GOWORK=off` and its working directory at the repository root. It builds the TS `AuraClient`, `SolanaObserver` and `Scanner` (preview, `auditPerScan` 100), runs `scan()` `Passes` times, and writes every event to `operator/reporter/testdata/goldens/NAME.jsonl`. It also writes `pda_vectors.json`.
 
 - [ ] **Step 5: Generate the goldens.**
   - Prerequisite: the `contracts/solana` development setup (`contracts/solana/docs/setup.md`: `npm run setup`, `npm run build`).
@@ -915,7 +915,7 @@ func TestSteady100k(t *testing.T) {
 
 - [ ] **Step 2: Run the test and confirm it fails.** Run: `REPORTER_PERF=1 go test ./operator/reporter/scan/ -run TestSteady100k -timeout 10m`. Expected: FAIL (undefined `Steady100k`).
 
-- [ ] **Step 3: Implement `Steady100k`** with the categories of spec §11.4. Preserve the simnode latencies (`AkashLatency` 2 ms, `SolanaLatency` 5 ms, `BlockFetchLatency` 200 ms). Add `BenchmarkPass` in `steady_test.go`: it runs one pass per iteration against the same subprocess.
+- [ ] **Step 3: Implement `Steady100k`** with the categories of spec §11.4. Preserve the simnode latencies (`AuraLatency` 2 ms, `SolanaLatency` 5 ms, `BlockFetchLatency` 200 ms). Add `BenchmarkPass` in `steady_test.go`: it runs one pass per iteration against the same subprocess.
 
 - [ ] **Step 4: Run the test and confirm it passes.**
   - Expected: PASS. If it misses the time or heap bound, profile and fix before continuing; do not relax the bounds.
@@ -1051,7 +1051,7 @@ func TestUnorderedReplayKey(t *testing.T) {
 	// in both: the reporter's uakt balance falls by exactly one fee, and the transfer records the reporter's vote once
 }
 func TestUnorderedReplayKeyBoundary(t *testing.T) {
-	t.Skip("the Akash cosmos-sdk fork accepts a timeout equal to the block time; un-skip once it adopts cosmos/cosmos-sdk#26672 (spec §14)")
+	t.Skip("the Aura cosmos-sdk fork accepts a timeout equal to the block time; un-skip once it adopts cosmos/cosmos-sdk#26672 (spec §14)")
 	// as above, but the second tx goes in a block whose time equals the timeout exactly => refused, never code 0
 }
 ```
@@ -1110,9 +1110,9 @@ func TestFeeFor(t *testing.T) { // gas 100000 at 0.025uakt => 2500uakt; explicit
 - Test: `operator/reporter/tx/broadcaster_test.go`, `operator/reporter/tx/norepeat_test.go`
 
 **Interfaces:**
-- Consumes: the slot functions, `Builder`, `Prune`, `FeeFor` (Task 18); `akash.Client` through `tx.Chain`; `events`; `clock`; `metrics`.
+- Consumes: the slot functions, `Builder`, `Prune`, `FeeFor` (Task 18); `aura.Client` through `tx.Chain`; `events`; `clock`; `metrics`.
 - Produces:
-  - `tx.Chain` interface: the `akash.Client` methods `Latest`, `Simulate`, `BroadcastSync`, `Tx`, `TxIndexEnabled`
+  - `tx.Chain` interface: the `aura.Client` methods `Latest`, `Simulate`, `BroadcastSync`, `Tx`, `TxIndexEnabled`
   - `tx.Options{Reporter string; MaxMsgs, MaxInFlight int; GasPerMessage uint64; GasAdjustment float64; GasPrices sdk.DecCoins; Fees sdk.Coins; MaxGas uint64; MaxFee sdk.Coin; SignerTimeout time.Duration /*0 for the keyring*/; RefreshInterval time.Duration /*1s*/; WaitLimit time.Duration /*3m without progress*/; ShutdownGrace time.Duration /*30s*/; Clock clock.Clock; Metrics *metrics.Metrics}`
   - `tx.Reviewer` interface: `ReviewRefundHead(ctx, minHeight int64) error` and `Review(ctx, ids []sinkid.ID, minHeight int64) error`, satisfied by `*scan.Scanner` (Task 12)
   - `tx.New(o Options, chain Chain, b *Builder, ev *events.Writer) *Broadcaster`
@@ -1286,7 +1286,7 @@ func TestDrain(t *testing.T) {
 - Test: `operator/reporter/clitest/broadcast_test.go`
 
 **Interfaces:**
-- Consumes: `signer.NewKeyring`, `signer.NewRemote`, `tx.NewBuilder`, `tx.New`, `(*Broadcaster).SetReviewer`, `(*akash.Client).AccountNumber`, `(*Scanner).Pass`.
+- Consumes: `signer.NewKeyring`, `signer.NewRemote`, `tx.NewBuilder`, `tx.New`, `(*Broadcaster).SetReviewer`, `(*aura.Client).AccountNumber`, `(*Scanner).Pass`.
 - Produces: in broadcast mode, `start` and `scan` sign and send.
   - **Startup:** the signer must derive `reporter`; the account number is read (`reporter account not found`); the tx index is checked. `Options.SignerTimeout` is `signer.remote.timeout` for the remote signer and 0 for the keyring.
   - **`scan`:** `settle` is `func() int { b.Flush(); return b.Wait(settleCtx) }`. `settleCtx` is cancelled only by a signal's 30 s grace (spec §5.7), and `Wait` applies the 3-minute waiting limit itself.
@@ -1383,17 +1383,17 @@ func TestSmokeEnvPassesCheck(t *testing.T) { // the variables in ../../../_build
 - [ ] **Step 3: Write the files.**
   - **`_build/akt-reporter-smoke.env`:** `AKT_REPORTER_*` values for a valid testnet configuration.
     - Chain ID `smoke-1`.
-    - A canonical 20-byte `akash1` reporter.
+    - A canonical 20-byte `aura1` reporter.
     - A 32-byte genesis hash other than mainnet's.
     - A non-development program ID, with `solana.mint` computed once with `solana.PDA(program, []byte("mint"))`.
   - **`_run/akt-reporter/reporter.example.toml`:** the output of `akt-reporter init` on an empty home, with mainnet defaults and the required keys left empty.
   - **`.goreleaser-reporter.yaml`** follows spec §10.1. ldflags: `-s -w -X github.com/cosmos/cosmos-sdk/version.Name=akt-reporter -X github.com/cosmos/cosmos-sdk/version.AppName=akt-reporter -X github.com/cosmos/cosmos-sdk/version.Version={{ .Version }} -X github.com/cosmos/cosmos-sdk/version.Commit={{ .FullCommit }}`.
   - **`make/reporter.mk`:**
-    - `akt-reporter`: `CGO_ENABLED=0 GOWORK=off $(GO_BUILD) -trimpath -o $(AKASH_DEVCACHE_BIN)/akt-reporter ./cmd/akt-reporter`
+    - `akt-reporter`: `CGO_ENABLED=0 GOWORK=off $(GO_BUILD) -trimpath -o $(AURA_DEVCACHE_BIN)/akt-reporter ./cmd/akt-reporter`
     - `test-reporter`: `GOWORK=off $(GO_VET) ./operator/... ./cmd/akt-reporter/...` then `GOWORK=off CGO_ENABLED=1 $(GO_TEST) -race ./operator/... ./cmd/akt-reporter/...`
     - `reporter-snapshot`: `goreleaser release --snapshot --clean -f .goreleaser-reporter.yaml`
     - `reporter-goldens`: `cd contracts/solana && npx tsx reporter/goldens.ts`
-  - **`tests.yaml` `reporter` job:** `actions/checkout@v4`, `./.github/actions/setup-ubuntu` (direnv, Go, `AKASH_ROOT`, as every other job), `make test-reporter`, `make akt-reporter`, then `goreleaser/goreleaser-action@v6` with `version: v2.17.1` and `args: check -f .goreleaser-reporter.yaml`.
+  - **`tests.yaml` `reporter` job:** `actions/checkout@v4`, `./.github/actions/setup-ubuntu` (direnv, Go, `AURA_ROOT`, as every other job), `make test-reporter`, `make akt-reporter`, then `goreleaser/goreleaser-action@v6` with `version: v2.17.1` and `args: check -f .goreleaser-reporter.yaml`.
 
 - [ ] **Step 4: Verify.**
   - Run: `go test ./cmd/akt-reporter/cmd/ -run TestSmokeEnvPassesCheck`. Expected: PASS.
@@ -1478,7 +1478,7 @@ func TestSmokeEnvPassesCheck(t *testing.T) { // the variables in ../../../_build
 - [ ] **Step 1: Implement.** For each reporter, the stack:
   1. writes `<ROOT>/reporter{i}/config/reporter.toml` with:
      - `network = "testnet"` (the local chain ID is not `akashnet-2`);
-     - `node`, `grpc-addr = "127.0.0.1:<AKASH_GRPC_PORT>"` and `chain-id`;
+     - `node`, `grpc-addr = "127.0.0.1:<AURA_GRPC_PORT>"` and `chain-id`;
      - the Solana keys and `reporter`;
      - `broadcast = true`, `from = "reporter"`, `scan.interval = "3s"`;
   2. pipes `reporter{i}.key` into `akt-reporter keys import-hex reporter --home <ROOT>/reporter{i}`;

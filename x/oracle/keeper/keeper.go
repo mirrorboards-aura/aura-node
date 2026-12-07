@@ -21,8 +21,8 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/gogoproto/proto"
 
-	types "pkg.akt.dev/go/node/oracle/v2"
-	"pkg.akt.dev/go/sdkutil"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
 
 type SetParamsHook func(sdk.Context, types.Params)

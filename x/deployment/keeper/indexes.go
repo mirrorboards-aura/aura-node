@@ -4,10 +4,10 @@ import (
 	"cosmossdk.io/collections"
 	"cosmossdk.io/collections/indexes"
 
-	v1 "pkg.akt.dev/go/node/deployment/v1"
-	types "pkg.akt.dev/go/node/deployment/v1beta4"
+	v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 
-	"pkg.akt.dev/node/v2/x/deployment/keeper/keys"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper/keys"
 )
 
 // DeploymentIndexes defines the secondary indexes for the deployment IndexedMap

@@ -3,8 +3,8 @@ package query
 import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	mv1 "pkg.akt.dev/go/node/market/v1"
-	mtypes "pkg.akt.dev/go/node/market/v1beta5"
+	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 )
 
 type (

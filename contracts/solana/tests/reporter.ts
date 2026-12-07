@@ -6,12 +6,12 @@ import { web3 } from "@coral-xyz/anchor";
 import { DirectSecp256k1Wallet } from "@cosmjs/proto-signing";
 import { SigningStargateClient } from "@cosmjs/stargate";
 import { TxRaw } from "cosmjs-types/cosmos/tx/v1beta1/tx";
-import { reporterRegistry } from "../reporter/akash";
+import { reporterRegistry } from "../reporter/aura";
 import {
   Outcome,
   MsgReportOutcome,
   QueryTransferResponse,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { SolanaObserver, decodeRecord } from "../reporter/solana";
 
 export async function testReporterReturn(
@@ -48,7 +48,7 @@ export async function testReporterReturn(
     lightClientProgram: new web3.PublicKey(
       "HqPcGpVHxNNFfVatjhG78dFVMwjyZixoKPdZSt3d3TdD",
     ),
-    akashChainId: "akash-1",
+    auraChainId: "aura-1",
     maxAgeSeconds: 600,
   });
   const record = decodeRecord(transfer);
@@ -92,12 +92,12 @@ export async function testReporterReturn(
       .padStart(64, "0");
     const wallet = await DirectSecp256k1Wallet.fromKey(
       Buffer.from(key, "hex"),
-      "akash",
+      "aura",
     );
     assert.equal((await wallet.getAccounts())[0]?.address, signer.address);
     assert.ok(policy.members.includes(signer.address));
     const message = {
-      typeUrl: "/akash.sink.v1.MsgReportOutcome",
+      typeUrl: "/aura.sink.v1.MsgReportOutcome",
       value: MsgReportOutcome.fromPartial({
         reporter: signer.address,
         id: transfer.id,
@@ -115,7 +115,7 @@ export async function testReporterReturn(
       { amount: [{ denom: "uakt", amount: "10" }], gas: "500000" },
       "local finalized observation",
       {
-        chainId: "akash-1",
+        chainId: "aura-1",
         accountNumber: BigInt(signer.account_number),
         sequence: signer.sequence,
       },

@@ -1,10 +1,10 @@
-// Command akt-reporter is the Akash sink reporter.
+// Command akt-reporter is the Aura sink reporter.
 package main
 
 import (
 	"os"
 
-	"pkg.akt.dev/node/v2/cmd/akt-reporter/cmd"
+	"github.com/mirrorboards-aura/aura-node/cmd/akt-reporter/cmd"
 )
 
 func main() {

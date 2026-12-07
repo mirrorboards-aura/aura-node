@@ -7,7 +7,7 @@ import (
 
 	"github.com/grpc-ecosystem/grpc-gateway/runtime"
 	"github.com/spf13/cobra"
-	"pkg.akt.dev/go/node/migrate"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/node/migrate"
 
 	"cosmossdk.io/core/appmodule"
 	"github.com/cosmos/cosmos-sdk/client"
@@ -19,13 +19,13 @@ import (
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 
-	v1 "pkg.akt.dev/go/node/deployment/v1"
-	types "pkg.akt.dev/go/node/deployment/v1beta4"
+	v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 
-	"pkg.akt.dev/node/v2/x/deployment/handler"
-	dimports "pkg.akt.dev/node/v2/x/deployment/imports"
-	"pkg.akt.dev/node/v2/x/deployment/keeper"
-	"pkg.akt.dev/node/v2/x/deployment/simulation"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/handler"
+	dimports "github.com/mirrorboards-aura/aura-node/x/deployment/imports"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/deployment/simulation"
 )
 
 // type check to ensure the interface is properly implemented
@@ -100,12 +100,12 @@ func (AppModuleBasic) RegisterGRPCGatewayRoutes(clientCtx client.Context, mux *r
 
 // GetQueryCmd get the root query command of this module
 func (AppModuleBasic) GetQueryCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // GetTxCmd get the root tx command of this module
 func (AppModuleBasic) GetTxCmd() *cobra.Command {
-	panic("akash modules do not export cli commands via cosmos interface")
+	panic("aura modules do not export cli commands via cosmos interface")
 }
 
 // NewAppModule creates a new AppModule Object

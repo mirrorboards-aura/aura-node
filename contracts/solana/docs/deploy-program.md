@@ -36,8 +36,8 @@ export RPC=https://your-mainnet-rpc.example
 export GENESIS=5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d   # full mainnet genesis hash
 export VAULT='REPLACE_WITH_MULTISIG_VAULT'
 export MULTISIG_PROGRAM='REPLACE_WITH_MULTISIG_PROGRAM'       # check it against the deployed multisig
-export CEREMONY=/secure/akash-launch/ceremony.json
-export PROGRAM_KEYS=/secure/akash-launch/program-keys
+export CEREMONY=/secure/aura-launch/ceremony.json
+export PROGRAM_KEYS=/secure/aura-launch/program-keys
 export RELEASE_DIR="${RELEASE_DIR:-$(cd ../.. && pwd)/.cache/solana/launch}"
 export MANIFEST="$RELEASE_DIR/manifest.json"
 mkdir -p "$RELEASE_DIR"
@@ -231,7 +231,7 @@ Both commands read their result back and fail on any difference. Check in
 
 - `token`: `decimals` 6, `supply` `0`, `freezeAuthority` null,
   `mintAuthorityIsPda` true. Genesis mints nothing and takes no treasury; all
-  AKT on Solana is minted for proven Akash deposits.
+  AKT on Solana is minted for proven Aura deposits.
 - `accessManager`: `admins` exactly `[VAULT]`, `cpiCallers` exactly
   `[MULTISIG_PROGRAM]`, `relayers` as granted.
 - `bridgeEnabled` false.
@@ -298,7 +298,7 @@ step.
 ### Metadata and pause guardian
 
 Use the approved [`metadata/akt.json`](../metadata/akt.json): name
-**Akash Network Token**, symbol **akt**, and the existing Cosmos AKT logo.
+**Aura Network Token**, symbol **akt**, and the existing Cosmos AKT logo.
 The mint keeps **6 decimals**. Host the JSON at a permanent public HTTPS URL
 and pass it below. See [mainnet metadata](token-metadata.md#mainnet-values)
 for the description and logo source.
@@ -319,12 +319,12 @@ Verify with `admin show --akt-program "$AKT_ID"`: `metadata.uri` and `guardian`.
 
 ## 8. Checkpoint and bridge
 
-After the Akash upgrade, pick a post-upgrade `akashnet-2` height. Each
+After the Aura upgrade, pick a post-upgrade `akashnet-2` height. Each
 checkpoint holder fetches it from at least three independent nodes:
 
 ```bash
-admin checkpoint --height <H> --akash-rpc <node 1> --akash-rpc <node 2> \
-  --akash-rpc <node 3> --out "$RELEASE_DIR/checkpoint-<name>.json"
+admin checkpoint --height <H> --aura-rpc <node 1> --aura-rpc <node 2> \
+  --aura-rpc <node 3> --out "$RELEASE_DIR/checkpoint-<name>.json"
 ```
 
 It reads each node's `/commit`, requires a canonical commit, and fails unless
@@ -356,13 +356,13 @@ admin bundle --emit "$RELEASE_DIR/tx/08-bridge.json" "$RELEASE_DIR/tx/08a-client
 ```
 
 `TREASURY_VAULT` is the reviewed treasury vault that receives the seed. The
-Akash proposal that opens transfers lists the same address in
+Aura proposal that opens transfers lists the same address in
 `allowed_destination_vaults`. Without `--vault` the policy has no vaults, and an
 off-curve treasury vault is voided as an invalid recipient instead of minted.
 
 The example policy, in base units, holds seed-window values: 1,000,000 AKT per
 transfer and 10,000,000 AKT per UTC day admit the seed transfer and are not the
-launch caps. After the seed mints and Akash has lowered its caps, the multisig
+launch caps. After the seed mints and Aura has lowered its caps, the multisig
 lowers this policy to the launch values with `set-mint-policy`
 ([mint policy](production-deployment.md#solana-mint-policy)). It replaces the
 whole policy, including `vaults`, so pass the treasury vault and any other vault
@@ -388,7 +388,7 @@ admin relayers --akt-program "$AKT_ID"
 
 ## 9. Activation
 
-Emit, review and approve this transaction before the voting period of the Akash
+Emit, review and approve this transaction before the voting period of the Aura
 proposal that opens transfers ends, so the multisig time lock has expired when
 it passes. Execute it right after confirming that the proposal passed with the
 reviewed parameters:
@@ -415,7 +415,7 @@ deposits and pays nothing. Continue with
 | New light client | Deploy, then `init-client` and `repin --program ID --checkpoint FILE` in one bundle      | Multisig                 |
 | Program upgrade  | `upgrade-program --program ID --buffer KEY --expect-sha256 HASH`                         | Multisig                 |
 
-Raise caps on Solana before Akash, and lower them on Akash first
+Raise caps on Solana before Aura, and lower them on Aura first
 ([parameters](production-deployment.md#parameters)).
 
 **New light client.** Deploy the new verifier as in step 4 with a fresh

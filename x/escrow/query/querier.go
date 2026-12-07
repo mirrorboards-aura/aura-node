@@ -4,7 +4,7 @@ package query
 // 	"github.com/cosmos/cosmos-sdk/codec"
 // 	sdk "github.com/cosmos/cosmos-sdk/types"
 //
-// 	"pkg.akt.dev/node/v2/x/escrow/keeper"
+// 	"github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
 // )
 //
 // func NewQuerier(keeper keeper.Keeper, cdc *codec.LegacyAmino) sdk.Querier {

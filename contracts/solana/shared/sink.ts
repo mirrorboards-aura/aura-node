@@ -9,11 +9,11 @@ import {
   MsgGuardianPause,
   MsgSink,
   MsgSinkResponse,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 
-export const SINK_MSG_TYPE = "/akash.sink.v1.MsgSink";
-export const GUARDIAN_PAUSE_TYPE = "/akash.sink.v1.MsgGuardianPause";
-export const SINK_RESPONSE_TYPE = "/akash.sink.v1.MsgSinkResponse";
+export const SINK_MSG_TYPE = "/aura.sink.v1.MsgSink";
+export const GUARDIAN_PAUSE_TYPE = "/aura.sink.v1.MsgGuardianPause";
+export const SINK_RESPONSE_TYPE = "/aura.sink.v1.MsgSinkResponse";
 import { MAX_UINT64, parseSinkId, type SinkId } from "./id";
 export { parseSinkId } from "./id";
 export { transferKey, settlementKey } from "./proof";

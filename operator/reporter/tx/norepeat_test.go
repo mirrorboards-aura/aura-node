@@ -16,12 +16,12 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/internal/simnode"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/internal/simnode"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
 )
 
 // These tests plan only through real scanners over the node, never with synthetic plans (spec §11.3). They run on the
@@ -114,7 +114,7 @@ func TestRestartNoDoubleExecution(t *testing.T) {
 	w := h.awaitWindowStart()
 	prod.paused.Store(true)
 	h.node.Mutate(func(sc *simnode.Scenario) {
-		sc.Akash.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultLostResponse}}
+		sc.Aura.BroadcastFaults = []simnode.BroadcastFault{{Kind: simnode.FaultLostResponse}}
 	})
 
 	// A sends both votes in one transaction, which is admitted while its response is lost; then A is discarded. Until a
@@ -337,8 +337,8 @@ func noRepeatRound(t *testing.T, rng *rand.Rand) {
 	}
 
 	h := newHarness(t, setup{real: true, change: func(sc *simnode.Scenario) {
-		sc.Akash.NoTxIndex = indexOff
-		sc.Akash.BroadcastFaults = faults
+		sc.Aura.NoTxIndex = indexOff
+		sc.Aura.BroadcastFaults = faults
 	}})
 	h.produce(timing.window / 20)
 	o := h.realOptions()
@@ -390,7 +390,7 @@ func noRepeatRound(t *testing.T, rng *rand.Rand) {
 			stopA()
 			if rng.IntN(2) == 0 {
 				indexOff = !indexOff
-				h.node.Mutate(func(sc *simnode.Scenario) { sc.Akash.NoTxIndex = indexOff })
+				h.node.Mutate(func(sc *simnode.Scenario) { sc.Aura.NoTxIndex = indexOff })
 			}
 			stopA = run()
 		case resolveAt:
@@ -423,7 +423,7 @@ func noRepeatRound(t *testing.T, rng *rand.Rand) {
 	}
 
 	consumed, fired := 0, 0
-	h.node.Mutate(func(sc *simnode.Scenario) { consumed = len(faults) - len(sc.Akash.BroadcastFaults) })
+	h.node.Mutate(func(sc *simnode.Scenario) { consumed = len(faults) - len(sc.Aura.BroadcastFaults) })
 	for _, f := range faults[:consumed] {
 		if f.Kind != simnode.FaultNone {
 			fired++

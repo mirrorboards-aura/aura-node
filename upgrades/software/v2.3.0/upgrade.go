@@ -11,10 +11,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 
-	holdtypes "pkg.akt.dev/go/node/hold/v1"
+	holdtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 
-	apptypes "pkg.akt.dev/node/v2/app/types"
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	apptypes "github.com/mirrorboards-aura/aura-node/app/types"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
 const UpgradeName = "v2.3.0"
@@ -64,7 +64,7 @@ func (up *upgrade) UpgradeHandler() upgradetypes.UpgradeHandler {
 			return nil, fmt.Errorf("pending wallets: %w", err)
 		}
 
-		if err := up.Keepers.Akash.Hold.FreezeWallets(sctx, wallets); err != nil {
+		if err := up.Keepers.Aura.Hold.FreezeWallets(sctx, wallets); err != nil {
 			return nil, fmt.Errorf("load pending wallets: %w", err)
 		}
 

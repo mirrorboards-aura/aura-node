@@ -1,11 +1,11 @@
-AKT_REPORTER      := $(AKASH_DEVCACHE_BIN)/akt-reporter
+AKT_REPORTER      := $(AURA_DEVCACHE_BIN)/akt-reporter
 AKT_REPORTER_PKGS := ./operator/... ./cmd/akt-reporter/...
 
-# Set GORELEASER to pin the binary, for example $(AKASH_DEVCACHE)/tools/bin/goreleaser (CI uses v2.17.1).
+# Set GORELEASER to pin the binary, for example $(AURA_DEVCACHE)/tools/bin/goreleaser (CI uses v2.17.1).
 GORELEASER        ?= goreleaser
 
 .PHONY: akt-reporter
-akt-reporter: $(AKASH_DEVCACHE)
+akt-reporter: $(AURA_DEVCACHE)
 	CGO_ENABLED=0 GOWORK=off $(GO_BUILD) -trimpath -o $(AKT_REPORTER) ./cmd/akt-reporter
 
 .PHONY: test-reporter

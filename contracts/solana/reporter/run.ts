@@ -5,7 +5,7 @@ import { setTimeout } from "node:timers/promises";
 import { web3 } from "@coral-xyz/anchor";
 import { type OfflineSigner } from "@cosmjs/proto-signing";
 import Long from "long";
-import { AkashClient } from "./akash";
+import { AuraClient } from "./aura";
 import { loadSigner } from "./key";
 import { parseConfig, signerCommand } from "./config";
 import type { Message } from "./policy";
@@ -62,9 +62,9 @@ export async function runReporter(args = process.argv.slice(2)) {
       "broadcast requires exactly one of --key-file or an external signer",
     );
   }
-  const akash = new AkashClient(
-    config.akashRpc,
-    config.akashChainId,
+  const aura = new AuraClient(
+    config.auraRpc,
+    config.auraChainId,
     config.maxAgeSeconds,
   );
   const connection = new web3.Connection(config.solanaRpc, {
@@ -82,7 +82,7 @@ export async function runReporter(args = process.argv.slice(2)) {
       assert.ok(external);
       const publicKey = external.publicKeyBase64
         ? Buffer.from(external.publicKeyBase64, "base64")
-        : await akash.accountPublicKey(config.reporter);
+        : await aura.accountPublicKey(config.reporter);
       assert.ok(
         publicKey,
         "reporter account has no public key on chain; set externalSigner.publicKeyBase64",
@@ -92,11 +92,11 @@ export async function runReporter(args = process.argv.slice(2)) {
         args: external.args,
         timeoutMs: external.timeoutSeconds * 1000,
         address: config.reporter,
-        chainId: config.akashChainId,
+        chainId: config.auraChainId,
         publicKey,
       });
     }
-    submit = akash.broadcaster(signer, config.reporter, {
+    submit = aura.broadcaster(signer, config.reporter, {
       amount: config.feeAmountUakt,
       gas: config.gasLimit,
     });
@@ -105,7 +105,7 @@ export async function runReporter(args = process.argv.slice(2)) {
   const stop = () => abort.abort();
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
-  const scanner = new Scanner(akash, observer, {
+  const scanner = new Scanner(aura, observer, {
     reporter: config.reporter,
     auditPerScan: config.auditPerScan,
     output,
@@ -125,7 +125,7 @@ export async function runReporter(args = process.argv.slice(2)) {
       }
     } while (values.watch && !abort.signal.aborted);
   } finally {
-    akash.close();
+    aura.close();
     process.removeListener("SIGINT", stop);
     process.removeListener("SIGTERM", stop);
   }

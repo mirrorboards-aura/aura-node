@@ -212,7 +212,7 @@ pub fn execute_update_price_feed(
 
     // Create Any message to submit price to x/oracle module
     let oracle_cosmos_msg: CosmosMsg = CosmosMsg::Any(AnyMsg {
-        type_url: "/akash.oracle.v2.MsgAddPriceEntry".to_string(),
+        type_url: "/aura.oracle.v2.MsgAddPriceEntry".to_string(),
         value: oracle_data.clone(),
     });
 

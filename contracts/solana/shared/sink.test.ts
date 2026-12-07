@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DestType } from "@akashnetwork/chain-sdk/private-types/akash.v1";
+import { DestType } from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 import { sinkAminoTypes, sinkMessage, sinkRegistry } from "./sink";
 
 test("MsgSink Amino matches the node's sign bytes and accepts only a Solana destination", () => {
   const amino = sinkAminoTypes(),
     message = sinkMessage({
-      sender: "akash1qurswpc8qurswpc8qurswpc8qurswpc87g2aem",
+      sender: "aura1qurswpc8qurswpc8qurswpc8qurswpc8g9sczc",
       recipient: "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx",
       amountUakt: "1000000",
     }),
@@ -22,7 +22,7 @@ test("MsgSink Amino matches the node's sign bytes and accepts only a Solana dest
       "type",
       "value",
     ]),
-    '{"type":"sink/MsgSink","value":{"amount":{"amount":"1000000","denom":"uakt"},"dest":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx","dest_type":1,"sender":"akash1qurswpc8qurswpc8qurswpc8qurswpc87g2aem"}}',
+    '{"type":"sink/MsgSink","value":{"amount":{"amount":"1000000","denom":"uakt"},"dest":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx","dest_type":1,"sender":"aura1qurswpc8qurswpc8qurswpc8qurswpc8g9sczc"}}',
   );
   assert.deepEqual(
     sinkRegistry().decode({

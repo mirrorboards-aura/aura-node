@@ -30,13 +30,13 @@ pub const ICS07_CONSENSUS_STATE_SEED: &[u8] = b"consensus_state";
 /// Metaplex metadata: `["metadata", metadata program, mint]`.
 pub const METADATA_SEED: &[u8] = b"metadata";
 
-/// AKT keeps Akash's six decimals, so one base unit is one uakt.
+/// AKT keeps Aura's six decimals, so one base unit is one uakt.
 pub const AKT_DECIMALS: u8 = 6;
 /// `LaunchConfig::version` written by `initialize`. Version 2 dropped the
 /// genesis treasury field.
 pub const LAUNCH_CONFIG_VERSION: u8 = 2;
 /// Metaplex display name.
-pub const TOKEN_NAME: &str = "Akash Network Token";
+pub const TOKEN_NAME: &str = "Aura Network Token";
 /// Metaplex symbol.
 pub const TOKEN_SYMBOL: &str = "akt";
 /// Required metadata URI scheme.
@@ -44,7 +44,7 @@ pub const METADATA_URI_SCHEME: &str = "https://";
 /// Longest metadata URI `set_token_metadata` accepts, in bytes.
 pub const MAX_METADATA_URI_LEN: usize = 200;
 
-/// Longest Akash chain ID, in bytes. `BridgeConfig` reserves this much space.
+/// Longest Aura chain ID, in bytes. `BridgeConfig` reserves this much space.
 pub const MAX_CHAIN_ID_LEN: usize = 64;
 /// Most vault addresses a mint policy may allowlist.
 pub const MAX_VAULTS: usize = 16;

@@ -12,10 +12,10 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkquery "github.com/cosmos/cosmos-sdk/types/query"
 
-	types "pkg.akt.dev/go/node/escrow/types/v1"
-	etypes "pkg.akt.dev/go/node/escrow/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
 
-	"pkg.akt.dev/node/v2/util/query"
+	"github.com/mirrorboards-aura/aura-node/util/query"
 )
 
 // Querier is used as Keeper will have duplicate methods if used directly, and gRPC names take precedence over keeper

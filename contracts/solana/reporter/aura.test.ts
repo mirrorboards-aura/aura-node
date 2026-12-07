@@ -6,7 +6,7 @@ import test from "node:test";
 import { BaseAccount } from "cosmjs-types/cosmos/auth/v1beta1/auth";
 import { QueryAccountResponse } from "cosmjs-types/cosmos/auth/v1beta1/query";
 import { PubKey } from "cosmjs-types/cosmos/crypto/secp256k1/keys";
-import { AkashClient, SinkRecordNotFoundError } from "./akash";
+import { AuraClient, SinkRecordNotFoundError } from "./aura";
 import {
   QueryTransfersRequest,
   QueryTransfersResponse,
@@ -16,7 +16,7 @@ import {
   QueryReportersResponse,
   QueryTransferRequest,
   QueryTransferResponse,
-} from "@akashnetwork/chain-sdk/private-types/akash.v1";
+} from "@mirrorboards-aura/chain-sdk/private-types/aura.v1";
 
 test("queries sink state and transfer at one committed height; rejects stale/wrong-chain RPC", async (t) => {
   const record = testTransfer();
@@ -31,7 +31,7 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
     node_info: {
       id: "01".repeat(20),
       listen_addr: "tcp://127.0.0.1:26656",
-      network: "akash-1",
+      network: "aura-1",
       version: "0.38.21",
       channels: "",
       moniker: "reporter test",
@@ -75,7 +75,7 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
     typeUrl: "/cosmos.auth.v1beta1.BaseAccount",
     value: BaseAccount.encode(
       BaseAccount.fromPartial({
-        address: "akash1test",
+        address: "aura1test",
         accountNumber: 7n,
         sequence: 3n,
         pubKey: pubKey && {
@@ -102,7 +102,7 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
       else if (body.method === "abci_info")
         result = {
           response: {
-            data: "akash",
+            data: "aura",
             last_block_height: "42",
             last_block_app_hash: "03".repeat(32),
           },
@@ -123,7 +123,7 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
           block: {
             header: {
               version: { block: "11", app: "0" },
-              chain_id: "akash-1",
+              chain_id: "aura-1",
               height: "42",
               time: status.sync_info.latest_block_time,
               last_block_id: { hash: "" },
@@ -159,7 +159,7 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
         assert.ok(typeof params.path === "string");
         requests.push(params.path);
         let value: Uint8Array;
-        if (params.path === "/akash.sink.v1.Query/Transfers") {
+        if (params.path === "/aura.sink.v1.Query/Transfers") {
           const request = QueryTransfersRequest.decode(
             Buffer.from(params.data.replace(/^0x/, ""), "hex"),
           );
@@ -172,13 +172,13 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
           res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result }));
           return;
         }
-        if (params.path === "/akash.sink.v1.Query/State")
+        if (params.path === "/aura.sink.v1.Query/State")
           value = QueryStateResponse.encode(state).finish();
-        else if (params.path === "/akash.sink.v1.Query/Params")
+        else if (params.path === "/aura.sink.v1.Query/Params")
           value = QueryParamsResponse.encode({
             params: snapshotState.params,
           }).finish();
-        else if (params.path === "/akash.sink.v1.Query/Reporters") {
+        else if (params.path === "/aura.sink.v1.Query/Reporters") {
           assert.equal(
             QueryReportersRequest.decode(
               Buffer.from(params.data.replace(/^0x/, ""), "hex"),
@@ -191,7 +191,7 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
         } else if (params.path === "/cosmos.auth.v1beta1.Query/Account")
           value = QueryAccountResponse.encode({ account }).finish();
         else {
-          assert.equal(params.path, "/akash.sink.v1.Query/Transfer");
+          assert.equal(params.path, "/aura.sink.v1.Query/Transfer");
           assert.deepEqual(
             QueryTransferRequest.decode(
               Buffer.from(params.data.replace(/^0x/, ""), "hex"),
@@ -237,9 +237,9 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
   );
   const address = server.address();
   assert.ok(address && typeof address !== "string");
-  const client = new AkashClient(
+  const client = new AuraClient(
     `http://127.0.0.1:${address.port}`,
-    "akash-1",
+    "aura-1",
     60,
   );
   t.after(() => client.close());
@@ -248,10 +248,10 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
   assert.equal(snapshot.epoch, 57n);
   assert.deepEqual(snapshot.transfer, record);
   assert.deepEqual(requests, [
-    "/akash.sink.v1.Query/State",
-    "/akash.sink.v1.Query/Params",
-    "/akash.sink.v1.Query/Reporters",
-    "/akash.sink.v1.Query/Transfer",
+    "/aura.sink.v1.Query/State",
+    "/aura.sink.v1.Query/Params",
+    "/aura.sink.v1.Query/Reporters",
+    "/aura.sink.v1.Query/Transfer",
   ]);
   const page = await client.transfers(42, {
     key: new Uint8Array([9]),
@@ -269,15 +269,15 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
   }
   // The account key comes from the same committed height.
   assert.deepEqual(
-    Buffer.from((await client.accountPublicKey("akash1test")) ?? []),
+    Buffer.from((await client.accountPublicKey("aura1test")) ?? []),
     key,
   );
   await assert.rejects(
-    () => client.accountPublicKey("akash1other"),
+    () => client.accountPublicKey("aura1other"),
     /account address mismatch/,
   );
   account = baseAccount();
-  assert.equal(await client.accountPublicKey("akash1test"), undefined);
+  assert.equal(await client.accountPublicKey("aura1test"), undefined);
   assert.equal(requests.at(-1), "/cosmos.auth.v1beta1.Query/Account");
   transferFailure = { code: 22, codespace: "sdk" };
   await assert.rejects(
@@ -305,18 +305,18 @@ test("queries sink state and transfer at one committed height; rejects stale/wro
   await assert.rejects(() => client.state(), /usage before quota epoch starts/);
   state.refundUsage.amount.amount = "0";
   for (const path of ["State", "Params", "Reporters"]) {
-    mismatchedPath = `/akash.sink.v1.Query/${path}`;
+    mismatchedPath = `/aura.sink.v1.Query/${path}`;
     await assert.rejects(() => client.state(), /height mismatch/);
   }
   mismatchedPath = "";
   queryHeight = "41";
   await assert.rejects(() => client.state(), /height mismatch/);
   status.node_info.network = "other-chain";
-  await assert.rejects(() => client.state(), /wrong Akash chain/);
-  status.node_info.network = "akash-1";
+  await assert.rejects(() => client.state(), /wrong Aura chain/);
+  status.node_info.network = "aura-1";
   status.sync_info.catching_up = true;
   await assert.rejects(() => client.state(), /syncing/);
   status.sync_info.catching_up = false;
   status.sync_info.latest_block_time = new Date(0).toISOString();
-  await assert.rejects(() => client.state(), /stale Akash node/);
+  await assert.rejects(() => client.state(), /stale Aura node/);
 });

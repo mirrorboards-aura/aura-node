@@ -18,13 +18,13 @@ import (
 	authtx "github.com/cosmos/cosmos-sdk/x/auth/tx"
 	"github.com/stretchr/testify/require"
 
-	sinktypes "pkg.akt.dev/go/node/sink/v1"
+	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
-	"pkg.akt.dev/node/v2/operator/reporter/akash"
-	"pkg.akt.dev/node/v2/operator/reporter/events"
-	"pkg.akt.dev/node/v2/operator/reporter/policy"
-	"pkg.akt.dev/node/v2/operator/reporter/sinkid"
-	reportertx "pkg.akt.dev/node/v2/operator/reporter/tx"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/aura"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/events"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/policy"
+	"github.com/mirrorboards-aura/aura-node/operator/reporter/sinkid"
+	reportertx "github.com/mirrorboards-aura/aura-node/operator/reporter/tx"
 )
 
 // nativeReporterChain uses the real SDK service and BaseApp. It supplies no RPC server or consensus network.
@@ -38,16 +38,16 @@ type nativeReporterChain struct {
 	simErrors []error
 	delivered []int
 	fees      sdk.Coins
-	receipts  map[string]*akash.TxResult
+	receipts  map[string]*aura.TxResult
 	simGas    []uint64
 	simFees   []sdk.Coins
 	signed    [][]byte
 }
 
-func (c *nativeReporterChain) Latest(context.Context) (*akash.State, error) {
+func (c *nativeReporterChain) Latest(context.Context) (*aura.State, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return &akash.State{
+	return &aura.State{
 		Height: c.h.height,
 		Time:   c.h.now,
 		Policy: c.policy,
@@ -72,16 +72,16 @@ func (c *nativeReporterChain) Simulate(ctx context.Context, raw []byte) (uint64,
 	return res.GasInfo.GasUsed, nil
 }
 
-func (c *nativeReporterChain) BroadcastSync(_ context.Context, raw []byte) (akash.BroadcastResult, error) {
+func (c *nativeReporterChain) BroadcastSync(_ context.Context, raw []byte) (aura.BroadcastResult, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.signed = append(c.signed, append([]byte(nil), raw...))
 	hash := sha256.Sum256(raw)
 	check, err := c.h.a.CheckTx(&abci.RequestCheckTx{Tx: raw})
 	if err != nil {
-		return akash.BroadcastResult{}, err
+		return aura.BroadcastResult{}, err
 	}
-	result := akash.BroadcastResult{
+	result := aura.BroadcastResult{
 		Code:      check.Code,
 		Codespace: check.Codespace,
 		Log:       check.Log,
@@ -104,7 +104,7 @@ func (c *nativeReporterChain) BroadcastSync(_ context.Context, raw []byte) (akas
 		return result, err
 	}
 	delivered := block.TxResults[0]
-	c.receipts[string(hash[:])] = &akash.TxResult{
+	c.receipts[string(hash[:])] = &aura.TxResult{
 		Height:    c.h.height,
 		Code:      delivered.Code,
 		Codespace: delivered.Codespace,
@@ -121,14 +121,14 @@ func (c *nativeReporterChain) BroadcastSync(_ context.Context, raw []byte) (akas
 	return result, nil
 }
 
-func (c *nativeReporterChain) Tx(_ context.Context, hash []byte) (*akash.TxResult, error) {
+func (c *nativeReporterChain) Tx(_ context.Context, hash []byte) (*aura.TxResult, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.receipts[string(hash)], nil
 }
 
 // TxIndexedBelow answers as Tx does. Receipts are recorded as each block commits, so every committed height is indexed.
-func (c *nativeReporterChain) TxIndexedBelow(_ context.Context, hash []byte, height int64) (*akash.TxResult, bool, error) {
+func (c *nativeReporterChain) TxIndexedBelow(_ context.Context, hash []byte, height int64) (*aura.TxResult, bool, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.receipts[string(hash)], height <= c.h.height, nil
@@ -300,7 +300,7 @@ func TestReporterNativeManualBatchCap(t *testing.T) {
 				h:        h,
 				service:  authtx.NewTxServer(client.Context{}, h.a.Simulate, h.a.InterfaceRegistry()),
 				policy:   h.policy().Reporters[0],
-				receipts: map[string]*akash.TxResult{},
+				receipts: map[string]*aura.TxResult{},
 			}
 			opts := reportertx.Options{
 				Reporter:        s.Address().String(),
@@ -412,7 +412,7 @@ func TestReporterNativeManualBatchCap(t *testing.T) {
 			}
 			votes := 0
 			for _, p := range pair {
-				transfer, err := h.a.Keepers.Akash.Sink.GetTransfer(h.ctx(), p.ID.Proto())
+				transfer, err := h.a.Keepers.Aura.Sink.GetTransfer(h.ctx(), p.ID.Proto())
 				require.NoError(t, err)
 				found := 0
 				for _, vote := range transfer.Settlement.Votes {

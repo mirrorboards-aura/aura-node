@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"cosmossdk.io/collections/codec"
-	types "pkg.akt.dev/go/node/oracle/v2"
-	"pkg.akt.dev/go/util/conv"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/util/conv"
 
-	"pkg.akt.dev/node/v2/util/validation"
+	"github.com/mirrorboards-aura/aura-node/util/validation"
 )
 
 // priceDataIDCodec implements codec.KeyCodec[PriceDataID]

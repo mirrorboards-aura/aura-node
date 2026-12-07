@@ -1,8 +1,8 @@
 source_up .envrc
 
-AKASH_RUN_NAME=$(basename "$(pwd)")
-AKASH_RUN_DIR="${AKASH_RUN}/${AKASH_RUN_NAME}"
+AURA_RUN_NAME=$(basename "$(pwd)")
+AURA_RUN_DIR="${AURA_RUN}/${AURA_RUN_NAME}"
 
-export AURA_HOME="${AKASH_RUN_DIR}/.aura"
-export AKASH_RUN_NAME
-export AKASH_RUN_DIR
+export AURA_HOME="${AURA_RUN_DIR}/.aura"
+export AURA_RUN_NAME
+export AURA_RUN_DIR

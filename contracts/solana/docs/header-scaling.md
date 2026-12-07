@@ -2,7 +2,7 @@
 
 The patched Tendermint client verifies equal-power 100-validator commits within 64 accounts and 1.4 million compute units. Both the live relayer and benchmark use the same uploader. The patch packs authenticated signature hashes into one account; Tendermint still checks quorum, validator hashes, trusted overlap, time and header binding. See [the patch design](signature-batches.md).
 
-These are synthetic signed headers executed on the real Solana runtime. The [four-validator network](testnetify.md) separately exercises real Akash consensus and deposits. Neither test establishes mainnet readiness or performance for every validator transition.
+These are synthetic signed headers executed on the real Solana runtime. The [four-validator network](testnetify.md) separately exercises real Aura consensus and deposits. Neither test establishes mainnet readiness or performance for every validator transition.
 
 ## Reproduce
 
@@ -25,7 +25,7 @@ The verifier is `akash-network/ibc-contracts` commit `0da3165d8428a1b7792cc17551
 
 ## Runtime results
 
-Agave 2.3.13, at most 64 accounts, 1,232 serialized transaction bytes, 1.4M CU per transaction and a 256 KiB heap. The equal fixture assigns 10,000 voting power to each of 100 validators. The weighted fixture assigns 100,000 to 30 and 1,000 to 70. Weighted results do not describe actual Akash stake distribution.
+Agave 2.3.13, at most 64 accounts, 1,232 serialized transaction bytes, 1.4M CU per transaction and a 256 KiB heap. The equal fixture assigns 10,000 voting power to each of 100 validators. The weighted fixture assigns 100,000 to 30 and 1,000 to 70. Weighted results do not describe actual Aura stake distribution.
 
 | Signed commit                  | Header bytes | Chunks | Assembly CU | Result                           |
 | ------------------------------ | -----------: | -----: | ----------: | -------------------------------- |

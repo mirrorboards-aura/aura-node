@@ -13,11 +13,11 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 
-	sinkv1 "pkg.akt.dev/go/node/sink/v1"
+	sinkv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 )
 
 const (
-	ownerPrefix   = "akash"
+	ownerPrefix   = "aura"
 	maxOwnerBytes = 255
 )
 

@@ -9,9 +9,9 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"pkg.akt.dev/node/v2/x/cert/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/cert/keeper"
 
-	types "pkg.akt.dev/go/node/cert/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 )
 
 // ValidateGenesis does validation check of the Genesis and returns error in case of failure

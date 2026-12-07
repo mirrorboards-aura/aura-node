@@ -1,4 +1,4 @@
-//! `void_transfer`: resolves a record that Akash governance voided.
+//! `void_transfer`: resolves a record that Aura governance voided.
 
 use super::resolution::{require_top_level_invocation, resolve};
 use crate::{

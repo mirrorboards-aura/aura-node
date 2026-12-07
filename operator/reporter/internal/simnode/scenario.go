@@ -1,4 +1,4 @@
-// Package simnode simulates the Akash and Solana nodes the reporter reads, serving a Scenario over the nodes' own
+// Package simnode simulates the Aura and Solana nodes the reporter reads, serving a Scenario over the nodes' own
 // protocols for integration tests, goldens and benchmarks.
 package simnode
 
@@ -17,8 +17,8 @@ type Scenario struct {
 	// LightClientPin configures the reporter the goldens run, not the chain: when set, that reporter pins this light
 	// client; otherwise it follows the bridge.
 	LightClientPin *solana.PublicKey `json:"lightClientPin,omitempty"`
-	// Akash is absent from a scenario that serves only Solana; the node then serves no CometBFT or gRPC endpoint.
-	Akash  *Akash `json:"akash,omitempty"`
+	// Aura is absent from a scenario that serves only Solana; the node then serves no CometBFT or gRPC endpoint.
+	Aura  *Aura `json:"aura,omitempty"`
 	Solana Solana `json:"solana"`
 }
 

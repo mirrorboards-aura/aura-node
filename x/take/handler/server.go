@@ -6,9 +6,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 
-	types "pkg.akt.dev/go/node/take/v1"
+	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/take/v1"
 
-	"pkg.akt.dev/node/v2/x/take/keeper"
+	"github.com/mirrorboards-aura/aura-node/x/take/keeper"
 )
 
 var _ types.MsgServer = msgServer{}
@@ -17,7 +17,7 @@ type msgServer struct {
 	keeper keeper.IKeeper
 }
 
-// NewMsgServerImpl returns an implementation of the akash staking MsgServer interface
+// NewMsgServerImpl returns an implementation of the aura staking MsgServer interface
 // for the provided Keeper.
 func NewMsgServerImpl(k keeper.IKeeper) types.MsgServer {
 	return &msgServer{

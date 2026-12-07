@@ -5,7 +5,7 @@ This account layout is for a new launch with an unused Sink module and fresh Sol
 ## Prepare the namespace
 
 1. Build the SDK and install the same local archive into the bridge and portal. Preserve package versions and unrelated lock entries. Compare installed package bytes with the archive before testing.
-2. Build the program and generated IDL with `npm run build`. Configure observers, relayers and the portal with the program, its canonical mint, the Akash chain ID and both genesis identities.
+2. Build the program and generated IDL with `npm run build`. Configure observers, relayers and the portal with the program, its canonical mint, the Aura chain ID and both genesis identities.
 3. Choose a fresh run name with `AKT_LOCAL_RUN`. The defaults remain `live-stack-v2` and `testnetify-stack-v2` under the node repository's `.cache/solana/run`. These directory names do not identify the protobuf schema.
 4. Export complete Sink genesis using the paired node version. Retain `records`, `accounts`, `policies`, `policy_sequence`, send usage and refund usage, together with the complete native `x/epochs` state. Each record contains its ID, immutable data, settlement and financial status. Preserve permanent void authorizations and every referenced vote or veto policy.
 5. Set `initial_height` above the exported height and `genesis_time` at or after that height's committed block time. Keep the raw export and prepare a separate import file. The importer rebuilds derived indexes and rejects inconsistent escrow, totals, identities or policy references. Do not relabel an earlier schema or truncate its evidence.
@@ -13,7 +13,7 @@ This account layout is for a new launch with an unused Sink module and fresh Sol
 
 ## Identity and proofs
 
-A transfer ID is `owner/height/sequence`. The owner is a canonical Akash account of 1–255 bytes, matching the native SDK. Height is a positive int64. Sequence is a positive uint64 allocated within a block, beginning at one. TypeScript uses bigint and JSON uses decimal strings.
+A transfer ID is `owner/height/sequence`. The owner is a canonical Aura account of 1–255 bytes, matching the native SDK. Height is a positive int64. Sequence is a positive uint64 allocated within a block, beginning at one. TypeScript uses bigint and JSON uses decimal strings.
 
 The mint key is `0200 || U8(owner_length) || owner || BE64(height) || BE64(sequence)`, `19 + owner_length` bytes. Its value is the SDK's native protobuf `RecordData`, containing a canonical base58 recipient and a positive uint64 `uakt` Coin amount.
 

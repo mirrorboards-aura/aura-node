@@ -14,18 +14,18 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	bmetypes "pkg.akt.dev/go/node/bme/v1"
-	htypes "pkg.akt.dev/go/node/hold/v1"
+	bmetypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 
-	"pkg.akt.dev/node/v2/app"
-	"pkg.akt.dev/node/v2/testutil/state"
-	upgrade "pkg.akt.dev/node/v2/upgrades/software/v2.4.0"
-	utypes "pkg.akt.dev/node/v2/upgrades/types"
+	"github.com/mirrorboards-aura/aura-node/app"
+	"github.com/mirrorboards-aura/aura-node/testutil/state"
+	upgrade "github.com/mirrorboards-aura/aura-node/upgrades/software/v2.4.0"
+	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
 // preUpgrade returns an app context in v2.3.0's hold state: empty params, and
 // wallets written through v2.3.0's KeySet "pending_wallets".
-func preUpgrade(t *testing.T, wallets []sdk.AccAddress) (*app.AkashApp, sdk.Context) {
+func preUpgrade(t *testing.T, wallets []sdk.AccAddress) (*app.AuraApp, sdk.Context) {
 	t.Helper()
 
 	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".cache", "hold-test-homes"))
@@ -40,7 +40,7 @@ func preUpgrade(t *testing.T, wallets []sdk.AccAddress) (*app.AkashApp, sdk.Cont
 	ctx, _ := a.NewContext(false).CacheContext()
 	ctx = ctx.WithBlockHeight(100).WithEventManager(sdk.NewEventManager())
 
-	require.NoError(t, a.Keepers.Akash.Hold.SetParams(ctx, htypes.Params{}))
+	require.NoError(t, a.Keepers.Aura.Hold.SetParams(ctx, htypes.Params{}))
 
 	sb := collections.NewSchemaBuilder(runtime.NewKVStoreService(a.GetKey(htypes.StoreKey)))
 	pending := collections.NewKeySet(sb, collections.NewPrefix([]byte{0x01, 0x01}), "pending_wallets", sdk.AccAddressKey)
@@ -77,7 +77,7 @@ func TestUpgradeFreezesPendingWallets(t *testing.T) {
 	// Hold has no migration: v2.3.0's entries are read in place.
 	require.EqualValues(t, 1, versions[htypes.ModuleName], "hold's consensus version")
 
-	hold := a.Keepers.Akash.Hold
+	hold := a.Keepers.Aura.Hold
 	for _, wallet := range wallets {
 		frozen, err := hold.IsFrozen(ctx, wallet)
 		require.NoError(t, err)
@@ -102,7 +102,7 @@ func TestUpgradeSetsACTDest(t *testing.T) {
 	before := bmetypes.DefaultParams()
 	before.ActDest = nil
 	before.MintSpreadBps = 30
-	require.NoError(t, a.Keepers.Akash.Bme.SetParams(ctx, before))
+	require.NoError(t, a.Keepers.Aura.Bme.SetParams(ctx, before))
 
 	up, err := utypes.GetUpgradesList()[upgrade.UpgradeName](log.NewNopLogger(), a.App)
 	require.NoError(t, err)
@@ -114,7 +114,7 @@ func TestUpgradeSetsACTDest(t *testing.T) {
 	want := before
 	want.ActDest = bmetypes.DefaultParams().ActDest
 
-	got, err := a.Keepers.Akash.Bme.GetParams(ctx)
+	got, err := a.Keepers.Aura.Bme.GetParams(ctx)
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }
