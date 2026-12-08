@@ -1975,8 +1975,8 @@ github.com/mirrorboards-aura/aura-chain-sdk/specs v0.0.1 h1:aDcNk8sYmy3WgMkhOaBc
 github.com/mirrorboards-aura/aura-chain-sdk/specs v0.0.1/go.mod h1:iOEgOblx4vuvz2CIOCcKV2xTgzOQnrrOCeU7NYRi9os=
 github.com/mirrorboards-aura/aura-chain-sdk/testdata v0.0.1 h1:AnlhgEisqHviTnoCOkQ0cTah8W4HhW2tzkYG9JvQd2I=
 github.com/mirrorboards-aura/aura-chain-sdk/testdata v0.0.1/go.mod h1:BZOOMzku7FkS9kAZEovCNN/rpECyZLCMkS5Q6Wx7Myk=
-github.com/mirrorboards-aura/aura-node-modules v0.0.0-20261208090032-2b9a60bd92b9 h1:7UWWiNvh3XVz1VBzQA15vFA9XxWilJPyqyjDBzih63w=
-github.com/mirrorboards-aura/aura-node-modules v0.0.0-20261208090032-2b9a60bd92b9/go.mod h1:XrRXPlngQ1PydDC2D5UnBlP5yTJPIsXaXrZdaz95rC8=
+github.com/mirrorboards-aura/aura-node-modules v0.0.0-20261208124415-9004968fee21 h1:2u5lFG+rWhp7Um9mdBg7LcXfSit4UXRvWuM/4rvbmqE=
+github.com/mirrorboards-aura/aura-node-modules v0.0.0-20261208124415-9004968fee21/go.mod h1:XrRXPlngQ1PydDC2D5UnBlP5yTJPIsXaXrZdaz95rC8=
 github.com/mitchellh/cli v1.0.0/go.mod h1:hNIlj7HEI86fIcpObd7a0FcrxTWetlwJDGcceTlRvqc=
 github.com/mitchellh/go-homedir v1.0.0/go.mod h1:SfyaCUpYCn1Vlf4IUYiD9fPX4A5wJrkLzIz1N1q0pr0=
 github.com/mitchellh/go-homedir v1.1.0 h1:lukF9ziXFxDFPkA1vsr5zpc1XuPDn/wFntq5mG+4E0Y=
