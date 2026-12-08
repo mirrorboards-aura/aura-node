@@ -374,7 +374,7 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		res := s.identityTx(signing.SignMode_SIGN_MODE_DIRECT,
 			[]sdk.Msg{
 				&identity.MsgCreateIdentity{ControlKey: control.addr.String(), Name: "alice", ActiveKey: active.addr.String()},
-				&identity.MsgAcceptKey{Key: active.addr.String(), IdentityId: aliceID, Role: identity.KeyRole_KEY_ROLE_ACTIVE},
+				&identity.MsgAcceptKey{Key: active.addr.String(), Name: "alice", Role: identity.KeyRole_KEY_ROLE_ACTIVE},
 			},
 			control, active)
 
@@ -402,7 +402,7 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		res := s.identityTx(signing.SignMode_SIGN_MODE_LEGACY_AMINO_JSON,
 			[]sdk.Msg{
 				&identity.MsgCreateOwnedIdentity{Signer: active.addr.String(), Label: "shop", ActiveKey: owned.addr.String()},
-				&identity.MsgAcceptKey{Key: owned.addr.String(), IdentityId: shopID, Role: identity.KeyRole_KEY_ROLE_ACTIVE},
+				&identity.MsgAcceptKey{Key: owned.addr.String(), Name: "alice/shop", Role: identity.KeyRole_KEY_ROLE_ACTIVE},
 			},
 			active, owned)
 		s.Require().Empty(burnedAmount(res))
@@ -418,7 +418,7 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		s.identityTx(signing.SignMode_SIGN_MODE_DIRECT,
 			[]sdk.Msg{
 				&identity.MsgOfferKey{Signer: control.addr.String(), IdentityId: aliceID, Role: identity.KeyRole_KEY_ROLE_ACTIVE, Key: active2.addr.String()},
-				&identity.MsgAcceptKey{Key: active2.addr.String(), IdentityId: aliceID, Role: identity.KeyRole_KEY_ROLE_ACTIVE},
+				&identity.MsgAcceptKey{Key: active2.addr.String(), Name: "alice", Role: identity.KeyRole_KEY_ROLE_ACTIVE},
 			},
 			control, active2)
 
