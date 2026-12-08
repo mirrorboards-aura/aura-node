@@ -40,7 +40,7 @@ require (
 	github.com/mirrorboards-aura/aura-chain-sdk/go v0.7.0
 	github.com/mirrorboards-aura/aura-chain-sdk/go/cli v0.4.1
 	github.com/mirrorboards-aura/aura-chain-sdk/go/sdl v0.4.6
-	github.com/mirrorboards-aura/aura-node-modules v0.0.0-20261208073139-c39be6e0e03f
+	github.com/mirrorboards-aura/aura-node-modules v0.0.0-20261208075446-bc293b2e0cb6
 	github.com/mr-tron/base58 v1.2.0
 	github.com/pkg/errors v0.9.1
 	github.com/prometheus/client_golang v1.23.2
