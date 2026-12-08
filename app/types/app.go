@@ -80,6 +80,8 @@ import (
 
 	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
 	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
+	policykeeper "github.com/mirrorboards-aura/aura-node-modules/policy/keeper"
+	policytypes "github.com/mirrorboards-aura/aura-node-modules/policy/types"
 	servicekeeper "github.com/mirrorboards-aura/aura-node-modules/service/keeper"
 	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
 	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
@@ -141,6 +143,7 @@ type AppKeepers struct {
 		Hold       holdkeeper.Keeper
 		Identity   *identitykeeper.Keeper
 		Service    *servicekeeper.Keeper
+		Policy     *policykeeper.Keeper
 		Wasm       wkeeper.Keeper
 	}
 
@@ -538,6 +541,8 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Identity = newIdentityKeeper(app, cdc, authority.String())
 	app.Keepers.Aura.Service = newServiceKeeper(app, cdc, authority.String())
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Service)
+	app.Keepers.Aura.Policy = newPolicyKeeper(app, cdc)
+	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Policy)
 
 	app.Keepers.Aura.Wasm = wkeeper.NewKeeper(
 		cdc,
@@ -690,6 +695,7 @@ func kvStoreKeys() []string {
 		hold.StoreKey,
 		identitytypes.StoreKey,
 		servicetypes.StoreKey,
+		policytypes.StoreKey,
 	}
 
 	return keys

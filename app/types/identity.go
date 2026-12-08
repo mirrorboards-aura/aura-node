@@ -11,7 +11,7 @@ import (
 // newIdentityKeeper builds the identity keeper on the identity store and the
 // account and bank keepers; authority is the gov module account. Modules that
 // hold objects of identities register with the keeper's AddHolder in
-// InitNormalKeepers, right after they are built, as service does.
+// InitNormalKeepers, right after they are built, as service and policy do.
 func newIdentityKeeper(app *App, cdc codec.Codec, authority string) *identitykeeper.Keeper {
 	return identitykeeper.NewKeeper(
 		cdc,

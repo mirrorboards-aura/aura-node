@@ -26,6 +26,8 @@ import (
 
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
+	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
+	policytypes "github.com/mirrorboards-aura/aura-node-modules/policy/types"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
 	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
@@ -58,6 +60,7 @@ func auraModuleBasics() []module.AppModuleBasic {
 		hold.AppModuleBasic{},
 		identity.AppModuleBasic{},
 		service.AppModuleBasic{},
+		policy.AppModuleBasic{},
 	}
 }
 
@@ -107,5 +110,8 @@ func orderInitGenesis(_ []string) []string {
 		// balance equals the sum of the deposits and that every service names a
 		// live identity.
 		servicetypes.ModuleName,
+		// After identity: InitGenesis checks that every policy names a live
+		// top-level identity (PL-20).
+		policytypes.ModuleName,
 	}
 }

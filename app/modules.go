@@ -35,6 +35,7 @@ import (
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
+	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
@@ -233,6 +234,12 @@ func appModules(
 			app.Keepers.Aura.Identity,
 			app.ServiceLeases(),
 		),
+		policy.NewAppModule(
+			app.Keepers.Aura.Policy,
+			app.Keepers.Cosmos.Acct,
+			app.Keepers.Cosmos.Bank,
+			app.Keepers.Aura.Identity,
+		),
 		wasm.NewAppModule(
 			app.cdc,
 			app.Keepers.Cosmos.Wasm,
@@ -408,6 +415,12 @@ func appSimModules(
 			app.Keepers.Cosmos.Bank,
 			app.Keepers.Aura.Identity,
 			app.ServiceLeases(),
+		),
+		policy.NewAppModule(
+			app.Keepers.Aura.Policy,
+			app.Keepers.Cosmos.Acct,
+			app.Keepers.Cosmos.Bank,
+			app.Keepers.Aura.Identity,
 		),
 	}
 }

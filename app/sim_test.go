@@ -53,6 +53,7 @@ import (
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
+	policytypes "github.com/mirrorboards-aura/aura-node-modules/policy/types"
 	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
@@ -96,6 +97,7 @@ func interBlockCacheOpt() func(*baseapp.BaseApp) {
 func simulateFromSeedFunc(t *testing.T, newApp *aura.AuraApp, config sdksim.Config) (bool, simulation.Params, error) {
 	checkIdentityInvariantsEveryBlock(newApp)
 	checkServiceInvariantsEveryBlock(newApp)
+	checkPolicyInvariantsEveryBlock(newApp)
 
 	return simulation.SimulateFromSeed(
 		t,
@@ -392,6 +394,12 @@ func TestAppImportExport(t *testing.T) {
 		},
 		{
 			servicetypes.StoreKey,
+			appA,
+			appB,
+			[][]byte{},
+		},
+		{
+			policytypes.StoreKey,
 			appA,
 			appB,
 			[][]byte{},
