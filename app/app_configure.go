@@ -26,6 +26,8 @@ import (
 
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
+	service "github.com/mirrorboards-aura/aura-node-modules/service"
+	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
 	"github.com/mirrorboards-aura/aura-node/x/cert"
@@ -55,6 +57,7 @@ func auraModuleBasics() []module.AppModuleBasic {
 		sink.AppModuleBasic{},
 		hold.AppModuleBasic{},
 		identity.AppModuleBasic{},
+		service.AppModuleBasic{},
 	}
 }
 
@@ -100,5 +103,9 @@ func orderInitGenesis(_ []string) []string {
 		// After bank: InitGenesis checks that the module account balance equals
 		// the sum of the deposits.
 		identitytypes.ModuleName,
+		// After bank and identity: InitGenesis checks that the module account
+		// balance equals the sum of the deposits and that every service names a
+		// live identity.
+		servicetypes.ModuleName,
 	}
 }

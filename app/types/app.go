@@ -80,6 +80,8 @@ import (
 
 	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
 	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
+	servicekeeper "github.com/mirrorboards-aura/aura-node-modules/service/keeper"
+	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
 	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 	bmekeeper "github.com/mirrorboards-aura/aura-node/x/bme/keeper"
 	ckeeper "github.com/mirrorboards-aura/aura-node/x/cert/keeper"
@@ -138,6 +140,7 @@ type AppKeepers struct {
 		Sink       sinkkeeper.Keeper
 		Hold       holdkeeper.Keeper
 		Identity   *identitykeeper.Keeper
+		Service    *servicekeeper.Keeper
 		Wasm       wkeeper.Keeper
 	}
 
@@ -533,6 +536,8 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Cosmos.Bank.AppendSendRestriction(app.Keepers.Aura.Bme.SendRestriction)
 
 	app.Keepers.Aura.Identity = newIdentityKeeper(app, cdc, authority.String())
+	app.Keepers.Aura.Service = newServiceKeeper(app, cdc, authority.String())
+	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Service)
 
 	app.Keepers.Aura.Wasm = wkeeper.NewKeeper(
 		cdc,
@@ -684,6 +689,7 @@ func kvStoreKeys() []string {
 		sinktypes.StoreKey,
 		hold.StoreKey,
 		identitytypes.StoreKey,
+		servicetypes.StoreKey,
 	}
 
 	return keys
