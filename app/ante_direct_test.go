@@ -13,6 +13,7 @@ import (
 
 	budgetv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/budget/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
+	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
 )
@@ -34,12 +35,14 @@ func directRegistry() codectypes.InterfaceRegistry {
 	govv1.RegisterInterfaces(r)
 	identityv1.RegisterInterfaces(r)
 	budgetv1.RegisterInterfaces(r)
+	xs3v1.RegisterInterfaces(r)
 
 	return r
 }
 
 // directOnly are the messages of the closed list of ID-67 that the node knows today, each with the
-// message that the key must sign itself. The xs3 messages join in stage L4a.
+// message that the key must sign itself. Of the xs3 messages, a rotation with an owner key and every
+// addition of wrapped keys are on it (XS-55).
 func directOnly() map[string]sdk.Msg {
 	signer := directAddr(1).String()
 	key := make([]byte, 33)
@@ -54,6 +57,8 @@ func directOnly() map[string]sdk.Msg {
 		"MsgDeleteRootBudget":         &budgetv1.MsgDeleteRootBudget{Signer: signer},
 		"MsgAttach":                   &budgetv1.MsgAttach{Signer: signer},
 		"MsgDetach":                   &budgetv1.MsgDetach{Signer: signer},
+		"MsgRotateBucketKey owner":    &xs3v1.MsgRotateBucketKey{Signer: signer, BucketId: 1, OwnerKey: &xs3v1.OwnerEpochKey{}},
+		"MsgAddWrappedKeys":           &xs3v1.MsgAddWrappedKeys{Signer: signer, BucketId: 1},
 	}
 }
 
@@ -72,6 +77,9 @@ func viaAuthz() map[string]sdk.Msg {
 		"MsgNarrowAttachment":                 &budgetv1.MsgNarrowAttachment{Signer: signer},
 		"MsgStopSubject":                      &budgetv1.MsgStopSubject{Signer: signer},
 		"MsgCreateOwnedIdentity":              &identityv1.MsgCreateOwnedIdentity{Signer: signer},
+		"MsgRotateBucketKey platform":         &xs3v1.MsgRotateBucketKey{Signer: signer, BucketId: 1},
+		"MsgCreateBucket":                     &xs3v1.MsgCreateBucket{Signer: signer, IdentityId: 1},
+		"MsgDeleteBucket":                     &xs3v1.MsgDeleteBucket{Signer: signer, BucketId: 1},
 		"MsgSend":                             banktypes.NewMsgSend(directAddr(1), directAddr(2), sdk.NewCoins(sdk.NewInt64Coin("uakt", 1))),
 	}
 }
