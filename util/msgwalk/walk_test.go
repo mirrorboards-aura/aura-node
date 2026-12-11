@@ -123,3 +123,19 @@ func TestWalk_Errors(t *testing.T) {
 	require.ErrorIs(t, err, boom)
 	require.Equal(t, 1, count)
 }
+
+// The messages of a MsgExec or of a proposal inside MsgHostingExec are never unpacked, and neither
+// container is on the closed list of the hosting account, so the walk fails with ErrInvalidHostingMsg
+// (ID-74) instead of the error of the SDK about messages that were not unpacked.
+func TestWalk_AContainerInsideHostingExecIsAnInvalidHostingMessage(t *testing.T) {
+	proposal, err := govv1.NewMsgSubmitProposal([]sdk.Msg{send(addr(1))}, sdk.NewCoins(), addr(3).String(), "", "t", "s", false)
+	require.NoError(t, err)
+
+	for name, container := range map[string]sdk.Msg{
+		"authz":    exec(send(addr(1))),
+		"proposal": proposal,
+	} {
+		err := msgwalk.Walk(registry(), []sdk.Msg{hostingExec(t, container)}, func(sdk.Msg, int) error { return nil })
+		require.ErrorIs(t, err, identityv1.ErrInvalidHostingMsg, name)
+	}
+}

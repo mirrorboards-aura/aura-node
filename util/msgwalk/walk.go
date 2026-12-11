@@ -4,6 +4,7 @@
 package msgwalk
 
 import (
+	errorsmod "cosmossdk.io/errors"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
@@ -16,12 +17,14 @@ import (
 // carries for later execution, at the depth of its container plus one: those of an authz MsgExec,
 // a gov MsgSubmitProposal and a MsgHostingExec (ID-74). It stops at the first error of fn, and
 // fails when a container's messages cannot be read. registry decodes the inner messages of
-// MsgHostingExec, which keeps its Any as it arrived.
+// MsgHostingExec, which keeps its Any as it arrived. The messages of a MsgExec or a proposal inside
+// MsgHostingExec are never unpacked, and the containers are not on the closed list of the hosting
+// account, so the walk fails with ErrInvalidHostingMsg at them (ID-74).
 func Walk(registry codectypes.InterfaceRegistry, msgs []sdk.Msg, fn func(msg sdk.Msg, depth int) error) error {
-	return walk(registry, msgs, 0, fn)
+	return walk(registry, msgs, 0, false, fn)
 }
 
-func walk(registry codectypes.InterfaceRegistry, msgs []sdk.Msg, depth int, fn func(sdk.Msg, int) error) error {
+func walk(registry codectypes.InterfaceRegistry, msgs []sdk.Msg, depth int, inHosting bool, fn func(sdk.Msg, int) error) error {
 	for _, msg := range msgs {
 		if err := fn(msg, depth); err != nil {
 			return err
@@ -29,10 +32,16 @@ func walk(registry codectypes.InterfaceRegistry, msgs []sdk.Msg, depth int, fn f
 
 		inner, err := Inner(registry, msg)
 		if err != nil {
+			if inHosting {
+				return errorsmod.Wrapf(identityv1.ErrInvalidHostingMsg, "%s is not on the list of the hosting account: %s", sdk.MsgTypeURL(msg), err)
+			}
+
 			return err
 		}
 
-		if err := walk(registry, inner, depth+1, fn); err != nil {
+		_, hosting := msg.(*identityv1.MsgHostingExec)
+
+		if err := walk(registry, inner, depth+1, hosting, fn); err != nil {
 			return err
 		}
 	}
