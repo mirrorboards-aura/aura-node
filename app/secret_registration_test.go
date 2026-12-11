@@ -71,7 +71,7 @@ func TestSecretKeeperIsRegisteredAsAHolderOfServices(t *testing.T) {
 
 	require.ErrorIs(t, send(&servicev1.MsgDeleteService{Signer: owner.String(), ServiceId: service.Id}), servicev1.ErrServiceHeld)
 
-	require.NoError(t, send(&secretv1.MsgDeleteSecret{Signer: owner.String(), ServiceId: service.Id, Name: "token", ExpectedVersion: 1}))
+	require.NoError(t, send(&secretv1.MsgDeleteSecret{Signer: owner.String(), ServiceId: service.Id, Name: "token", Incarnation: bytes.Repeat([]byte{1}, 16), ExpectedVersion: 1}))
 	require.NoError(t, send(&servicev1.MsgDeleteService{Signer: owner.String(), ServiceId: service.Id}))
 	require.NoError(t, secrets.CheckInvariants(ctx))
 }
@@ -123,7 +123,7 @@ func secretViaAuthz() map[string]sdk.Msg {
 
 	return map[string]sdk.Msg{
 		"MsgSetSecret":    &secretv1.MsgSetSecret{Signer: signer, ServiceId: 1, Name: "token"},
-		"MsgDeleteSecret": &secretv1.MsgDeleteSecret{Signer: signer, ServiceId: 1, Name: "token"},
+		"MsgDeleteSecret": &secretv1.MsgDeleteSecret{Signer: signer, ServiceId: 1, Name: "token", Incarnation: bytes.Repeat([]byte{1}, 16)},
 	}
 }
 
