@@ -1,0 +1,28 @@
+---
+name: private-modules
+description: >-
+  Download the Go modules of the private mirrorboards-aura repositories with the organization's
+  read key, then remove the key from the runner before any build or test step runs.
+inputs:
+  ssh-key:
+    description: Private SSH key with read access to the mirrorboards-aura repositories.
+    required: true
+runs:
+  using: 'composite'
+  steps:
+    - name: Mark the mirrorboards-aura modules as private
+      shell: bash
+      run: echo "GOPRIVATE=github.com/mirrorboards-aura/*" >> "$GITHUB_ENV"
+    - name: Download the Go modules over SSH and remove the key
+      shell: bash
+      env:
+        AURA_MODULES_SSH_KEY: ${{ inputs.ssh-key }}
+      run: |
+        set -euo pipefail
+        key="$RUNNER_TEMP/aura-modules-key"
+        trap 'shred -u "$key" 2>/dev/null || rm -f "$key"' EXIT
+        install -d -m 700 ~/.ssh
+        ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+        (umask 077 && printf '%s\n' "$AURA_MODULES_SSH_KEY" > "$key")
+        git config --global url."git@github.com:mirrorboards-aura/".insteadOf "https://github.com/mirrorboards-aura/"
+        GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes" go mod download
