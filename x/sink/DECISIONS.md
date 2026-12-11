@@ -24,7 +24,7 @@ A governance confirmation names one outcome through its message type. The eviden
 
 Sending and refunding track separate usage against the current number of the existing `x/epochs` schedule named `day`. Its duration and start come from epochs genesis. The challenge Duration remains separate from that schedule. A refund does not return send capacity. Account count quotas were deliberately removed; amount quotas do not provide equivalent protection against outstanding record counts. A refund-cap reduction walks the transfer-pending, voided, and refund-pending status buckets at governance time so it cannot strand the queue head. Terminal history is not read.
 
-The existing bank `BlockedAddrs` protects public transfers to Sink. Bank messages dispatched through authz or wasm retain the recipient check. Sink adds no bank send restriction or deposit, refund, or sweep context capabilities. Ante still binds the exact sole top-level request. The keeper owns account eligibility, operation authorization, and cached accounting. Post-send balance checks detect redirected deposits and refunds and preserve minted backing. Installation still clears pre-upgrade balances and withdrawal addresses.
+The existing bank `BlockedAddrs` protects public transfers to Sink. Bank messages dispatched through authz or wasm retain the recipient check. Sink adds no bank send restriction or deposit, refund, or sweep context capabilities. Ante still binds the exact sole top-level request. The keeper owns account eligibility, operation authorization, and cached accounting. Post-send balance checks detect redirected deposits and refunds and preserve minted backing.
 
 ## Discovery and compatibility
 

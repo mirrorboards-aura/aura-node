@@ -164,14 +164,6 @@ cargo test --locked --manifest-path ../../.cache/solana/deps/ibc-contracts/Cargo
 
 `npm run setup:light-client` verifies the pinned IBC checkout and compares both generated IDLs. If it reports modified sources, preserve them and inspect the difference; do not overwrite local work. SBF stack-size diagnostics remain an audit item even when exercised paths pass.
 
-## 5. Existing-chain upgrade
-
-The native [`x/sink/sink_upgrade_test.go`](../../../x/sink/sink_upgrade_test.go) covers
-Sink installation and state invariants against the registered handler. A
-populated-state upgrade and restart rehearsal remains required for release;
-component tests alone do not establish it. Solana does not need a second Go
-checkout/build workflow or a separate native upgrade runner.
-
 ## Evidence and limits
 
 Save console output as well as JSON results, the node and chain-sdk revisions, tool versions and command exit status. In Bash, use `set -o pipefail` before piping a command through `tee`; otherwise a passing `tee` can hide a failed test. Use new evidence filenames for later runs. Never report success from a stale result file after a command failed.

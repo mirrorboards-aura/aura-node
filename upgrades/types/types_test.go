@@ -1,4 +1,4 @@
-package upgrades
+package types_test
 
 import (
 	"fmt"
@@ -11,23 +11,9 @@ import (
 	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
-func TestUpgradesRegistered(t *testing.T) {
-	require.Contains(t, utypes.GetUpgradesList(), "v2.3.0")
-}
-
 func TestUpgradesName(t *testing.T) {
-	upgrades := utypes.GetUpgradesList()
-	require.NotNil(t, upgrades)
-
-	for name := range upgrades {
-		// NOTE this is the only exception to the upgrade name
-		// Rest MUST be compliant with SEMVER
-		if name == "aura_v0.15.0_cosmos_v0.44.x" {
-			continue
-		}
-
+	for name := range utypes.GetUpgradesList() {
 		require.True(t, strings.HasPrefix(name, "v"), "upgrade name must start with \"v\"")
-
 		require.True(t, semver.IsValid(name), fmt.Sprintf("upgrade name \"%s\" must be valid Semver", name))
 	}
 }

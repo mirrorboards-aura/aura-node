@@ -172,7 +172,7 @@ func (k *keeper) requireEmptyStore(ctx sdk.Context) error {
 }
 
 // installModuleAccount creates the sink module account, or keeps the one auth
-// genesis restored or PrepareInstall adopted. Any other account at the address
+// genesis restored. Any other account at the address
 // would make the first deposit panic in the bank keeper.
 func (k *keeper) installModuleAccount(ctx sdk.Context) error {
 	if acc := k.accounts.GetAccount(ctx, Address()); acc != nil {

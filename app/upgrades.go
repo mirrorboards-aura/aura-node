@@ -6,8 +6,6 @@ import (
 	upgradetypes "cosmossdk.io/x/upgrade/types"
 
 	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
-	// nolint: revive
-	_ "github.com/mirrorboards-aura/aura-node/upgrades"
 )
 
 func (app *AuraApp) registerUpgradeHandlers() error {

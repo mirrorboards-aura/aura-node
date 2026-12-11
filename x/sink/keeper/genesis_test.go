@@ -652,7 +652,7 @@ func TestGenesisInstallsModuleAccount(t *testing.T) {
 	require.True(t, ok, "InitGenesis creates the sink module account")
 	require.Equal(t, types.ModuleName, created.GetName())
 
-	// An account restored by auth genesis, or adopted by PrepareInstall, is kept.
+	// An account restored by auth genesis is kept.
 	k, ctx, bank = testStore(t)
 	base := authtypes.NewBaseAccountWithAddress(Address())
 	require.NoError(t, base.SetAccountNumber(42))

@@ -57,7 +57,6 @@ type Keeper interface {
 	FinalizeRefund(sdk.Context, *types.MsgFinalizeRefund) error
 
 	CheckBalance(sdk.Context) error
-	PrepareInstall(sdk.Context, Distribution) (sdk.Coins, error)
 	InitGenesis(sdk.Context, *types.GenesisState) error
 	ExportGenesis(sdk.Context) (*types.GenesisState, error)
 	ValidateExportHeight(sdk.Context, int64) error

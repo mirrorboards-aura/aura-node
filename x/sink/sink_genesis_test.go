@@ -9,9 +9,13 @@ import (
 	"testing"
 	"time"
 
+	"cosmossdk.io/collections"
+	sdkmath "cosmossdk.io/math"
+	storetypes "cosmossdk.io/store/types"
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	commitment "github.com/cosmos/ibc-go/v10/modules/core/23-commitment/types"
 	"github.com/stretchr/testify/require"
@@ -23,20 +27,20 @@ import (
 )
 
 func TestSinkRejectedGenesisLeavesNoModuleAccount(t *testing.T) {
-	h, ctx := preSinkLedger(t)
+	h, ctx := emptySinkLedger(t)
 	ak := h.a.Keepers.Cosmos.Acct
 	require.Nil(t, ak.GetAccount(ctx, sinkkeeper.Address()))
 
 	// Coins the empty genesis does not account for fail the final balance
 	// check, after InitGenesis has created the module account in its cache.
-	seedPreUpgradeBalances(t, h, ctx, h.sender, sinkkeeper.Address(), sdk.NewCoins(coin(5)))
-	before := sinkUpgradeStores(t, h, ctx)
+	moveBalances(t, h, ctx, h.sender, sinkkeeper.Address(), sdk.NewCoins(coin(5)))
+	before := sinkStores(t, h, ctx)
 	events := ctx.EventManager().Events()
 
 	err := h.a.Keepers.Aura.Sink.InitGenesis(ctx, types.DefaultGenesis())
 	require.ErrorIs(t, err, types.ErrBalanceMismatch)
 	require.Nil(t, ak.GetAccount(ctx, sinkkeeper.Address()))
-	require.Equal(t, before, sinkUpgradeStores(t, h, ctx), "no store writes, including auth's account number")
+	require.Equal(t, before, sinkStores(t, h, ctx), "no store writes, including auth's account number")
 	require.Equal(t, events, ctx.EventManager().Events())
 }
 
@@ -213,4 +217,72 @@ func TestSinkFullAppGenesisBankRestoration(t *testing.T) {
 	proof, err = commitment.ConvertProofs(proofReply.ProofOps)
 	require.NoError(t, err)
 	require.NoError(t, proof.VerifyMembership(commitment.GetSDKSpecs(), commitment.NewMerkleRoot(restored.CommitMultiStore().LastCommitID().Hash), commitment.NewMerklePath([]byte("sink"), key), record))
+}
+
+// emptySinkLedger is a ledger with no sink store contents and no account at the
+// sink address, as before the module's genesis is imported.
+func emptySinkLedger(t *testing.T) (*testSuite, sdk.Context) {
+	t.Helper()
+	h := setupTestSuite(t, func(p *types.Params) {
+		p.Enabled = false
+		p.Reporters = nil
+		p.ReportersThreshold = sdkmath.LegacyMustNewDecFromStr("0.75")
+	})
+
+	ctx, _ := h.ctx().CacheContext()
+	ctx = ctx.WithChainID("aura-1").WithBlockHeight(100).WithBlockTime(h.now)
+	store := ctx.KVStore(h.a.GetKey(types.StoreKey))
+	it := storetypes.KVStorePrefixIterator(store, nil)
+	var keys [][]byte
+	for ; it.Valid(); it.Next() {
+		keys = append(keys, bytes.Clone(it.Key()))
+	}
+
+	require.NoError(t, it.Close())
+
+	for _, key := range keys {
+		store.Delete(key)
+	}
+
+	ak := h.a.Keepers.Cosmos.Acct
+	if account := ak.GetAccount(ctx, sinkkeeper.Address()); account != nil {
+		ak.RemoveAccount(ctx, account)
+	}
+	require.Nil(t, ak.GetAccount(ctx, sinkkeeper.Address()))
+	require.True(t, h.a.Keepers.Cosmos.Bank.GetAllBalances(ctx, sinkkeeper.Address()).IsZero())
+
+	return h, ctx.WithEventManager(sdk.NewEventManager())
+}
+
+// moveBalances moves coins between accounts without bank's restrictions.
+func moveBalances(t *testing.T, h *testSuite, ctx sdk.Context, from, to sdk.AccAddress, coins sdk.Coins) {
+	t.Helper()
+	bank, ok := h.a.Keepers.Cosmos.Bank.(bankkeeper.BaseKeeper)
+	require.True(t, ok)
+	balances := bank.Balances
+	for _, coin := range coins {
+		key := collections.Join(from, coin.Denom)
+		have, err := balances.Get(ctx, key)
+		require.NoError(t, err)
+		require.NoError(t, balances.Set(ctx, key, have.Sub(coin.Amount)))
+		require.NoError(t, balances.Set(ctx, collections.Join(to, coin.Denom), h.a.Keepers.Cosmos.Bank.GetBalance(ctx, to, coin.Denom).Amount.Add(coin.Amount)))
+	}
+}
+
+// sinkStores returns the contents of every KV store.
+func sinkStores(t *testing.T, h *testSuite, ctx sdk.Context) map[string]map[string]string {
+	t.Helper()
+	stores := make(map[string]map[string]string)
+	for name, key := range h.a.GetKVStoreKey() {
+		entries := make(map[string]string)
+		iter := ctx.KVStore(key).Iterator(nil, nil)
+		for ; iter.Valid(); iter.Next() {
+			entries[string(iter.Key())] = string(iter.Value())
+		}
+
+		require.NoError(t, iter.Close())
+		stores[name] = entries
+	}
+
+	return stores
 }
