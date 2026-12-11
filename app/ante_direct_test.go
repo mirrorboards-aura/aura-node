@@ -13,6 +13,7 @@ import (
 
 	budgetv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/budget/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
+	secretv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/secret/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
@@ -36,6 +37,7 @@ func directRegistry() codectypes.InterfaceRegistry {
 	identityv1.RegisterInterfaces(r)
 	budgetv1.RegisterInterfaces(r)
 	xs3v1.RegisterInterfaces(r)
+	secretv1.RegisterInterfaces(r)
 
 	return r
 }
