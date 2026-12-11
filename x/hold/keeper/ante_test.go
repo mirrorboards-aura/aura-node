@@ -20,6 +20,7 @@ import (
 	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 )
@@ -484,4 +485,75 @@ func TestFreezeDecoratorLooksUpOnce(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, map[string]int{n.String(): 1}, k.frozen)
 	require.Equal(t, 1, k.params)
+}
+
+func hostingExec(t *testing.T, signer sdk.AccAddress, identityID uint64, msgs ...sdk.Msg) *identityv1.MsgHostingExec {
+	t.Helper()
+
+	anys := make([]*codectypes.Any, len(msgs))
+	for i, msg := range msgs {
+		packed, err := codectypes.NewAnyWithValue(msg)
+		require.NoError(t, err)
+
+		anys[i] = packed
+	}
+
+	return &identityv1.MsgHostingExec{Signer: signer.String(), IdentityId: identityID, Msgs: anys}
+}
+
+// ID-74: the decorator walks into MsgHostingExec and counts the hosting account as the signer of
+// the inner messages, so a frozen hosting account spends nothing, whoever signs the container.
+func TestFreezeDecoratorChecksTheHostingAccountInsideMsgHostingExec(t *testing.T) {
+	key, other, x := testAddr(2), testAddr(3), testAddr(9)
+	hosting := identityv1.HostingAccountAddress(7)
+
+	env := anteEnv(t, hosting)
+
+	// The inner send of the frozen hosting account is refused, signed by an active key that is not frozen.
+	called, err := anteRun(env, env.ctx, hostingExec(t, key, 7, send(hosting, x)))
+	require.ErrorIs(t, err, types.ErrFrozenWallet)
+	require.ErrorContains(t, err, hosting.String())
+	require.ErrorContains(t, err, "/cosmos.bank.v1beta1.MsgSend")
+	require.False(t, called)
+
+	// Also at depth 2, inside MsgExec of a grantee.
+	called, err = anteRun(env, env.ctx, msgExec(other, hostingExec(t, key, 7, send(hosting, x))))
+	require.ErrorIs(t, err, types.ErrFrozenWallet)
+	require.False(t, called)
+
+	// A message of the list passes: the frozen account may close its deployments.
+	called, err = anteRun(env, env.ctx, hostingExec(t, key, 7, closeDeployment(hosting)))
+	require.NoError(t, err)
+	require.True(t, called)
+
+	// The account that is not frozen sends.
+	called, err = anteRun(env, env.ctx, hostingExec(t, key, 8, send(identityv1.HostingAccountAddress(8), x)))
+	require.NoError(t, err)
+	require.True(t, called)
+}
+
+// A frozen active key does not sign MsgHostingExec either: the container has a signer of its own.
+func TestFreezeDecoratorChecksTheSignerOfMsgHostingExec(t *testing.T) {
+	key := testAddr(2)
+	hosting := identityv1.HostingAccountAddress(7)
+
+	env := anteEnv(t, key)
+
+	called, err := anteRun(env, env.ctx, hostingExec(t, key, 7, closeDeployment(hosting)))
+	require.ErrorIs(t, err, types.ErrFrozenWallet)
+	require.ErrorContains(t, err, "/aura.identity.v1.MsgHostingExec")
+	require.False(t, called)
+
+}
+
+// A MsgFreeze of the hosting account inside MsgHostingExec freezes it for the whole transaction.
+func TestFreezeDecoratorFollowsAFreezeInsideMsgHostingExec(t *testing.T) {
+	key, x := testAddr(2), testAddr(9)
+	hosting := identityv1.HostingAccountAddress(7)
+
+	env := anteEnv(t)
+
+	called, err := anteRun(env, env.ctx, hostingExec(t, key, 7, msgFreeze(hosting)), send(hosting, x))
+	require.ErrorIs(t, err, types.ErrFrozenWallet)
+	require.False(t, called)
 }

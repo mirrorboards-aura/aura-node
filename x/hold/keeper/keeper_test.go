@@ -24,6 +24,7 @@ import (
 
 	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 )
@@ -172,6 +173,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	govv1.RegisterInterfaces(ir)
 	dvbeta.RegisterInterfaces(ir)
 	mvbeta.RegisterInterfaces(ir)
+	identityv1.RegisterInterfaces(ir)
 
 	authority := authtypes.NewModuleAddress(govtypes.ModuleName).String()
 	env.k = NewKeeper(env.cdc, key, tkey, env.accounts, env.bank, env.distr, authority).(*keeper)
