@@ -588,3 +588,21 @@ func TestBudgetSpend_ASelfMsgExecWithNoGrantAboveIsNotCharged(t *testing.T) {
 	err := c.deliverSigned([]cryptotypes.PrivKey{c.acme.key, c.grantee}, execAs(c.acme.addr, one()), c.exec(one()))
 	require.ErrorIs(t, err, budgetv1.ErrAmbiguousCharge)
 }
+
+// BU-31: the MsgHostingExec of one organization repeated in one MsgExec are one measure, charged once for
+// their sum, not an ambiguity.
+func TestBudgetSpend_TwoHostingExecInOneMsgExecAreMeasuredOnce(t *testing.T) {
+	c := newSpendChain(t)
+	agent := c.service(c.acme, "agent")
+	_, child := c.budgets(1_000, 50, agent)
+	subject := serviceSubject(agent)
+
+	c.setHosted(c.acme, uact(1_000))
+	c.grant(c.acme, sendsMoney(&subject))
+
+	spend := func(n int64) sdk.Msg { return hostingExec(t, c.acme, c.send(c.acme, uact(n))) }
+
+	require.ErrorIs(t, c.deliver(c.grantee, c.exec(spend(300), spend(300))), budgetv1.ErrBudgetExceeded)
+	require.NoError(t, c.deliver(c.grantee, c.exec(spend(200), spend(200))))
+	require.EqualValues(t, 400, c.used(child))
+}
