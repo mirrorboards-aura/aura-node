@@ -29,7 +29,7 @@ func TestGenesisInitWritesMetricsConfig(t *testing.T) {
 	app, err := os.ReadFile(filepath.Join(home, "config", "app.toml"))
 	require.NoError(t, err)
 	require.Contains(t, string(app), "[telemetry]")
-	require.Contains(t, string(app), `service-name = "aura"`)
+	require.Contains(t, string(app), `service-name = "aura_node"`)
 	require.Contains(t, string(app), "enabled = true")
 	require.Contains(t, string(app), "prometheus-retention-time = 60")
 	require.Contains(t, string(app), `["chain_id", "aura-test-1"]`)
