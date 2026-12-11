@@ -1,9 +1,7 @@
 name: release-operators
 
 on:
-  push:
-    tags:
-      - relayer/v*
+  workflow_dispatch:
 
 permissions:
   contents: read

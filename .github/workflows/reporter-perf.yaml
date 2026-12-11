@@ -6,8 +6,6 @@ defaults:
     shell: bash
 
 on:
-  schedule:
-    - cron: "0 3 * * *"
   workflow_dispatch:
   workflow_call:
 

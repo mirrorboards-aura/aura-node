@@ -2,11 +2,7 @@
 name: tools
 
 on:
-  pull_request:
-  push:
-    branches:
-      - main
-      - mainnet/main
+  workflow_dispatch:
 
 jobs:
   build:

@@ -1,9 +1,7 @@
 name: release-reporter
 
 on:
-  push:
-    tags:
-      - reporter/v*
+  workflow_dispatch:
 
 permissions:
   contents: read
