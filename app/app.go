@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 	"github.com/rakyll/statik/fs"
 	"github.com/spf13/cast"
-	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 
 	abci "github.com/cometbft/cometbft/abci/types"
 	tmjson "github.com/cometbft/cometbft/libs/json"
