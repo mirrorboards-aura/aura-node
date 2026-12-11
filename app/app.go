@@ -279,6 +279,12 @@ func NewApp(
 		CDC:        app.cdc,
 		GovKeeper:  app.Keepers.Cosmos.Gov,
 		HoldKeeper: app.Keepers.Aura.Hold,
+		Budget: BudgetSpending{
+			Authz:  app.Keepers.Cosmos.Authz,
+			Bank:   app.Keepers.Cosmos.Bank,
+			Funds:  app.Keepers.Aura.Identity,
+			Budget: app.Keepers.Aura.Budget,
+		},
 	}
 
 	anteHandler, err := NewAnteHandler(anteOpts)
@@ -298,6 +304,7 @@ func NewApp(
 	app.SetPreBlocker(app.PreBlocker)
 	app.SetBeginBlocker(app.BeginBlocker)
 	app.SetAnteHandler(anteHandler)
+	app.SetPostHandler(NewBudgetPostHandler(anteOpts.Budget))
 	app.SetEndBlocker(app.EndBlocker)
 	app.SetPrecommiter(app.Precommitter)
 	app.SetPrepareCheckStater(app.PrepareCheckStater)

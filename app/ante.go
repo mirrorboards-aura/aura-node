@@ -17,6 +17,8 @@ type HandlerOptions struct {
 	CDC        codec.Codec
 	GovKeeper  *govkeeper.Keeper
 	HoldKeeper holdkeeper.Keeper
+	// Budget are the keepers of the spending of budget grants (BU-30, BU-31).
+	Budget BudgetSpending
 }
 
 // NewAnteHandler returns an AnteHandler that checks and increments sequence
@@ -55,6 +57,10 @@ func NewAnteHandler(options HandlerOptions) (sdk.AnteHandler, error) {
 		return nil, sdkerrors.ErrLogic.Wrap("codec is required for ante builder")
 	}
 
+	if err := options.Budget.validate(); err != nil {
+		return nil, err
+	}
+
 	anteDecorators := []sdk.AnteDecorator{
 		ante.NewSetUpContextDecorator(), // outermost AnteDecorator. SetUpContext must be called first
 		ante.NewValidateBasicDecorator(),
@@ -70,6 +76,8 @@ func NewAnteHandler(options HandlerOptions) (sdk.AnteHandler, error) {
 		ante.NewSigGasConsumeDecorator(options.AccountKeeper, options.SigGasConsumer),
 		ante.NewSigVerificationDecorator(options.AccountKeeper, options.SignModeHandler, options.SigVerifyOptions...),
 		ante.NewIncrementSequenceDecorator(options.AccountKeeper),
+		// Last, after the fee is taken: it measures the money of the hosting accounts before the messages.
+		NewBudgetChargeDecorator(options.CDC.InterfaceRegistry(), options.Budget),
 	}
 
 	return sdk.ChainAnteDecorators(anteDecorators...), nil
