@@ -2,6 +2,8 @@ package types
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -9,6 +11,7 @@ import (
 
 	bmetypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
 	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	escrowid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
 	escrowv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
@@ -41,6 +44,52 @@ func HostingMsgTypeURLs() []string {
 		sdk.MsgTypeURL(&bmetypes.MsgBurnACT{}),
 		sdk.MsgTypeURL(&banktypes.MsgSend{}),
 	}
+}
+
+// CheckHostingMsg is the shape check of the inner messages of MsgHostingExec that the application
+// gives the identity keeper (ID-74). It reads no state, because the hosting account is known from
+// the identifier of the identity. The swaps of bme must pay the hosting account, since they take
+// any destination, and MsgAccountDeposit must fund a deployment of the hosting account, since a
+// deposit into the escrow of another owner pays the provider of that deployment; the escrow of a
+// bid is not a deployment. Without these a grant without MsgSend (ID-80) would move funds out.
+// The other types of the list name no address but the signer: the deployments, groups and leases
+// carry the owner as their only signer, and MsgSend is what a grant allows or not.
+func CheckHostingMsg(account sdk.AccAddress, msg sdk.Msg) error {
+	switch m := msg.(type) {
+	case *bmetypes.MsgBurnMint:
+		return checkSwapDestination(account, m.To)
+	case *bmetypes.MsgMintACT:
+		return checkSwapDestination(account, m.To)
+	case *bmetypes.MsgBurnACT:
+		return checkSwapDestination(account, m.To)
+	case *escrowv1.MsgAccountDeposit:
+		return checkDepositTarget(account, m.ID)
+	default:
+		return nil
+	}
+}
+
+func checkSwapDestination(account sdk.AccAddress, to string) error {
+	dest, err := sdk.AccAddressFromBech32(to)
+	if err != nil || !account.Equals(dest) {
+		return fmt.Errorf("the destination of a swap is %q, not the hosting account %s", to, account)
+	}
+
+	return nil
+}
+
+func checkDepositTarget(account sdk.AccAddress, id escrowid.Account) error {
+	owner, _, _ := strings.Cut(id.XID, "/")
+
+	if id.Scope != escrowid.ScopeDeployment {
+		return fmt.Errorf("a deposit goes to the escrow of a deployment, not of scope %s", id.Scope)
+	}
+
+	if owner != account.String() {
+		return fmt.Errorf("the escrow %s is not of a deployment of the hosting account %s", id.Key(), account)
+	}
+
+	return nil
 }
 
 // hostingDeployments is the adapter over the deployment keeper that answers for the hosting account
@@ -94,7 +143,7 @@ func (h hostingSwaps) BlocksTransfer(ctx context.Context, id uint64) (bool, erro
 func (app *App) registerHostingAccount(cdc codec.Codec, router identitykeeper.HostingRouter) {
 	identity := app.Keepers.Aura.Identity
 
-	identity.SetHostingExec(cdc, router, HostingMsgTypeURLs())
+	identity.SetHostingExec(cdc, router, HostingMsgTypeURLs(), CheckHostingMsg)
 
 	deployments := hostingDeployments{deployments: app.Keepers.Aura.Deployment}
 	identity.AddHolder(deployments)
