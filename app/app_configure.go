@@ -25,11 +25,13 @@ import (
 	audittypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
+	secretv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/secret/v1"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
+	secret "github.com/mirrorboards-aura/aura-node-modules/secret"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
 	xs3 "github.com/mirrorboards-aura/aura-node-modules/xs3"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
@@ -63,6 +65,7 @@ func auraModuleBasics() []module.AppModuleBasic {
 		identity.AppModuleBasic{},
 		service.AppModuleBasic{},
 		policy.AppModuleBasic{},
+		secret.AppModuleBasic{},
 		xs3.AppModuleBasic{},
 	}
 }
@@ -116,6 +119,9 @@ func orderInitGenesis(_ []string) []string {
 		// After identity: InitGenesis checks that every policy names a live
 		// top-level identity (PL-20).
 		policyv1.ModuleName,
+		// After identity and service: InitGenesis checks that every secret names
+		// a live service that is not sealed (SE-11).
+		secretv1.ModuleName,
 		// After bank and identity: InitGenesis checks that the module account
 		// balance equals the sum of the deposits and that every bucket names an
 		// identity.
