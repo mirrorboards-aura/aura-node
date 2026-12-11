@@ -14,8 +14,6 @@ import (
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
 
-	pricingkeeper "github.com/mirrorboards-aura/aura-node-modules/pricing/keeper"
-
 	aura "github.com/mirrorboards-aura/aura-node/app"
 )
 
@@ -158,7 +156,7 @@ func TestXaiKeeperValidatesTheMetersOfTheXaiKinds(t *testing.T) {
 	requireReason(set(public, "xai/"+open+"/input", 1000), xaiv1.ReasonPerNotMillion)
 	requireReason(set(public, "xai/"+open+"/total", 1_000_000), xaiv1.ReasonMeterMalformed)
 
-	requireReason(set(xjobs, "xjobs/vcpu", 3600), pricingkeeper.ReasonKindWithoutValidator)
+	requireReason(set(xjobs, "xjobs/vcpu", 3600), pricingv1.ReasonKindWithoutValidator)
 
 	list, err := c.app.Keepers.Aura.Pricing.PriceList(c.ctx, public)
 	require.NoError(t, err)
