@@ -12,6 +12,7 @@ import (
 	"cosmossdk.io/core/store"
 	"cosmossdk.io/log"
 	sdkmath "cosmossdk.io/math"
+	"cosmossdk.io/store/prefix"
 	storetypes "cosmossdk.io/store/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/runtime"
@@ -39,6 +40,7 @@ type Keeper interface {
 
 	IterateLedgerRecords(sctx sdk.Context, f func(bmetypes.LedgerRecordID, bmetypes.LedgerRecord) (bool, error)) error
 	IterateLedgerPendingRecords(sdk.Context, func(bmetypes.LedgerRecordID, bmetypes.LedgerPendingRecord) (bool, error)) error
+	HasPendingFrom(sdk.Context, string) (bool, error)
 	IterateLedgerCanceledRecords(sdk.Context, func(bmetypes.LedgerRecordID, bmetypes.LedgerCanceledRecord) (bool, error)) error
 
 	GetState(sdk.Context) (bmetypes.State, error)
@@ -193,6 +195,36 @@ func (k *keeper) AddLedgerPendingRecord(sctx sdk.Context, id bmetypes.LedgerReco
 
 func (k *keeper) IterateLedgerRecords(sctx sdk.Context, f func(bmetypes.LedgerRecordID, bmetypes.LedgerRecord) (bool, error)) error {
 	return k.ledger.Walk(sctx, nil, f)
+}
+
+// HasPendingFrom reports whether source has a swap in progress: the first entry of the pending
+// records under the prefix of the source in each of the two directions, AKT to ACT and ACT to
+// AKT, so its cost does not depend on the number of records (ID-35, ID-71).
+func (k *keeper) HasPendingFrom(sctx sdk.Context, source string) (bool, error) {
+	pending := prefix.NewStore(sctx.KVStore(k.skey), k.ledgerPending.GetPrefix())
+
+	for _, direction := range [][2]string{
+		{sdkutil.DenomUakt, sdkutil.DenomUact},
+		{sdkutil.DenomUact, sdkutil.DenomUakt},
+	} {
+		start, err := ledgerRecordIDCodec{}.ToPrefix(bmetypes.LedgerRecordID{Denom: direction[0], ToDenom: direction[1], Source: source})
+		if err != nil {
+			return false, err
+		}
+
+		iter := storetypes.KVStorePrefixIterator(pending, start)
+		found := iter.Valid()
+
+		if err := iter.Close(); err != nil {
+			return false, err
+		}
+
+		if found {
+			return true, nil
+		}
+	}
+
+	return false, nil
 }
 
 func (k *keeper) IterateLedgerPendingRecords(sctx sdk.Context, f func(bmetypes.LedgerRecordID, bmetypes.LedgerPendingRecord) (bool, error)) error {
