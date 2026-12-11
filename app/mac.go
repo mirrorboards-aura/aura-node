@@ -11,6 +11,7 @@ import (
 	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
+	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 	bmemodule "github.com/mirrorboards-aura/aura-node/x/bme"
@@ -25,6 +26,7 @@ func ModuleAccountPerms() map[string][]string {
 		htypes.ModuleName:              nil,
 		identityv1.ModuleName:          {authtypes.Burner},
 		servicev1.ModuleName:           nil,
+		xs3v1.ModuleName:               nil,
 		distrtypes.ModuleName:          nil,
 		minttypes.ModuleName:           {authtypes.Minter},
 		stakingtypes.BondedPoolName:    {authtypes.Burner, authtypes.Staking},

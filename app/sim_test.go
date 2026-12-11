@@ -54,6 +54,7 @@ import (
 	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
@@ -98,6 +99,7 @@ func simulateFromSeedFunc(t *testing.T, newApp *aura.AuraApp, config sdksim.Conf
 	checkIdentityInvariantsEveryBlock(newApp)
 	checkServiceInvariantsEveryBlock(newApp)
 	checkPolicyInvariantsEveryBlock(newApp)
+	checkXs3InvariantsEveryBlock(newApp)
 
 	return simulation.SimulateFromSeed(
 		t,
@@ -398,6 +400,12 @@ func TestAppImportExport(t *testing.T) {
 		},
 		{
 			policyv1.StoreKey,
+			appA,
+			appB,
+			[][]byte{},
+		},
+		{
+			xs3v1.StoreKey,
 			appA,
 			appB,
 			[][]byte{},
