@@ -231,7 +231,7 @@ func appModules(
 			app.Keepers.Aura.Service,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
-			app.Keepers.Aura.Identity,
+			app.ServiceIdentities(),
 			app.ServiceLeases(),
 		),
 		policy.NewAppModule(
@@ -413,7 +413,7 @@ func appSimModules(
 			app.Keepers.Aura.Service,
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
-			app.Keepers.Aura.Identity,
+			app.ServiceIdentities(),
 			app.ServiceLeases(),
 		),
 		policy.NewAppModule(
