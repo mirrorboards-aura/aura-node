@@ -2,7 +2,6 @@ package app
 
 import (
 	"cosmossdk.io/x/evidence"
-	feegrantmodule "cosmossdk.io/x/feegrant/module"
 	"cosmossdk.io/x/upgrade"
 	"github.com/CosmWasm/wasmd/x/wasm"
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
@@ -43,6 +42,7 @@ import (
 	"github.com/mirrorboards-aura/aura-node/x/deployment"
 	"github.com/mirrorboards-aura/aura-node/x/epochs"
 	"github.com/mirrorboards-aura/aura-node/x/escrow"
+	feegrantmodule "github.com/mirrorboards-aura/aura-node/x/feegrant/module"
 	"github.com/mirrorboards-aura/aura-node/x/hold"
 	"github.com/mirrorboards-aura/aura-node/x/market"
 	"github.com/mirrorboards-aura/aura-node/x/oracle"

@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"cosmossdk.io/x/evidence"
-	feegrantmodule "cosmossdk.io/x/feegrant/module"
 	"cosmossdk.io/x/upgrade"
 	"github.com/CosmWasm/wasmd/x/wasm"
 	wasmvmtypes "github.com/CosmWasm/wasmvm/v3/types"
@@ -34,6 +33,8 @@ import (
 	"github.com/cosmos/ibc-go/v10/modules/apps/transfer"
 	ibc "github.com/cosmos/ibc-go/v10/modules/core"
 	ibclightclient "github.com/cosmos/ibc-go/v10/modules/light-clients/07-tendermint"
+
+	feegrantmodule "github.com/mirrorboards-aura/aura-node/x/feegrant/module"
 )
 
 var mbasics = module.NewBasicManager(
