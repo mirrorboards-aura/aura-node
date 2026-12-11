@@ -48,7 +48,7 @@ func directOnly() map[string]sdk.Msg {
 	key := make([]byte, 33)
 
 	return map[string]sdk.Msg{
-		"MsgSetEncryptionKey":         &identityv1.MsgSetEncryptionKey{Signer: signer, IdentityId: 1},
+		"MsgSetEncryptionKey":         &identityv1.MsgSetEncryptionKey{Signer: signer, Name: "acme-corp"},
 		"MsgRevokeDelegation SERVICE": &identityv1.MsgRevokeDelegation{Signer: signer, Key: key, Kind: identityv1.DelegationKind_DELEGATION_KIND_SERVICE},
 		"MsgRevokeDelegation CI":      &identityv1.MsgRevokeDelegation{Signer: signer, Key: key, Kind: identityv1.DelegationKind_DELEGATION_KIND_CI},
 		"MsgBulkRevokeDelegations":    &identityv1.MsgBulkRevokeDelegations{Signer: signer},
