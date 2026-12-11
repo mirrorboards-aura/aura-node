@@ -7,6 +7,7 @@ import (
 
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/stretchr/testify/require"
 
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
@@ -124,4 +125,83 @@ func secretViaAuthz() map[string]sdk.Msg {
 		"MsgSetSecret":    &secretv1.MsgSetSecret{Signer: signer, ServiceId: 1, Name: "token"},
 		"MsgDeleteSecret": &secretv1.MsgDeleteSecret{Signer: signer, ServiceId: 1, Name: "token"},
 	}
+}
+
+// TestSecretSetThroughAuthzFollowsTheServiceController covers SE-9 on the real authz keeper and the
+// message router of the app: a grantee of the identity that manages the service sets the secret
+// through MsgExec, and a grantee of another identity gets ErrNotAllowed for the same service.
+func TestSecretSetThroughAuthzFollowsTheServiceController(t *testing.T) {
+	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	ctx := app.NewContext(false).WithBlockHeader(cmtproto.Header{ChainID: "aura-1", Height: 1, Time: time.Unix(1_800_000_000, 0).UTC()})
+
+	owner := sdk.AccAddress(bytes.Repeat([]byte{1}, 20))
+	stranger := sdk.AccAddress(bytes.Repeat([]byte{3}, 20))
+	granteeOfOwner := sdk.AccAddress(bytes.Repeat([]byte{5}, 20))
+	granteeOfStranger := sdk.AccAddress(bytes.Repeat([]byte{6}, 20))
+
+	send := func(msg sdk.Msg) error {
+		handler := app.MsgServiceRouter().Handler(msg)
+		require.NotNil(t, handler, "%T", msg)
+
+		_, err := handler(ctx, msg)
+
+		return err
+	}
+
+	ik, sk, secrets := app.Keepers.Aura.Identity, app.Keepers.Aura.Service, app.Keepers.Aura.Secret
+
+	idParams, err := ik.Params(ctx)
+	require.NoError(t, err)
+
+	for address, name := range map[string]string{owner.String(): "acme-corp", stranger.String(): "other-corp"} {
+		price, deposit, err := idParams.NamePrice(name)
+		require.NoError(t, err)
+		require.NoError(t, fund(ctx, app, sdk.MustAccAddressFromBech32(address), sdk.NewCoins(price).Add(deposit)))
+		require.NoError(t, send(&identityv1.MsgCreateIdentity{ControlKey: address, Name: name, ActiveKey: address}))
+	}
+
+	identity, err := ik.IdentityByName(ctx, "acme-corp")
+	require.NoError(t, err)
+
+	serviceParams, err := sk.Params(ctx)
+	require.NoError(t, err)
+	require.NoError(t, fund(ctx, app, ik.HostingAccount(identity.Id), sdk.NewCoins(serviceParams.ServiceDeposit)))
+	require.NoError(t, send(&servicev1.MsgCreateService{Signer: owner.String(), Name: "api", Kind: servicev1.KindXmcp, CapabilitiesHash: bytes.Repeat([]byte{7}, 32)}))
+
+	service, err := sk.Service(ctx, 1)
+	require.NoError(t, err)
+
+	setSecret := func(signer sdk.AccAddress) *secretv1.MsgSetSecret {
+		return &secretv1.MsgSetSecret{
+			Signer: signer.String(), ServiceId: service.Id, Name: "token", Incarnation: bytes.Repeat([]byte{1}, 16),
+			Custody: identityv1.Custody_CUSTODY_PLATFORM, XRequireTee: &secretv1.MsgSetSecret_RequireTee{RequireTee: false},
+			ContentHash: bytes.Repeat([]byte{2}, 32),
+		}
+	}
+
+	// exec runs the message through MsgExec of the grantee, as the app does for a transaction.
+	exec := func(grantee sdk.AccAddress, msg sdk.Msg) error {
+		wrapped := authz.NewMsgExec(grantee, []sdk.Msg{msg})
+
+		return send(&wrapped)
+	}
+
+	url := sdk.MsgTypeURL(&secretv1.MsgSetSecret{})
+	ak := app.Keepers.Cosmos.Authz
+	require.NoError(t, ak.SaveGrant(ctx, granteeOfOwner, owner, authz.NewGenericAuthorization(url), nil))
+	require.NoError(t, ak.SaveGrant(ctx, granteeOfStranger, stranger, authz.NewGenericAuthorization(url), nil))
+
+	// The grantee of the other identity holds a valid grant, but its granter does not manage the service.
+	require.ErrorIs(t, exec(granteeOfStranger, setSecret(stranger)), secretv1.ErrNotAllowed)
+
+	_, err = secrets.Secret(ctx, service.Id, "token")
+	require.Error(t, err, "nothing was written")
+
+	// The grantee of the controller of the service sets the secret.
+	require.NoError(t, exec(granteeOfOwner, setSecret(owner)))
+
+	record, err := secrets.Secret(ctx, service.Id, "token")
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), record.Version)
+	require.NoError(t, secrets.CheckInvariants(ctx))
 }
