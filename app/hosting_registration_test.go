@@ -280,3 +280,94 @@ func TestHostingAccount_CreateBucketThroughHostingExec(t *testing.T) {
 	require.Empty(t, s.app.Keepers.Cosmos.Bank.GetAllBalances(s.ctx, s.hosted), "the deposit left the hosting account")
 	require.NoError(t, s.app.Keepers.Aura.Xs3.CheckInvariants(s.ctx))
 }
+
+// ID-74, XS-59: the hosting account of organization A pays only for the buckets of organization A.
+// A MsgCreateBucket inside MsgHostingExec of A that names the identity of organization B, or one of
+// its agents, is refused by xs3 (ErrNotAllowed) because the signer is not the hosting account of
+// that organization; the hosting account of B inside it is a malformed inner message (code 26); the
+// owner of A cannot send MsgHostingExec for the identity of B at all (ErrNotAllowed of identity). No
+// case moves a coin of either hosting account or creates a bucket, and B creates its own bucket.
+func TestHostingAccount_TheBucketBoundaryBetweenOrganizations(t *testing.T) {
+	a := newHostingSetup(t)
+	ik := a.app.Keepers.Aura.Identity
+
+	params, err := a.app.Keepers.Aura.Xs3.Params(a.ctx)
+	require.NoError(t, err)
+
+	identityParams, err := ik.Params(a.ctx)
+	require.NoError(t, err)
+
+	// Organization B has the owner 2, and its agent b/agent is owned by it.
+	ownerB := sdk.AccAddress([]byte{4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4})
+	price, deposit, err := identityParams.NamePrice("other-corp")
+	require.NoError(t, err)
+	require.NoError(t, fund(a.ctx, a.app, ownerB, sdk.NewCoins(price).Add(deposit)))
+	require.NoError(t, a.send(&identityv1.MsgCreateIdentity{ControlKey: ownerB.String(), Name: "other-corp", ActiveKey: ownerB.String()}))
+
+	other, err := ik.IdentityByName(a.ctx, "other-corp")
+	require.NoError(t, err)
+
+	handler := a.app.MsgServiceRouter().Handler(&identityv1.MsgCreateOwnedIdentity{})
+	require.NotNil(t, handler)
+	created, err := handler(a.ctx, &identityv1.MsgCreateOwnedIdentity{Signer: ownerB.String(), Label: "agent"})
+	require.NoError(t, err)
+
+	var agent identityv1.MsgCreateOwnedIdentityResponse
+	require.NoError(t, a.app.AppCodec().Unmarshal(created.MsgResponses[0].Value, &agent))
+
+	hostedB := ik.HostingAccount(other.Id)
+	require.NoError(t, fund(a.ctx, a.app, a.hosted, sdk.NewCoins(params.BucketDeposit)))
+	require.NoError(t, fund(a.ctx, a.app, hostedB, sdk.NewCoins(params.BucketDeposit)))
+
+	balanceA := a.app.Keepers.Cosmos.Bank.GetAllBalances(a.ctx, a.hosted)
+	balanceB := a.app.Keepers.Cosmos.Bank.GetAllBalances(a.ctx, hostedB)
+
+	exec := func(sender sdk.AccAddress, execIdentity uint64, inner sdk.AccAddress, innerIdentity uint64, name string) *identityv1.MsgHostingExec {
+		packed, err := codectypes.NewAnyWithValue(&xs3v1.MsgCreateBucket{
+			Signer: inner.String(), IdentityId: innerIdentity, Name: name, Custody: identityv1.Custody_CUSTODY_PLATFORM,
+			XRequireTee: &xs3v1.MsgCreateBucket_RequireTee{RequireTee: false}, MinCopies: 1,
+		})
+		require.NoError(t, err)
+
+		return &identityv1.MsgHostingExec{Signer: sender.String(), IdentityId: execIdentity, Msgs: []*codectypes.Any{packed}}
+	}
+
+	untouched := func(step string) {
+		t.Helper()
+
+		require.Equal(t, balanceA, a.app.Keepers.Cosmos.Bank.GetAllBalances(a.ctx, a.hosted), "%s: hosting account of A", step)
+		require.Equal(t, balanceB, a.app.Keepers.Cosmos.Bank.GetAllBalances(a.ctx, hostedB), "%s: hosting account of B", step)
+
+		_, err := a.app.Keepers.Aura.Xs3.Bucket(a.ctx, 1)
+		require.ErrorIs(t, err, xs3v1.ErrBucketNotFound, "%s: no bucket exists", step)
+	}
+
+	// The hosting account of A signs inside, but the identity is that of B or of its agent.
+	require.ErrorIs(t, a.send(exec(a.owner, a.id, a.hosted, other.Id, "docs")), xs3v1.ErrNotAllowed)
+	untouched("identity of B")
+
+	require.ErrorIs(t, a.send(exec(a.owner, a.id, a.hosted, agent.IdentityId, "docs")), xs3v1.ErrNotAllowed)
+	untouched("agent of B")
+
+	// The hosting account of B signs inside MsgHostingExec of A.
+	for _, identity := range []uint64{a.id, other.Id, agent.IdentityId} {
+		err = a.send(exec(a.owner, a.id, hostedB, identity, "docs"))
+		require.ErrorIs(t, err, identityv1.ErrInvalidHostingMsg, "identity %d", identity)
+		require.EqualValues(t, 26, identityv1.ErrInvalidHostingMsg.ABCICode())
+		untouched("hosting account of B inside A")
+	}
+
+	// The owner of A sends MsgHostingExec for the identity of B.
+	require.ErrorIs(t, a.send(exec(a.owner, other.Id, hostedB, other.Id, "docs")), identityv1.ErrNotAllowed)
+	untouched("owner of A for B")
+
+	// Control: B creates a bucket for its agent from its own hosting account.
+	require.NoError(t, a.send(exec(ownerB, other.Id, hostedB, agent.IdentityId, "docs")))
+
+	bucket, err := a.app.Keepers.Aura.Xs3.Bucket(a.ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, agent.IdentityId, bucket.IdentityId)
+	require.Equal(t, balanceA, a.app.Keepers.Cosmos.Bank.GetAllBalances(a.ctx, a.hosted), "hosting account of A is untouched")
+	require.Empty(t, a.app.Keepers.Cosmos.Bank.GetAllBalances(a.ctx, hostedB), "the deposit left the hosting account of B")
+	require.NoError(t, a.app.Keepers.Aura.Xs3.CheckInvariants(a.ctx))
+}
