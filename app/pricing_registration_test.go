@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	sdkmath "cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
@@ -88,7 +87,7 @@ func (c *pricingChain) service(name, kind string) uint64 {
 }
 
 func xaiItem(meter string, per uint64) pricingv1.PriceItem {
-	return pricingv1.PriceItem{Meter: meter, Per: per, Price: sdk.NewDecCoinFromDec(pricingv1.DefaultSettlementDenom, sdkmath.LegacyNewDec(150_000))}
+	return pricingv1.PriceItem{Meter: meter, Per: per, Price: pricingv1.Price{Denom: pricingv1.DefaultSettlementDenom, Amount: "150000000000000000000000"}}
 }
 
 // TestPricingKeeperIsRegisteredAsAServiceHolder checks that the app registers the pricing keeper with
