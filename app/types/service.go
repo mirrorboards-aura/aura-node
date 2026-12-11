@@ -7,10 +7,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/runtime"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
-	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
 	servicekeeper "github.com/mirrorboards-aura/aura-node-modules/service/keeper"
 	servicesim "github.com/mirrorboards-aura/aura-node-modules/service/simulation"
 	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
@@ -28,44 +26,10 @@ func newServiceKeeper(app *App, cdc codec.Codec, authority string) *servicekeepe
 		runtime.NewKVStoreService(app.keys[servicev1.StoreKey]),
 		app.Keepers.Cosmos.Acct,
 		app.Keepers.Cosmos.Bank,
-		app.ServiceIdentities(),
+		app.Keepers.Aura.Identity,
 		newMarketLeases(app.Keepers.Aura.Market),
 		authority,
 	)
-}
-
-// serviceIdentities is the adapter over the identity keeper that gives the
-// service keeper the control counter of an organization and its hosting account
-// (ID-69, ID-73). The identity module of stage L1b provides both itself; until
-// the app takes that identity module the adapter reads the counter from the
-// identity record, where an organization that was never counted reads as 1,
-// the value ID-69 gives it at creation.
-type serviceIdentities struct {
-	*identitykeeper.Keeper
-}
-
-var _ servicetypes.IdentityKeeper = serviceIdentities{}
-
-// ServiceIdentities returns the identity adapter of the service module.
-func (app *App) ServiceIdentities() servicetypes.IdentityKeeper {
-	return serviceIdentities{Keeper: app.Keepers.Aura.Identity}
-}
-
-// ControlEpoch returns the control counter of the top-level identity id, at
-// least 1 (ID-69).
-func (i serviceIdentities) ControlEpoch(ctx context.Context, id uint64) (uint64, error) {
-	identity, err := i.Identity(ctx, id)
-	if err != nil {
-		return 0, err
-	}
-
-	return max(identity.ControlEpoch, 1), nil
-}
-
-// HostingAccount returns the hosting account of the top-level identity id
-// (ID-73).
-func (serviceIdentities) HostingAccount(id uint64) sdk.AccAddress {
-	return identityv1.HostingAccountAddress(id)
 }
 
 // marketLeases is the adapter over the x/market keeper that answers for the

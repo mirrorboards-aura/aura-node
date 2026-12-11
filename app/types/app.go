@@ -541,6 +541,8 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Identity = newIdentityKeeper(app, cdc, authority.String())
 	app.Keepers.Aura.Service = newServiceKeeper(app, cdc, authority.String())
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Service)
+	app.Keepers.Aura.Identity.AddTransferGuard(app.Keepers.Aura.Service)
+	app.Keepers.Aura.Identity.AddFundsHolder(app.Keepers.Aura.Service)
 	app.Keepers.Aura.Policy = newPolicyKeeper(app, cdc)
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Policy)
 
