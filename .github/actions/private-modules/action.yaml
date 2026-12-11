@@ -20,9 +20,19 @@ runs:
       run: |
         set -euo pipefail
         key="$RUNNER_TEMP/aura-modules-key"
-        trap 'shred -u "$key" 2>/dev/null || rm -f "$key"' EXIT
-        install -d -m 700 ~/.ssh
-        ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+        hosts="$RUNNER_TEMP/aura-modules-known-hosts"
+        rewrite='url.git@github.com:mirrorboards-aura/.insteadOf'
+        cleanup() {
+          shred -u "$key" 2>/dev/null || rm -f "$key"
+          rm -f "$hosts"
+          git config --global --unset-all "$rewrite" || true
+        }
+        trap cleanup EXIT
+        # GitHub's published host key (gh api meta), pinned instead of trusting ssh-keyscan.
+        echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$hosts"
         (umask 077 && printf '%s\n' "$AURA_MODULES_SSH_KEY" > "$key")
-        git config --global url."git@github.com:mirrorboards-aura/".insteadOf "https://github.com/mirrorboards-aura/"
-        GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes" go mod download
+        unset AURA_MODULES_SSH_KEY
+        git config --global "$rewrite" "https://github.com/mirrorboards-aura/"
+        # all: also the go.mod files that `go list -m all` in make/init.mk needs offline later.
+        GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile=$hosts -o StrictHostKeyChecking=yes" \
+          go mod download all
