@@ -1,0 +1,193 @@
+package app_test
+
+import (
+	"testing"
+	"time"
+
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
+	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	"github.com/stretchr/testify/require"
+
+	bmetypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	certv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
+
+	aura "github.com/mirrorboards-aura/aura-node/app"
+	apptypes "github.com/mirrorboards-aura/aura-node/app/types"
+)
+
+// hostingIdentityName is the name of the identity of the tests.
+const hostingIdentityName = "acme-corp"
+
+// hostingSetup is an app with the identity acme-corp, whose control and active key is the address 1.
+type hostingSetup struct {
+	t      *testing.T
+	app    *aura.AuraApp
+	ctx    sdk.Context
+	owner  sdk.AccAddress
+	id     uint64
+	hosted sdk.AccAddress
+}
+
+func newHostingSetup(t *testing.T) *hostingSetup {
+	t.Helper()
+
+	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	ctx := app.NewContext(false).WithBlockHeader(cmtproto.Header{ChainID: "aura-1", Height: 1, Time: time.Unix(1_800_000_000, 0).UTC()})
+	owner := sdk.AccAddress([]byte{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1})
+
+	s := &hostingSetup{t: t, app: app, ctx: ctx, owner: owner}
+
+	ik := app.Keepers.Aura.Identity
+	params, err := ik.Params(ctx)
+	require.NoError(t, err)
+
+	price, deposit, err := params.NamePrice(hostingIdentityName)
+	require.NoError(t, err)
+	require.NoError(t, fund(ctx, app, owner, sdk.NewCoins(price).Add(deposit)))
+	require.NoError(t, s.send(&identityv1.MsgCreateIdentity{ControlKey: owner.String(), Name: hostingIdentityName, ActiveKey: owner.String()}))
+
+	identity, err := ik.IdentityByName(ctx, hostingIdentityName)
+	require.NoError(t, err)
+
+	s.id, s.hosted = identity.Id, ik.HostingAccount(identity.Id)
+
+	return s
+}
+
+func (s *hostingSetup) send(msg sdk.Msg) error {
+	s.t.Helper()
+
+	handler := s.app.MsgServiceRouter().Handler(msg)
+	require.NotNil(s.t, handler, "%T", msg)
+
+	_, err := handler(s.ctx, msg)
+
+	return err
+}
+
+func (s *hostingSetup) delete() error {
+	return s.send(&identityv1.MsgDeleteIdentity{Signer: s.owner.String(), IdentityId: s.id})
+}
+
+// offerIdentityMode offers the control key to a buyer in the IDENTITY mode and returns its
+// acceptance.
+func (s *hostingSetup) offerIdentityMode() *identityv1.MsgAcceptKey {
+	s.t.Helper()
+
+	buyer := sdk.AccAddress([]byte{2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2})
+	refund := sdk.AccAddress([]byte{3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3})
+	mode := identityv1.TransferMode_TRANSFER_MODE_IDENTITY
+
+	require.NoError(s.t, s.send(&identityv1.MsgOfferKey{
+		Signer: s.owner.String(), IdentityId: s.id, Role: identityv1.KeyRole_KEY_ROLE_CONTROL,
+		Key: buyer.String(), TransferMode: mode, RefundAddress: refund.String(),
+	}))
+
+	return &identityv1.MsgAcceptKey{
+		Key: buyer.String(), Name: hostingIdentityName, Role: identityv1.KeyRole_KEY_ROLE_CONTROL,
+		TransferMode: mode, RefundAddress: refund.String(),
+	}
+}
+
+// ID-35, ID-71: an open deployment of the hosting account holds the identity and blocks the IDENTITY
+// takeover, and the first entry of the deployments of the account is enough; a closed one does not.
+func TestHostingAccount_AnOpenDeploymentHoldsAndBlocks(t *testing.T) {
+	s := newHostingSetup(t)
+	accept := s.offerIdentityMode()
+
+	deployment := dv1.Deployment{ID: dv1.DeploymentID{Owner: s.hosted.String(), DSeq: 7}, State: dv1.DeploymentActive}
+	require.NoError(t, s.app.Keepers.Aura.Deployment.Create(s.ctx, deployment, nil))
+
+	require.ErrorIs(t, s.delete(), identityv1.ErrIdentityHoldsObjects)
+	require.ErrorIs(t, s.send(accept), identityv1.ErrTransferBlocked)
+
+	require.NoError(t, s.app.Keepers.Aura.Deployment.CloseDeployment(s.ctx, deployment))
+
+	require.NoError(t, s.send(accept), "the closed deployment does not block")
+}
+
+// ID-35, ID-71: a swap in progress with the hosting account as the source holds the identity and
+// blocks the IDENTITY takeover, in each direction.
+func TestHostingAccount_ASwapInProgressHoldsAndBlocks(t *testing.T) {
+	for _, direction := range [][2]string{{sdkutil.DenomUakt, sdkutil.DenomUact}, {sdkutil.DenomUact, sdkutil.DenomUakt}} {
+		s := newHostingSetup(t)
+		accept := s.offerIdentityMode()
+
+		id := bmetypes.LedgerRecordID{Denom: direction[0], ToDenom: direction[1], Source: s.hosted.String(), Height: 1, Sequence: 1}
+		require.NoError(t, s.app.Keepers.Aura.Bme.AddLedgerPendingRecord(s.ctx, id, bmetypes.LedgerPendingRecord{
+			Owner: s.hosted.String(), To: s.hosted.String(), CoinsToBurn: sdk.NewInt64Coin(direction[0], 1), DenomToMint: direction[1],
+		}))
+
+		require.ErrorIs(t, s.delete(), identityv1.ErrIdentityHoldsObjects, direction)
+		require.ErrorIs(t, s.send(accept), identityv1.ErrTransferBlocked, direction)
+	}
+}
+
+// ID-74: the application gives the keeper the closed list of the messages of the tenant, each with a
+// handler in the router, and none of the messages of x/cert, of providers or of governance.
+func TestHostingAccount_TheListIsRoutedAndClosed(t *testing.T) {
+	s := newHostingSetup(t)
+
+	list := apptypes.HostingMsgTypeURLs()
+	require.Len(t, list, 13)
+
+	for _, url := range list {
+		require.NotNil(t, s.app.MsgServiceRouter().HandlerByTypeURL(url), url)
+	}
+
+	for _, url := range []string{
+		sdk.MsgTypeURL(&certv1.MsgCreateCertificate{}),
+		"/aura.identity.v1.MsgHostingExec",
+		"/aura.market.v1beta5.MsgCreateBid",
+		"/aura.deployment.v1beta4.MsgUpdateParams",
+		"/cosmos.bank.v1beta1.MsgMultiSend",
+	} {
+		require.NotContains(t, list, url)
+	}
+}
+
+// ID-74: MsgHostingExec through the router of the app moves the money of the hosting account with
+// the active key of the identity, and refuses a message of x/cert.
+func TestHostingAccount_HostingExecRunsInTheApp(t *testing.T) {
+	s := newHostingSetup(t)
+
+	amount := sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 100))
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, amount))
+
+	to := sdk.AccAddress([]byte{4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4})
+	packed, err := codectypes.NewAnyWithValue(banktypes.NewMsgSend(s.hosted, to, amount))
+	require.NoError(t, err)
+
+	require.NoError(t, s.send(&identityv1.MsgHostingExec{Signer: s.owner.String(), IdentityId: s.id, Msgs: []*codectypes.Any{packed}}))
+	require.True(t, s.app.Keepers.Cosmos.Bank.GetBalance(s.ctx, to, sdkutil.DenomUakt).Amount.Equal(amount[0].Amount))
+	require.NoError(t, s.delete(), "the account is empty: nothing holds the identity")
+
+	cert, err := codectypes.NewAnyWithValue(&certv1.MsgCreateCertificate{Owner: s.hosted.String()})
+	require.NoError(t, err)
+
+	err = s.send(&identityv1.MsgHostingExec{Signer: s.owner.String(), IdentityId: s.id, Msgs: []*codectypes.Any{cert}})
+	require.ErrorIs(t, err, identityv1.ErrInvalidHostingMsg)
+}
+
+// ID-80, ID-82: the app codec knows both authorizations as authz.Authorization.
+func TestHostingAccount_TheCodecKnowsTheAuthorizations(t *testing.T) {
+	registry := newHostingSetup(t).app.InterfaceRegistry()
+
+	for _, auth := range []authz.Authorization{
+		&identityv1.HostingExecAuthorization{MsgTypeUrls: []string{"/cosmos.bank.v1beta1.MsgSend"}},
+		&identityv1.PlanAuthorization{MsgTypeUrl: "/aura.identity.v1.MsgOfferKey", Count: 1},
+	} {
+		packed, err := codectypes.NewAnyWithValue(auth)
+		require.NoError(t, err)
+
+		var decoded authz.Authorization
+		require.NoError(t, registry.UnpackAny(&codectypes.Any{TypeUrl: packed.TypeUrl, Value: packed.Value}, &decoded), packed.TypeUrl)
+		require.Equal(t, auth.MsgTypeURL(), decoded.MsgTypeURL())
+	}
+}
