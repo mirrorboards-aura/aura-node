@@ -44,6 +44,7 @@ import (
 
 	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
 	atypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
+	budgetv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/budget/v1"
 	ctypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
@@ -105,6 +106,7 @@ func simulateFromSeedFunc(t *testing.T, newApp *aura.AuraApp, config sdksim.Conf
 	checkXs3InvariantsEveryBlock(newApp)
 	checkPricingInvariantsEveryBlock(newApp)
 	checkSecretInvariantsEveryBlock(newApp)
+	checkBudgetInvariantsEveryBlock(newApp)
 
 	return simulation.SimulateFromSeed(
 		t,
@@ -429,6 +431,12 @@ func TestAppImportExport(t *testing.T) {
 		},
 		{
 			xaiv1.StoreKey,
+			appA,
+			appB,
+			[][]byte{},
+		},
+		{
+			budgetv1.StoreKey,
 			appA,
 			appB,
 			[][]byte{},

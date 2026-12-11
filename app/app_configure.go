@@ -23,6 +23,7 @@ import (
 	ibchost "github.com/cosmos/ibc-go/v10/modules/core/exported"
 
 	audittypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
+	budgetv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/budget/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
 	pricingv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/pricing/v1"
@@ -31,6 +32,7 @@ import (
 	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 
+	budget "github.com/mirrorboards-aura/aura-node-modules/budget"
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
 	pricing "github.com/mirrorboards-aura/aura-node-modules/pricing"
@@ -73,6 +75,7 @@ func auraModuleBasics() []module.AppModuleBasic {
 		xs3.AppModuleBasic{},
 		pricing.AppModuleBasic{},
 		xai.AppModuleBasic{},
+		budget.AppModuleBasic{},
 	}
 }
 
@@ -138,5 +141,8 @@ func orderInitGenesis(_ []string) []string {
 		// The params of xai depend on no other genesis; the price lists it validates are checked at
 		// the write of a list and not at the import (XA-8).
 		xaiv1.ModuleName,
+		// After identity, service and pricing: InitGenesis checks that the organization of every budget
+		// and subject exists and reads settlement_denom (BU-40; budgets.typ "Stan").
+		budgetv1.ModuleName,
 	}
 }

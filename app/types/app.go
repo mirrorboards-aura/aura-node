@@ -62,6 +62,7 @@ import (
 
 	atypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
 	bmetypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/bme/v1"
+	budgetv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/budget/v1"
 	ctypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta3"
@@ -84,6 +85,7 @@ import (
 
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
+	budgetkeeper "github.com/mirrorboards-aura/aura-node-modules/budget/keeper"
 	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
 	policykeeper "github.com/mirrorboards-aura/aura-node-modules/policy/keeper"
 	pricingkeeper "github.com/mirrorboards-aura/aura-node-modules/pricing/keeper"
@@ -156,6 +158,7 @@ type AppKeepers struct {
 		Xs3        *xs3keeper.Keeper
 		Pricing    *pricingkeeper.Keeper
 		Xai        *xaikeeper.Keeper
+		Budget     *budgetkeeper.Keeper
 		Wasm       wkeeper.Keeper
 	}
 
@@ -571,6 +574,16 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Service.AddServiceHolder(app.Keepers.Aura.Pricing)
 	app.Keepers.Aura.Xai = newXaiKeeper(app, cdc, authority.String())
 	app.Keepers.Aura.Pricing.AddMeterValidator([]string{servicev1.KindXaiPublic, servicev1.KindXaiConfidential}, app.Keepers.Aura.Xai)
+	// Budget is a holder of identities (ID-35) and of services (SV-52), and the hook of the deletion of
+	// both (ID-83, SV-54): an organization with a budget and a subject with gateways cannot be deleted,
+	// and a subject that is stopped or stale takes its attachment with it (BU-34). It reads
+	// settlement_denom of pricing (BU-5). The decorator ante and the post handler call its Charge
+	// (BU-31).
+	app.Keepers.Aura.Budget = newBudgetKeeper(app, cdc)
+	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Budget)
+	app.Keepers.Aura.Identity.AddIdentityDeleteHook(app.Keepers.Aura.Budget)
+	app.Keepers.Aura.Service.AddServiceHolder(app.Keepers.Aura.Budget)
+	app.Keepers.Aura.Service.AddServiceDeleteHook(app.Keepers.Aura.Budget)
 
 	app.Keepers.Aura.Wasm = wkeeper.NewKeeper(
 		cdc,
@@ -728,6 +741,7 @@ func kvStoreKeys() []string {
 		xs3v1.StoreKey,
 		pricingv1.StoreKey,
 		xaiv1.StoreKey,
+		budgetv1.StoreKey,
 	}
 
 	return keys
