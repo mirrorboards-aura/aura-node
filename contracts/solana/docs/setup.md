@@ -161,11 +161,6 @@ npm run testnet:verify
 
 Rebuild native changes with `make bins` from the node root, Solana changes with `npm run build`. A retained ledger contains its previously loaded programs. Stop it and choose a new paired run name to test rebuilt code, or explicitly upgrade the local programs. Never reset a checkpoint to hide a failure. The client expires after 24 hours without sufficient updates; preserve the old evidence and choose a new run name for a new experiment.
 
-### Native upgrade tests
-
-Use node's existing upgrade harness and the registered release handler; see
-[existing-chain upgrade checks](reproduce.md#5-existing-chain-upgrade).
-
 ## Troubleshooting
 
 For occupied ports, inspect `lsof -nP -iTCP:18999 -sTCP:LISTEN` and `npm run testnet:status`. Stop the owning stack, not unrelated listeners. For startup failures, inspect the named service's log under the selected run directory. A rebuild cannot repair an expired client. Interrupted testnetify conversion fails deliberately so the preserved seed can be inspected.

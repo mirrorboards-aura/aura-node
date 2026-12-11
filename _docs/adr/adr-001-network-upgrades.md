@@ -17,9 +17,9 @@ InProgress
 
 ## Software upgrade
 
-We will refer to a [v0.24.0](../../upgrades/software/v0.24.0) as an example in this guide
+No software upgrade exists yet; the registry is empty. The examples below use a hypothetical `v0.24.0`.
 
-Software upgrades are located within this [directory](../../upgrades/software)
+Software upgrades are located within the directory `upgrades/software`, created with the first upgrade.
 Each upgrade must be contained within own directory. Name of the directory corresponds to upgrade name which is always Semver compliant.
 
 To keep upgrades consistent, they must implement following file structure.
@@ -172,13 +172,13 @@ func migrateDeploymentGroup(fromBz []byte, cdc codec.BinaryCodec) codec.ProtoMar
 
 #### Register upgrade handler
 
-1. register upgrade within [upgrades/upgrades.go](../../upgrades/upgrades.go)
+1. register upgrade within `upgrades/upgrades.go`, created with the first upgrade and imported by `app/upgrades.go`
    ```go
    import (
    	// nolint: revive
-   	_ "github.com/akash-network/node/upgrades/software/v0.24.0"
+   	_ "github.com/mirrorboards-aura/aura-node/upgrades/software/v0.24.0"
    )
    ```
 2. Once imported, the upgrade will register itself, and `App` will initialize it during startup
-3. To deregister obsolete upgrade simply remove respective import from [upgrades/upgrades.go](../../upgrades/upgrades.go)
+3. To deregister obsolete upgrade simply remove respective import from `upgrades/upgrades.go`
 

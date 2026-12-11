@@ -1,11 +1,11 @@
 # Deploy Sink
 
-Upgrade Aura, deploy the Solana programs, then connect the relayer and reporters.
+Start Aura, deploy the Solana programs, then connect the relayer and reporters.
 
 ## Contents
 
 - [Build the release](#build-the-release)
-- [Upgrade Aura](#upgrade-aura)
+- [Start Aura](#start-aura)
 - [Connect Solana](#connect-solana)
 - [Configure and enable Sink](#configure-and-enable-sink)
 - [Verify the deployment](#verify-the-deployment)
@@ -37,68 +37,30 @@ Then build the [service archive](../contracts/solana/docs/deploy-services.md#bui
 from that manifest. Record source commits, program IDs, binary and IDL hashes,
 and archive hashes.
 
-## Upgrade Aura
+## Start Aura
 
-1. Rehearse v2.1.2 to registered `v2.2.0` on an isolated testnetify snapshot fork.
-   Use fresh keys, disable public peers and preserve epochs, consensus timing
-   and the release challenge.
-2. Back up the database and old binary. At one height, capture supply, escrow,
-   Sink balance, module versions and epochs. Never run two signers with the same key.
-3. Stage the candidate at `$DAEMON_HOME/cosmovisor/upgrades/v2.2.0/bin/aura`
-   on each validator. Keep the old binary running until the upgrade height.
-4. Set `RPC`, `CHAIN_ID` and `GOV_PROPOSER`. Query governance below, then set
-   `GOV_DEPOSIT` and an `UPGRADE_HEIGHT` that leaves enough time for voting.
-
-```bash
-aura query gov params --node "$RPC" --output json
-```
-
-Set the deposit and target height from that query, then generate the proposal:
-
-```bash
-GOV_AUTHORITY=$(aura query module-name-to-address gov)
-jq -n --arg authority "$GOV_AUTHORITY" --arg height "$UPGRADE_HEIGHT" \
-  --arg deposit "$GOV_DEPOSIT" '{
-  messages: [{"@type":"/cosmos.upgrade.v1beta1.MsgSoftwareUpgrade",
-    authority:$authority, plan:{name:"v2.2.0",height:$height,info:""}}],
-  metadata:"", deposit:$deposit, title:"Upgrade to v2.2.0",
-  summary:"Install Sink disabled; move any preexisting Sink balance to the community pool; apply the reviewed escrow and Pyth migrations.",
-  expedited:false}' > "$DEPLOY_RUN/upgrade-proposal.json"
-```
-
-Review the proposal, then submit it:
-
-```bash
-aura tx gov submit-proposal "$DEPLOY_RUN/upgrade-proposal.json" --from "$GOV_PROPOSER" \
-  --chain-id "$CHAIN_ID" --node "$RPC" --gas auto --gas-adjustment 1.5 \
-  --gas-prices 0.025uakt
-```
-
-Follow the network's voting process. Require proposal passage, Cosmovisor's
-switch at the scheduled height and new blocks. Record the applied plan,
-running executable hash and full commit; git-describe is not the upgrade name.
-
-Set `API` to the upgraded node's REST URL and check Sink:
+Sink is part of the chain from genesis, with deposits and refunds disabled. Start
+the network from the reviewed genesis and release binary. Set `RPC`, `API`,
+`CHAIN_ID`, `GOV_PROPOSER` and `GOV_DEPOSIT`, back up each validator's database
+and never run two signers with the same key. Require new blocks, then check Sink:
 
 ```bash
 aura query sink params --node "$RPC" --output json
 aura query sink reporters 0 --node "$RPC" --output json
 aura query sink state --node "$RPC" --output json
 curl -fsS "$API/cosmos/upgrade/v1beta1/module_versions" | jq .
+aura query gov params --node "$RPC" --output json
 ```
 
-Expect disabled deposits and refunds, empty reporters, zero Sink totals and
-backing. Compare adjacent heights: the handler sweeps preexisting Sink funds
-to the community pool, repairs orphan escrow payments and migrates Pyth.
-Account for those changes and normal block rewards. Preserve the native `day`
-epoch schedule used for quotas.
+Expect disabled deposits and refunds, empty reporters, and zero Sink totals and
+backing. Preserve the native `day` epoch schedule used for quotas.
 
 ## Connect Solana
 
 Follow these guides in order, using the same Aura chain ID and Solana genesis:
 
 1. [Deploy and initialize the programs](../contracts/solana/docs/deploy-program.md#4-deploy).
-   Verify all three programs and authorities, then trust a post-upgrade Aura checkpoint.
+   Verify all three programs and authorities, then trust an Aura checkpoint.
    Run its step 9, `set_bridge_enabled`, only after the proposal below passes.
 2. [Install the relayer and reporters](../contracts/solana/docs/deploy-services.md).
    Start the relayer promptly to keep the checkpoint fresh. Run reporters in preview.
@@ -139,7 +101,7 @@ jq --arg deposit "$GOV_DEPOSIT" '{messages:.body.messages, metadata:"",
 ```
 
 Review and submit `$DEPLOY_RUN/params-proposal.json` with the same network and signing flags
-as the upgrade proposal. After passage, query `params` and `reporters 0` and
+as any governance proposal. After passage, query `params` and `reporters 0` and
 compare with the approved values. For example, seven reporters at `0.67`
 require five votes. Choose the actual policy through governance.
 

@@ -43,9 +43,10 @@ func (k *keeper) FreezeWallet(ctx sdk.Context, wallet sdk.AccAddress) error {
 	return k.freeze(ctx, wallet)
 }
 
-// FreezeWallets freezes each wallet for upgrade handlers. A wallet already
-// frozen is skipped, so later upgrades may list it again. Listed wallets may
-// never have signed, so they need no account that can sign.
+// FreezeWallets freezes each wallet without the signer check of MsgFreeze, so
+// the wallets need no account that can sign. A wallet already frozen is
+// skipped. Genesis import is the production path; this serves test setup in
+// packages that cannot reach the store.
 func (k *keeper) FreezeWallets(ctx sdk.Context, wallets []sdk.AccAddress) error {
 	for _, wallet := range wallets {
 		if err := sdk.VerifyAddressFormat(wallet); err != nil {

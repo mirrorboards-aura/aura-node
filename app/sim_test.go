@@ -247,9 +247,7 @@ func TestAppImportExport(t *testing.T) {
 			feegrant.StoreKey,
 			appA,
 			appB,
-			[][]byte{
-				feegrant.FeeAllowanceQueueKeyPrefix,
-			},
+			[][]byte{},
 		},
 		{
 			authzkeeper.StoreKey,

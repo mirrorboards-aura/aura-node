@@ -1,4 +1,4 @@
-package types_test
+package app
 
 import (
 	"fmt"
@@ -11,6 +11,8 @@ import (
 	utypes "github.com/mirrorboards-aura/aura-node/upgrades/types"
 )
 
+// TestUpgradesName guards every registered software upgrade: the name must be
+// valid Semver with a "v" prefix. The registry is empty until the first upgrade.
 func TestUpgradesName(t *testing.T) {
 	for name := range utypes.GetUpgradesList() {
 		require.True(t, strings.HasPrefix(name, "v"), "upgrade name must start with \"v\"")

@@ -8,9 +8,9 @@ Sink escrows native AKT for minting on Solana. A deposit creates an immutable pr
 
 The ante decorator records the exact sole top-level `MsgSink` request. `Deposit` matches the sender, destination type, destination, denomination, and amount against that private marker. It also requires an ordinary account with a public key. Nested authz and contract calls receive no matching request marker.
 
-Sink remains in the bank's `BlockedAddrs`. Public bank send and multisend handlers reject that recipient, including bank messages dispatched through authz or contracts. Wasm attached-fund transfers also check blocked recipients. Sink registers no additional bank send restriction. Its deposit, refund, and pre-installation sweep use the bank's privileged module helpers after their own validation. Calling those helpers directly is trusted module code, not a public transaction route.
+Sink remains in the bank's `BlockedAddrs`. Public bank send and multisend handlers reject that recipient, including bank messages dispatched through authz or contracts. Wasm attached-fund transfers also check blocked recipients. Sink registers no additional bank send restriction. Its deposit and refund use the bank's privileged module helpers after their own validation. Calling those helpers directly is trusted module code, not a public transaction route.
 
-After a bank deposit, the keeper verifies exact escrow backing. After a refund, it verifies both escrow backing and the original owner's balance increase. A bank error or redirected deposit or refund cannot leave successful Sink state. Installation retains its cached sweep, empty-balance check, and cleanup of withdrawal addresses that pointed at Sink before it became blocked.
+After a bank deposit, the keeper verifies exact escrow backing. After a refund, it verifies both escrow backing and the original owner's balance increase. A bank error or redirected deposit or refund cannot leave successful Sink state.
 
 Totals contain one amount and count for each financial status:
 

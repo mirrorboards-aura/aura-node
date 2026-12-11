@@ -146,10 +146,6 @@ func Address() sdk.AccAddress {
 	return bytes.Clone(sinkAddress)
 }
 
-func (k *keeper) initialized(ctx context.Context) (bool, error) {
-	return k.params.Has(ctx)
-}
-
 func (k *keeper) GetAuthority() string {
 	return k.authority
 }

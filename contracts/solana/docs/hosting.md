@@ -88,7 +88,7 @@ config, keys and relayer state outside the release directory.
 | Pruning, reporter, monitor and portal nodes | Default pruning is fine; they read the latest height                                                 |
 | Health                                      | Not catching up; latest block younger than 60 s                                                      |
 
-Upgrade notes (the chain upgrade that installs x/sink):
+Upgrade notes (any chain software upgrade):
 
 - Each node must stop at the upgrade height and restart on the new binary.
   cosmovisor 1.7.1 confirms the height by calling `aura status`; set
@@ -99,18 +99,10 @@ Upgrade notes (the chain upgrade that installs x/sink):
   behind, or a pre-upgrade snapshot). Installing the binary and restarting is
   not enough. Fix it by hand: copy `data/upgrade-info.json` into
   `cosmovisor/upgrades/<name>/`, point `cosmovisor/current` at that directory
-  and restart. Put this in the upgrade runbook. After the upgrade, start new
+  and restart. Put this in the upgrade runbook. After an upgrade, start new
   nodes from post-upgrade snapshots on the new binary.
 - Have the new binary in place on every node before the height. Our nodes
   must not miss the height; transfers cannot start until they follow the chain.
-- Rehearsed on 20-validator copies of mainnet state at mainnet's voting
-  shares: nodes that downloaded the binary through cosmovisor
-  (`DAEMON_ALLOW_DOWNLOAD_BINARIES=true`) and nodes with it installed by hand
-  all switched on their own; the chain stopped for about 10 seconds. With
-  over a third of voting power missing the binary the chain halted until
-  enough nodes had it, then continued. A node whose new binary failed in the
-  upgrade handler crashed alone and recovered once the correct binary was
-  installed.
 - A full state export (`aura export`) of mainnet-sized state needs about
   80 GB of free memory. Do not run it on a host that is also running nodes.
 
@@ -266,13 +258,12 @@ disk halted the test network for 29 hours and expired its light client.
 
 1. Before launch: Aura nodes and Solana RPC nodes synced; relayer and reporter
    hosts built; monitoring and paging live; metadata files hosted.
-2. Aura upgrade height: every Aura node switches to the x/sink binary.
-   x/sink installs with deposits off.
-3. Solana programs after the upgrade, coordinated with the governance proposal
+2. Aura genesis: the network starts with x/sink installed and deposits off.
+3. Solana programs after Aura starts, coordinated with the governance proposal
    in step 6 (multisig; see [deploying the programs](deploy-program.md)):
    deploy, initialize (the mint starts at supply 0), authorities to the
    multisig, metadata and guardian.
-4. Checkpoint ceremony after the upgrade: light client and bridge
+4. Checkpoint ceremony after Aura starts: light client and bridge
    configuration through the multisig. Start the relayer at once; the client's
    trusting period starts at the checkpoint.
 5. Reporters run in preview, then broadcast after governance adds them. Until
@@ -291,7 +282,7 @@ disk halted the test network for 29 hours and expired its light client.
 - Configured production monitor and reconciler.
 - Reporter operators and their custody setup.
 - Who holds the guardians and multisig seats (decisions L1, L2, L3).
-- Production upgrade name and height (decision A1).
+- Production genesis time and chain ID (decision A1).
 
 ## Testnet tooling
 

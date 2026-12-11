@@ -86,4 +86,3 @@ This requires first storing a new contract binary (also via governance proposal 
 - Pyth `UpdateConfig`: `contracts/pyth/src/msg.rs` — `ExecuteMsg::UpdateConfig`
 - Wormhole `SubmitVAA`: `contracts/wormhole/src/msg.rs` — `ExecuteMsg::SubmitVAA`
 - Guardian set update logic: `contracts/wormhole/src/contract.rs` — `vaa_update_guardian_set()`
-- Contract instantiation (admin = gov): `upgrades/software/v2.0.0/wasm.go`

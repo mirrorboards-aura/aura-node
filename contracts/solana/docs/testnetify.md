@@ -43,7 +43,7 @@ Use [the test guide](reproduce.md#burn-indexing-and-restart) to compare balances
 
 ## Initialization and trust
 
-The launcher first creates and runs a funded native Aura seed with `x/sink`, then stops it and saves `seed-snapshot/`. It invokes `aura testnetify` on the working copy, funds four development validator operators and sets a short local governance voting period. The source is newly generated local state, not a mainnet snapshot. Sink starts at genesis with an empty escrow; a separate [existing-chain upgrade rehearsal](reproduce.md#5-existing-chain-upgrade) tests adding sink to an old binary's ledger.
+The launcher first creates and runs a funded native Aura seed with `x/sink`, then stops it and saves `seed-snapshot/`. It invokes `aura testnetify` on the working copy, funds four development validator operators and sets a short local governance voting period. The source is newly generated local state, not a mainnet snapshot. Sink starts at genesis with an empty escrow.
 
 After the conversion exits, the launcher copies the stopped database to the other validator homes, preserving each node's own consensus key and signing state. All database copies finish before any node starts. The saved conversion marker prevents `testnetify` from running twice. An interrupted mutation without a completion marker fails explicitly; inspect its log and preserved seed before attempting recovery.
 
