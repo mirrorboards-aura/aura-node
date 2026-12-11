@@ -4,17 +4,18 @@ import (
 	storetypes "cosmossdk.io/store/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	"github.com/cosmos/cosmos-sdk/x/authz"
-	govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 
 	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	"github.com/mirrorboards-aura/aura-node/util/msgwalk"
 )
 
 // FreezeDecorator rejects a transaction with ErrFrozenWallet when a frozen
 // wallet does something the allowed_msgs param does not list:
 //
 //   - It signs a message whose type URL is not listed, directly or at any
-//     depth inside authz MsgExec and gov MsgSubmitProposal. Inner messages
+//     depth inside authz MsgExec, gov MsgSubmitProposal and MsgHostingExec,
+//     whose inner messages the hosting account of the identity signs (ID-74),
+//     so a frozen hosting account spends nothing. Inner messages
 //     are checked whether or not their container is listed, and a
 //     container's own signer counts too, so a frozen grantee or proposer is
 //     rejected unless the container is listed.
@@ -86,31 +87,18 @@ type freezeCheck struct {
 	allowed  map[string]bool
 }
 
-// walk calls fn on each message of msgs and, depth first, on the messages
-// each one carries for later execution.
-func walk(msgs []sdk.Msg, fn func(sdk.Msg) error) error {
-	for _, msg := range msgs {
-		if err := fn(msg); err != nil {
-			return err
-		}
-
-		inner, err := innerMsgs(msg)
-		if err != nil {
-			return err
-		}
-
-		if err := walk(inner, fn); err != nil {
-			return err
-		}
-	}
-
-	return nil
+// walk calls fn on each message of msgs and, depth first, on the messages each one carries for
+// later execution (msgwalk.Walk): those of authz MsgExec, gov MsgSubmitProposal and MsgHostingExec.
+func (c *freezeCheck) walk(msgs []sdk.Msg, fn func(sdk.Msg) error) error {
+	return msgwalk.Walk(c.cdc.InterfaceRegistry(), msgs, func(msg sdk.Msg, _ int) error {
+		return fn(msg)
+	})
 }
 
 // collectFreezes records the wallets that a MsgFreeze in msgs names, at any
 // depth.
 func (c *freezeCheck) collectFreezes(msgs []sdk.Msg) error {
-	return walk(msgs, func(msg sdk.Msg) error {
+	return c.walk(msgs, func(msg sdk.Msg) error {
 		freeze, ok := msg.(*types.MsgFreeze)
 		if !ok {
 			return nil
@@ -131,7 +119,7 @@ func (c *freezeCheck) collectFreezes(msgs []sdk.Msg) error {
 // freezes, signs one that is not allowed, as check decides. It walks into
 // every MsgExec and MsgSubmitProposal.
 func (c *freezeCheck) checkSigners(msgs []sdk.Msg) error {
-	return walk(msgs, func(msg sdk.Msg) error {
+	return c.walk(msgs, func(msg sdk.Msg) error {
 		signers, _, err := c.cdc.GetMsgV1Signers(msg)
 		if err != nil {
 			return err
@@ -145,19 +133,6 @@ func (c *freezeCheck) checkSigners(msgs []sdk.Msg) error {
 
 		return nil
 	})
-}
-
-// innerMsgs returns the messages that msg carries for later execution: those
-// of an authz MsgExec or a gov MsgSubmitProposal.
-func innerMsgs(msg sdk.Msg) ([]sdk.Msg, error) {
-	switch m := msg.(type) {
-	case *authz.MsgExec:
-		return m.GetMessages()
-	case *govv1.MsgSubmitProposal:
-		return m.GetMsgs()
-	default:
-		return nil, nil
-	}
 }
 
 // checkFees rejects tx if a frozen wallet, or one the transaction freezes,

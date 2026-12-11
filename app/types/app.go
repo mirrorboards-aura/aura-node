@@ -543,6 +543,7 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Service)
 	app.Keepers.Aura.Identity.AddTransferGuard(app.Keepers.Aura.Service)
 	app.Keepers.Aura.Identity.AddFundsHolder(app.Keepers.Aura.Service)
+	app.registerHostingAccount(cdc, bApp.MsgServiceRouter())
 	app.Keepers.Aura.Policy = newPolicyKeeper(app, cdc)
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Policy)
 

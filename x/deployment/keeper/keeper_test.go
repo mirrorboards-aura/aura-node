@@ -233,3 +233,44 @@ func setupKeeper(t testing.TB) (sdk.Context, keeper.IKeeper) {
 
 	return suite.Context(), suite.DeploymentKeeper()
 }
+
+// ID-35, ID-71: HasActiveDeployment reads the first entry of the active deployments of one owner
+// in the index by state, so that the hosting account adapter of the node answers in constant
+// time: another owner and a closed deployment do not count.
+func Test_HasActiveDeployment(t *testing.T) {
+	ctx, keeper := setupKeeper(t)
+
+	deployment := testutil.Deployment(t)
+	owner := deployment.ID.Owner
+
+	has, err := keeper.HasActiveDeployment(ctx, owner)
+	require.NoError(t, err)
+	require.False(t, has, "no deployments")
+
+	require.NoError(t, keeper.Create(ctx, deployment, testutil.DeploymentGroups(t, deployment.ID, 0)))
+
+	has, err = keeper.HasActiveDeployment(ctx, owner)
+	require.NoError(t, err)
+	require.True(t, has)
+
+	other := testutil.Deployment(t)
+	has, err = keeper.HasActiveDeployment(ctx, other.ID.Owner)
+	require.NoError(t, err)
+	require.False(t, has, "another owner")
+
+	// The deployments of the owner with a high dseq are in the range too.
+	late := deployment
+	late.ID.DSeq = ^uint64(0)
+	require.NoError(t, keeper.CloseDeployment(ctx, deployment))
+	require.NoError(t, keeper.Create(ctx, late, testutil.DeploymentGroups(t, late.ID, 0)))
+
+	has, err = keeper.HasActiveDeployment(ctx, owner)
+	require.NoError(t, err)
+	require.True(t, has)
+
+	require.NoError(t, keeper.CloseDeployment(ctx, late))
+
+	has, err = keeper.HasActiveDeployment(ctx, owner)
+	require.NoError(t, err)
+	require.False(t, has, "only closed deployments")
+}

@@ -34,6 +34,7 @@ type IKeeper interface {
 	OnPauseGroup(ctx sdk.Context, group types.Group) error
 	OnStartGroup(ctx sdk.Context, group types.Group) error
 	WithDeployments(ctx sdk.Context, fn func(v1.Deployment) bool) error
+	HasActiveDeployment(ctx sdk.Context, owner string) (bool, error)
 	OnBidClosed(ctx sdk.Context, id v1.GroupID) error
 	OnLeaseClosed(ctx sdk.Context, id v1.GroupID) (types.Group, error)
 	GetParams(ctx sdk.Context) (types.Params, error)
@@ -415,6 +416,26 @@ func (k Keeper) IterateDeploymentFiltered(ctx sdk.Context, state v1.Deployment_S
 	}
 
 	return nil
+}
+
+// HasActiveDeployment reports whether owner has an active deployment. It reads the first entry of
+// the active deployments of the owner in the index by state, so its cost does not depend on the
+// number of deployments (ID-35, ID-71).
+func (k Keeper) HasActiveDeployment(ctx sdk.Context, owner string) (bool, error) {
+	state := int32(v1.DeploymentActive)
+
+	r := new(collections.Range[collections.Pair[int32, keys.DeploymentPrimaryKey]]).
+		StartInclusive(collections.Join(state, collections.Join(owner, uint64(0)))).
+		EndInclusive(collections.Join(state, collections.Join(owner, ^uint64(0))))
+
+	iter, err := k.deployments.Indexes.State.Iterate(ctx, r)
+	if err != nil {
+		return false, err
+	}
+
+	found := iter.Valid()
+
+	return found, iter.Close()
 }
 
 // OnBidClosed sets the group to state paused.
