@@ -1,6 +1,8 @@
 package cmd_test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -8,32 +10,27 @@ import (
 	"github.com/mirrorboards-aura/aura-node/cmd/aura/cmd"
 )
 
-func TestInitAppConfigEnablesTelemetry(t *testing.T) {
-	_, cfg := cmd.InitAppConfig()
+// TestGenesisInitWritesMetricsConfig runs `aura genesis init` in an empty home
+// and checks the generated config.toml and app.toml (OB-W-1).
+func TestGenesisInitWritesMetricsConfig(t *testing.T) {
+	home := t.TempDir()
 
-	appCfg, ok := cfg.(*cmd.AppConfig)
-	require.True(t, ok)
+	rootCmd, _ := cmd.NewRootCmd()
+	rootCmd.SetArgs([]string{"genesis", "init", "moniker", "--chain-id", "aura-test-1", "--home", home})
 
-	require.True(t, appCfg.Telemetry.Enabled)
-	require.Equal(t, "aura", appCfg.Telemetry.ServiceName)
-	require.EqualValues(t, 60, appCfg.Telemetry.PrometheusRetentionTime)
-	require.False(t, appCfg.Telemetry.EnableHostnameLabel)
-	require.Empty(t, appCfg.Telemetry.GlobalLabels)
-}
+	require.NoError(t, cmd.Execute(rootCmd, "AURA"))
 
-func TestAppConfigLabelsTelemetryWithChainID(t *testing.T) {
-	_, cfg := cmd.InitAppConfig()
+	cometbft, err := os.ReadFile(filepath.Join(home, "config", "config.toml"))
+	require.NoError(t, err)
+	require.Contains(t, string(cometbft), "prometheus = true")
+	require.Contains(t, string(cometbft), `prometheus_listen_addr = ":26660"`)
+	require.Contains(t, string(cometbft), `namespace = "cometbft"`)
 
-	appCfg := cfg.(*cmd.AppConfig)
-	appCfg.SetChainID("aura-1")
-
-	require.Equal(t, [][]string{{"chain_id", "aura-1"}}, appCfg.Telemetry.GlobalLabels)
-}
-
-func TestInitCmtConfigEnablesPrometheus(t *testing.T) {
-	cfg := cmd.InitCmtConfig()
-
-	require.True(t, cfg.Instrumentation.Prometheus)
-	require.Equal(t, ":26660", cfg.Instrumentation.PrometheusListenAddr)
-	require.Equal(t, "cometbft", cfg.Instrumentation.Namespace)
+	app, err := os.ReadFile(filepath.Join(home, "config", "app.toml"))
+	require.NoError(t, err)
+	require.Contains(t, string(app), "[telemetry]")
+	require.Contains(t, string(app), `service-name = "aura"`)
+	require.Contains(t, string(app), "enabled = true")
+	require.Contains(t, string(app), "prometheus-retention-time = 60")
+	require.Contains(t, string(app), `["chain_id", "aura-test-1"]`)
 }

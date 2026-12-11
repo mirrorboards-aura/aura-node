@@ -37,7 +37,7 @@ func NewRootCmd() (*cobra.Command, sdkutil.EncodingConfig) {
 Aura is a fork of Aura, a peer-to-peer marketplace for computing
 resources and a deployment platform for heavily distributed applications.`,
 		SilenceUsage:      true,
-		PersistentPreRunE: cli.GetPersistentPreRunE(encodingConfig, []string{"AURA"}, app.DefaultHome, cli.WithPreRunAppConfig(InitAppConfig()), cli.WithPreRunCmtConfig(InitCmtConfig())),
+		PersistentPreRunE: cli.GetPersistentPreRunE(encodingConfig, []string{"AURA"}, app.DefaultHome, cli.WithPreRunAppConfig(InitAppConfig())),
 	}
 
 	initRootCmd(rootCmd, encodingConfig)

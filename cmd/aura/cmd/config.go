@@ -2,8 +2,9 @@ package cmd
 
 import (
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
-	cmtcfg "github.com/cometbft/cometbft/config"
 	serverconfig "github.com/cosmos/cosmos-sdk/server/config"
+
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/cli"
 
 	"github.com/mirrorboards-aura/aura-node/app"
 )
@@ -30,11 +31,8 @@ func InitAppConfig() (string, interface{}) {
 	appCfg.API.Enable = true
 	appCfg.API.Address = "tcp://localhost:1317"
 
-	// Prometheus metrics of the node (OB-W-1); the chain_id label is added by SetChainID.
-	appCfg.Telemetry.Enabled = true
-	appCfg.Telemetry.ServiceName = "aura"
-	appCfg.Telemetry.PrometheusRetentionTime = 60
-	appCfg.Telemetry.EnableHostnameLabel = false
+	// Prometheus metrics of the node (OB-W-1); the chain SDK adds the chain_id label through SetChainID.
+	appCfg.Telemetry = cli.DefaultTelemetry("")
 
 	return AppTemplate, &appCfg
 }
@@ -47,15 +45,4 @@ func (c *AppConfig) SetChainID(chainID string) {
 	}
 
 	c.Telemetry.GlobalLabels = [][]string{{"chain_id", chainID}}
-}
-
-// InitCmtConfig returns the CometBFT config the node generates config.toml
-// from: the defaults with Prometheus metrics enabled (OB-W-1).
-func InitCmtConfig() *cmtcfg.Config {
-	cfg := cmtcfg.DefaultConfig()
-	cfg.Instrumentation.Prometheus = true
-	cfg.Instrumentation.PrometheusListenAddr = ":26660"
-	cfg.Instrumentation.Namespace = "cometbft"
-
-	return cfg
 }
