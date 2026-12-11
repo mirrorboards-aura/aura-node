@@ -15,6 +15,7 @@ import (
 	escrowv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
+	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
 
 	bmekeeper "github.com/mirrorboards-aura/aura-node/x/bme/keeper"
@@ -25,9 +26,8 @@ import (
 // organization may send through MsgHostingExec (ID-74): the messages of a tenant of the deployment
 // module, of leases, of the escrow deposit, of the swaps of bme and the transfer of x/bank. The
 // messages of providers and of governance of these modules are not on it, and neither are those of
-// x/cert, because the certificate of the account would outlive a sale of the organization. The xs3
-// messages of the list (MsgCreateBucket, MsgDeclareReplica, ID-74) join it with the xs3 module in
-// stage L4a.
+// x/cert, because the certificate of the account would outlive a sale of the organization. MsgDeclareReplica
+// (ID-74) joins it with the replication of xs3.
 func HostingMsgTypeURLs() []string {
 	return []string{
 		sdk.MsgTypeURL(&dvbeta.MsgCreateDeployment{}),
@@ -43,6 +43,7 @@ func HostingMsgTypeURLs() []string {
 		sdk.MsgTypeURL(&bmetypes.MsgMintACT{}),
 		sdk.MsgTypeURL(&bmetypes.MsgBurnACT{}),
 		sdk.MsgTypeURL(&banktypes.MsgSend{}),
+		sdk.MsgTypeURL(&xs3v1.MsgCreateBucket{}),
 	}
 }
 
@@ -53,7 +54,10 @@ func HostingMsgTypeURLs() []string {
 // deposit into the escrow of another owner pays the provider of that deployment; the escrow of a
 // bid is not a deployment. Without these a grant without MsgSend (ID-80) would move funds out.
 // The other types of the list name no address but the signer: the deployments, groups and leases
-// carry the owner as their only signer, and MsgSend is what a grant allows or not.
+// carry the owner as their only signer, and MsgSend is what a grant allows or not. MsgCreateBucket
+// names no address but the signer either, and the keeper of xs3 checks that the signer is the hosting
+// account of the organization of the identity_id (XS-59), so a signer of another account fails here
+// as the only signer that is not the hosting account.
 func CheckHostingMsg(account sdk.AccAddress, msg sdk.Msg) error {
 	switch m := msg.(type) {
 	case *bmetypes.MsgBurnMint:

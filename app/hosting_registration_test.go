@@ -15,6 +15,7 @@ import (
 	certv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/cert/v1"
 	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
+	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
@@ -135,7 +136,8 @@ func TestHostingAccount_TheListIsRoutedAndClosed(t *testing.T) {
 	s := newHostingSetup(t)
 
 	list := apptypes.HostingMsgTypeURLs()
-	require.Len(t, list, 13)
+	require.Len(t, list, 14)
+	require.Contains(t, list, sdk.MsgTypeURL(&xs3v1.MsgCreateBucket{}))
 
 	for _, url := range list {
 		require.NotNil(t, s.app.MsgServiceRouter().HandlerByTypeURL(url), url)
@@ -245,4 +247,36 @@ func TestHostingAccount_AuthzGrantsNarrowMsgHostingExec(t *testing.T) {
 	require.ErrorIs(t, dispatch(other), identityv1.ErrNotAllowed)
 	require.NoError(t, dispatch(planned))
 	require.ErrorIs(t, dispatch(planned), authz.ErrNoAuthorizationFound, "the grant was deleted with its last hash")
+}
+
+// ID-74, XS-59: MsgCreateBucket goes through MsgHostingExec of the identity and takes its deposit
+// from the hosting account; the hosting account of another identity as the signer is a malformed
+// inner message (code 26).
+func TestHostingAccount_CreateBucketThroughHostingExec(t *testing.T) {
+	s := newHostingSetup(t)
+
+	params, err := s.app.Keepers.Aura.Xs3.Params(s.ctx)
+	require.NoError(t, err)
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(params.BucketDeposit)))
+
+	stranger := identityv1.HostingAccountAddress(s.id + 100)
+	require.NoError(t, fund(s.ctx, s.app, stranger, sdk.NewCoins(params.BucketDeposit)))
+
+	create := func(signer sdk.AccAddress, name string) *identityv1.MsgHostingExec {
+		packed, err := codectypes.NewAnyWithValue(&xs3v1.MsgCreateBucket{
+			Signer: signer.String(), IdentityId: s.id, Name: name, Custody: identityv1.Custody_CUSTODY_PLATFORM,
+			XRequireTee: &xs3v1.MsgCreateBucket_RequireTee{RequireTee: false}, MinCopies: 1,
+		})
+		require.NoError(t, err)
+
+		return &identityv1.MsgHostingExec{Signer: s.owner.String(), IdentityId: s.id, Msgs: []*codectypes.Any{packed}}
+	}
+
+	err = s.send(create(stranger, "docs"))
+	require.ErrorIs(t, err, identityv1.ErrInvalidHostingMsg)
+	require.EqualValues(t, 26, identityv1.ErrInvalidHostingMsg.ABCICode())
+
+	require.NoError(t, s.send(create(s.hosted, "docs")))
+	require.Empty(t, s.app.Keepers.Cosmos.Bank.GetAllBalances(s.ctx, s.hosted), "the deposit left the hosting account")
+	require.NoError(t, s.app.Keepers.Aura.Xs3.CheckInvariants(s.ctx))
 }
