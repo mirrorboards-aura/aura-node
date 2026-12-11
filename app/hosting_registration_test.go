@@ -191,3 +191,58 @@ func TestHostingAccount_TheCodecKnowsTheAuthorizations(t *testing.T) {
 		require.Equal(t, auth.MsgTypeURL(), decoded.MsgTypeURL())
 	}
 }
+
+// ID-80, ID-82 on the real authz keeper: a grantee executes MsgHostingExec for the owner under a
+// HostingExecAuthorization that lists the inner type, and under a PlanAuthorization that holds the
+// hash of the message; the grants are stored, serialized and consumed as authz does.
+func TestHostingAccount_AuthzGrantsNarrowMsgHostingExec(t *testing.T) {
+	s := newHostingSetup(t)
+
+	amount := sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 100))
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, amount))
+
+	grantee := sdk.AccAddress([]byte{5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5})
+	to := sdk.AccAddress([]byte{4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4})
+	one := sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 1))
+
+	hostingExec := func(msgs ...sdk.Msg) *identityv1.MsgHostingExec {
+		anys := make([]*codectypes.Any, len(msgs))
+		for i, m := range msgs {
+			packed, err := codectypes.NewAnyWithValue(m)
+			require.NoError(t, err)
+
+			anys[i] = packed
+		}
+
+		return &identityv1.MsgHostingExec{Signer: s.owner.String(), IdentityId: s.id, Msgs: anys}
+	}
+
+	ak := s.app.Keepers.Cosmos.Authz
+	grant := func(a authz.Authorization) {
+		require.NoError(t, ak.SaveGrant(s.ctx, grantee, s.owner, a, nil))
+	}
+	dispatch := func(msg sdk.Msg) error {
+		_, err := ak.DispatchActions(s.ctx, grantee, []sdk.Msg{msg})
+		return err
+	}
+
+	// A HostingExecAuthorization with MsgSend only: a send passes, a deposit does not.
+	grant(&identityv1.HostingExecAuthorization{MsgTypeUrls: []string{sdk.MsgTypeURL(&banktypes.MsgSend{})}})
+	require.NoError(t, dispatch(hostingExec(banktypes.NewMsgSend(s.hosted, to, one))))
+	require.True(t, s.app.Keepers.Cosmos.Bank.GetBalance(s.ctx, to, sdkutil.DenomUakt).Amount.Equal(one[0].Amount))
+
+	err := dispatch(hostingExec(&bmetypes.MsgBurnACT{Owner: s.hosted.String(), To: s.hosted.String(), CoinsToBurn: sdk.NewInt64Coin(sdkutil.DenomUact, 1)}))
+	require.ErrorIs(t, err, identityv1.ErrNotAllowed)
+
+	// A PlanAuthorization for one hash replaces the grant of the type; it is consumed by the message.
+	planned := hostingExec(banktypes.NewMsgSend(s.hosted, to, one))
+	sum, err := identityv1.PlanMsgHash(planned)
+	require.NoError(t, err)
+
+	other := hostingExec(banktypes.NewMsgSend(s.hosted, to, amount))
+
+	grant(&identityv1.PlanAuthorization{MsgTypeUrl: identityv1.HostingExecTypeURL, MsgHashes: [][]byte{sum}})
+	require.ErrorIs(t, dispatch(other), identityv1.ErrNotAllowed)
+	require.NoError(t, dispatch(planned))
+	require.ErrorIs(t, dispatch(planned), authz.ErrNoAuthorizationFound, "the grant was deleted with its last hash")
+}
