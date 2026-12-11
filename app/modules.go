@@ -36,6 +36,7 @@ import (
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
+	xs3 "github.com/mirrorboards-aura/aura-node-modules/xs3"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
 	"github.com/mirrorboards-aura/aura-node/x/cert"
@@ -240,6 +241,12 @@ func appModules(
 			app.Keepers.Cosmos.Bank,
 			app.Keepers.Aura.Identity,
 		),
+		xs3.NewAppModule(
+			app.Keepers.Aura.Xs3,
+			app.Keepers.Cosmos.Bank,
+			app.Keepers.Aura.Identity,
+			app.MsgServiceRouter(),
+		),
 		wasm.NewAppModule(
 			app.cdc,
 			app.Keepers.Cosmos.Wasm,
@@ -421,6 +428,12 @@ func appSimModules(
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
 			app.Keepers.Aura.Identity,
+		),
+		xs3.NewAppModule(
+			app.Keepers.Aura.Xs3,
+			app.Keepers.Cosmos.Bank,
+			app.Keepers.Aura.Identity,
+			app.MsgServiceRouter(),
 		),
 	}
 }

@@ -76,6 +76,7 @@ import (
 	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	wtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/wasm/v1"
+	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
@@ -83,6 +84,7 @@ import (
 	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
 	policykeeper "github.com/mirrorboards-aura/aura-node-modules/policy/keeper"
 	servicekeeper "github.com/mirrorboards-aura/aura-node-modules/service/keeper"
+	xs3keeper "github.com/mirrorboards-aura/aura-node-modules/xs3/keeper"
 	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 	bmekeeper "github.com/mirrorboards-aura/aura-node/x/bme/keeper"
 	ckeeper "github.com/mirrorboards-aura/aura-node/x/cert/keeper"
@@ -144,6 +146,7 @@ type AppKeepers struct {
 		Identity   *identitykeeper.Keeper
 		Service    *servicekeeper.Keeper
 		Policy     *policykeeper.Keeper
+		Xs3        *xs3keeper.Keeper
 		Wasm       wkeeper.Keeper
 	}
 
@@ -545,6 +548,11 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Identity.AddFundsHolder(app.Keepers.Aura.Service)
 	app.Keepers.Aura.Policy = newPolicyKeeper(app, cdc)
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Policy)
+	app.Keepers.Aura.Xs3 = newXs3Keeper(app, cdc, authority.String())
+	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Xs3)
+	app.Keepers.Aura.Identity.AddTransferGuard(app.Keepers.Aura.Xs3)
+	app.Keepers.Aura.Identity.AddTransferHook(app.Keepers.Aura.Xs3)
+	app.Keepers.Aura.Identity.AddFundsHolder(app.Keepers.Aura.Xs3)
 
 	app.Keepers.Aura.Wasm = wkeeper.NewKeeper(
 		cdc,
@@ -698,6 +706,7 @@ func kvStoreKeys() []string {
 		identityv1.StoreKey,
 		servicev1.StoreKey,
 		policyv1.StoreKey,
+		xs3v1.StoreKey,
 	}
 
 	return keys
