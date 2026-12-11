@@ -22,6 +22,11 @@ test-full: wasmvm-libs
 test-integration:
 	$(GO_TEST) -v -tags="e2e.integration" -ldflags '$(ldflags)' ./tests/e2e/...
 
+# test-identity runs the identity end-to-end tests (tests/identity) against a full node.
+.PHONY: test-identity
+test-identity:
+	$(GO_TEST) -v -tags="e2e.integration" -ldflags '$(ldflags)' ./tests/identity/...
+
 .PHONY: test-coverage
 test-coverage: wasmvm-libs
 	$(GO_TEST) $(BUILD_FLAGS) -coverprofile=coverage.txt \
