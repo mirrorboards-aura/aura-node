@@ -35,7 +35,9 @@ import (
 
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
+	pricing "github.com/mirrorboards-aura/aura-node-modules/pricing"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
+	xai "github.com/mirrorboards-aura/aura-node-modules/xai"
 	xs3 "github.com/mirrorboards-aura/aura-node-modules/xs3"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
@@ -247,6 +249,14 @@ func appModules(
 			app.Keepers.Aura.Identity,
 			app.MsgServiceRouter(),
 		),
+		pricing.NewAppModule(
+			app.Keepers.Aura.Pricing,
+			app.Keepers.Cosmos.Acct,
+			app.Keepers.Cosmos.Bank,
+			app.Keepers.Aura.Identity,
+			app.Keepers.Aura.Service,
+		),
+		xai.NewAppModule(app.Keepers.Aura.Xai),
 		wasm.NewAppModule(
 			app.cdc,
 			app.Keepers.Cosmos.Wasm,
@@ -435,5 +445,13 @@ func appSimModules(
 			app.Keepers.Aura.Identity,
 			app.MsgServiceRouter(),
 		),
+		pricing.NewAppModule(
+			app.Keepers.Aura.Pricing,
+			app.Keepers.Cosmos.Acct,
+			app.Keepers.Cosmos.Bank,
+			app.Keepers.Aura.Identity,
+			app.Keepers.Aura.Service,
+		),
+		xai.NewAppModule(app.Keepers.Aura.Xai),
 	}
 }

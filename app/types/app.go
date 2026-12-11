@@ -73,9 +73,11 @@ import (
 	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 	otypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
 	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
+	pricingv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/pricing/v1"
 	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	wtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/wasm/v1"
+	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
@@ -83,7 +85,9 @@ import (
 
 	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
 	policykeeper "github.com/mirrorboards-aura/aura-node-modules/policy/keeper"
+	pricingkeeper "github.com/mirrorboards-aura/aura-node-modules/pricing/keeper"
 	servicekeeper "github.com/mirrorboards-aura/aura-node-modules/service/keeper"
+	xaikeeper "github.com/mirrorboards-aura/aura-node-modules/xai/keeper"
 	xs3keeper "github.com/mirrorboards-aura/aura-node-modules/xs3/keeper"
 	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 	bmekeeper "github.com/mirrorboards-aura/aura-node/x/bme/keeper"
@@ -147,6 +151,8 @@ type AppKeepers struct {
 		Service    *servicekeeper.Keeper
 		Policy     *policykeeper.Keeper
 		Xs3        *xs3keeper.Keeper
+		Pricing    *pricingkeeper.Keeper
+		Xai        *xaikeeper.Keeper
 		Wasm       wkeeper.Keeper
 	}
 
@@ -554,6 +560,12 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Identity.AddTransferGuard(app.Keepers.Aura.Xs3)
 	app.Keepers.Aura.Identity.AddTransferHook(app.Keepers.Aura.Xs3)
 	app.Keepers.Aura.Identity.AddFundsHolder(app.Keepers.Aura.Xs3)
+	// Pricing is a holder of services (PR-7, SV-52) and has the validator of the kind xobs itself; the
+	// xai module validates the meters of the two XAI kinds (PR-8).
+	app.Keepers.Aura.Pricing = newPricingKeeper(app, cdc, authority.String())
+	app.Keepers.Aura.Service.AddServiceHolder(app.Keepers.Aura.Pricing)
+	app.Keepers.Aura.Xai = newXaiKeeper(app, cdc, authority.String())
+	app.Keepers.Aura.Pricing.AddMeterValidator([]string{servicev1.KindXaiPublic, servicev1.KindXaiConfidential}, app.Keepers.Aura.Xai)
 
 	app.Keepers.Aura.Wasm = wkeeper.NewKeeper(
 		cdc,
@@ -708,6 +720,8 @@ func kvStoreKeys() []string {
 		servicev1.StoreKey,
 		policyv1.StoreKey,
 		xs3v1.StoreKey,
+		pricingv1.StoreKey,
+		xaiv1.StoreKey,
 	}
 
 	return keys

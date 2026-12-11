@@ -25,12 +25,16 @@ import (
 	audittypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
+	pricingv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/pricing/v1"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
+	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
+	pricing "github.com/mirrorboards-aura/aura-node-modules/pricing"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
+	xai "github.com/mirrorboards-aura/aura-node-modules/xai"
 	xs3 "github.com/mirrorboards-aura/aura-node-modules/xs3"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
@@ -64,6 +68,8 @@ func auraModuleBasics() []module.AppModuleBasic {
 		service.AppModuleBasic{},
 		policy.AppModuleBasic{},
 		xs3.AppModuleBasic{},
+		pricing.AppModuleBasic{},
+		xai.AppModuleBasic{},
 	}
 }
 
@@ -120,5 +126,11 @@ func orderInitGenesis(_ []string) []string {
 		// balance equals the sum of the deposits and that every bucket names an
 		// identity.
 		xs3v1.ModuleName,
+		// After identity and service: InitGenesis checks that the service of every current price list
+		// exists and is explicit (PR-12; pricing.typ "Stan").
+		pricingv1.ModuleName,
+		// The params of xai depend on no other genesis; the price lists it validates are checked at
+		// the write of a list and not at the import (XA-8).
+		xaiv1.ModuleName,
 	}
 }
