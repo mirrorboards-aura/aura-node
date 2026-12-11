@@ -48,13 +48,13 @@ import (
 	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
 	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
 	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
+	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
-	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
-	policytypes "github.com/mirrorboards-aura/aura-node-modules/policy/types"
-	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
 	"github.com/mirrorboards-aura/aura-node/app/sim"
@@ -385,19 +385,19 @@ func TestAppImportExport(t *testing.T) {
 			[][]byte{},
 		},
 		{
-			identitytypes.StoreKey,
+			identityv1.StoreKey,
 			appA,
 			appB,
 			[][]byte{},
 		},
 		{
-			servicetypes.StoreKey,
+			servicev1.StoreKey,
 			appA,
 			appB,
 			[][]byte{},
 		},
 		{
-			policytypes.StoreKey,
+			policyv1.StoreKey,
 			appA,
 			appB,
 			[][]byte{},

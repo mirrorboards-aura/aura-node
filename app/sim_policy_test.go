@@ -6,8 +6,8 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
 	"github.com/mirrorboards-aura/aura-node-modules/policy"
-	policytypes "github.com/mirrorboards-aura/aura-node-modules/policy/types"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
 )
@@ -34,10 +34,10 @@ func (m invariantPolicyModule) EndBlock(ctx context.Context) error {
 // the end of every block. It swaps the policy module in the module manager,
 // which FinalizeBlock reads on every block.
 func checkPolicyInvariantsEveryBlock(app *aura.AuraApp) {
-	switch m := app.MM.Modules[policytypes.ModuleName].(type) {
+	switch m := app.MM.Modules[policyv1.ModuleName].(type) {
 	case invariantPolicyModule:
 	case policy.AppModule:
-		app.MM.Modules[policytypes.ModuleName] = invariantPolicyModule{AppModule: m, app: app}
+		app.MM.Modules[policyv1.ModuleName] = invariantPolicyModule{AppModule: m, app: app}
 	default:
 		panic(fmt.Sprintf("unexpected policy module %T", m))
 	}

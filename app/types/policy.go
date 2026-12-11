@@ -4,8 +4,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/runtime"
 
+	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
 	policykeeper "github.com/mirrorboards-aura/aura-node-modules/policy/keeper"
-	policytypes "github.com/mirrorboards-aura/aura-node-modules/policy/types"
 )
 
 // newPolicyKeeper builds the policy keeper on the policy store and the
@@ -15,7 +15,7 @@ import (
 func newPolicyKeeper(app *App, cdc codec.Codec) *policykeeper.Keeper {
 	return policykeeper.NewKeeper(
 		cdc,
-		runtime.NewKVStoreService(app.keys[policytypes.StoreKey]),
+		runtime.NewKVStoreService(app.keys[policyv1.StoreKey]),
 		app.Keepers.Aura.Identity,
 	)
 }

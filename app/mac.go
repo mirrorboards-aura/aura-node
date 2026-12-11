@@ -9,8 +9,8 @@ import (
 	ibctransfertypes "github.com/cosmos/ibc-go/v10/modules/apps/transfer/types"
 	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
 	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
-	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
-	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
+	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 	bmemodule "github.com/mirrorboards-aura/aura-node/x/bme"
@@ -23,8 +23,8 @@ func ModuleAccountPerms() map[string][]string {
 		emodule.ModuleName:             nil,
 		sinktypes.ModuleName:           nil,
 		htypes.ModuleName:              nil,
-		identitytypes.ModuleName:       {authtypes.Burner},
-		servicetypes.ModuleName:        nil,
+		identityv1.ModuleName:          {authtypes.Burner},
+		servicev1.ModuleName:           nil,
 		distrtypes.ModuleName:          nil,
 		minttypes.ModuleName:           {authtypes.Minter},
 		stakingtypes.BondedPoolName:    {authtypes.Burner, authtypes.Staking},

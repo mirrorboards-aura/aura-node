@@ -8,6 +8,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
+	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	servicekeeper "github.com/mirrorboards-aura/aura-node-modules/service/keeper"
 	servicesim "github.com/mirrorboards-aura/aura-node-modules/service/simulation"
 	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
@@ -22,7 +23,7 @@ import (
 func newServiceKeeper(app *App, cdc codec.Codec, authority string) *servicekeeper.Keeper {
 	return servicekeeper.NewKeeper(
 		cdc,
-		runtime.NewKVStoreService(app.keys[servicetypes.StoreKey]),
+		runtime.NewKVStoreService(app.keys[servicev1.StoreKey]),
 		app.Keepers.Cosmos.Acct,
 		app.Keepers.Cosmos.Bank,
 		app.Keepers.Aura.Identity,
@@ -55,7 +56,7 @@ func newMarketLeases(market mkeeper.IKeeper) marketLeases {
 
 // LeaseLasts reports whether lease id exists and whether it lasts: its state
 // is active or reclaiming (SV-14).
-func (l marketLeases) LeaseLasts(ctx context.Context, id servicetypes.LeaseID) (found, lasts bool, err error) {
+func (l marketLeases) LeaseLasts(ctx context.Context, id servicev1.LeaseID) (found, lasts bool, err error) {
 	lease, found := l.market.GetLease(sdk.UnwrapSDKContext(ctx), mtypes.LeaseID{
 		Owner:    id.Owner,
 		DSeq:     id.Dseq,
@@ -73,12 +74,12 @@ func (l marketLeases) LeaseLasts(ctx context.Context, id servicetypes.LeaseID) (
 
 // LeaseIDs lists every lease of x/market in the order of its store, lasting
 // or not.
-func (l marketLeases) LeaseIDs(ctx context.Context) ([]servicetypes.LeaseID, error) {
-	var ids []servicetypes.LeaseID
+func (l marketLeases) LeaseIDs(ctx context.Context) ([]servicev1.LeaseID, error) {
+	var ids []servicev1.LeaseID
 
 	l.market.WithLeases(sdk.UnwrapSDKContext(ctx), func(lease mtypes.Lease) bool {
 		id := lease.ID
-		ids = append(ids, servicetypes.LeaseID{
+		ids = append(ids, servicev1.LeaseID{
 			Owner:    id.Owner,
 			Dseq:     id.DSeq,
 			Gseq:     id.GSeq,

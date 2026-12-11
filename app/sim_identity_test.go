@@ -6,8 +6,8 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	"github.com/mirrorboards-aura/aura-node-modules/identity"
-	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
 )
@@ -34,10 +34,10 @@ func (m invariantIdentityModule) EndBlock(ctx context.Context) error {
 // the end of every block. It swaps the identity module in the module manager,
 // which FinalizeBlock reads on every block.
 func checkIdentityInvariantsEveryBlock(app *aura.AuraApp) {
-	switch m := app.MM.Modules[identitytypes.ModuleName].(type) {
+	switch m := app.MM.Modules[identityv1.ModuleName].(type) {
 	case invariantIdentityModule:
 	case identity.AppModule:
-		app.MM.Modules[identitytypes.ModuleName] = invariantIdentityModule{AppModule: m, app: app}
+		app.MM.Modules[identityv1.ModuleName] = invariantIdentityModule{AppModule: m, app: app}
 	default:
 		panic(fmt.Sprintf("unexpected identity module %T", m))
 	}

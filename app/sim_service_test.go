@@ -6,8 +6,8 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	"github.com/mirrorboards-aura/aura-node-modules/service"
-	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
 )
@@ -34,10 +34,10 @@ func (m invariantServiceModule) EndBlock(ctx context.Context) error {
 // the end of every block. It swaps the service module in the module manager,
 // which FinalizeBlock reads on every block.
 func checkServiceInvariantsEveryBlock(app *aura.AuraApp) {
-	switch m := app.MM.Modules[servicetypes.ModuleName].(type) {
+	switch m := app.MM.Modules[servicev1.ModuleName].(type) {
 	case invariantServiceModule:
 	case service.AppModule:
-		app.MM.Modules[servicetypes.ModuleName] = invariantServiceModule{AppModule: m, app: app}
+		app.MM.Modules[servicev1.ModuleName] = invariantServiceModule{AppModule: m, app: app}
 	default:
 		panic(fmt.Sprintf("unexpected service module %T", m))
 	}

@@ -23,13 +23,13 @@ import (
 	ibchost "github.com/cosmos/ibc-go/v10/modules/core/exported"
 
 	audittypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/audit/v1"
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
+	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
+	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
-	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
 	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
-	policytypes "github.com/mirrorboards-aura/aura-node-modules/policy/types"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
-	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
 	"github.com/mirrorboards-aura/aura-node/x/cert"
@@ -105,13 +105,13 @@ func orderInitGenesis(_ []string) []string {
 		hold.ModuleName,
 		// After bank: InitGenesis checks that the module account balance equals
 		// the sum of the deposits.
-		identitytypes.ModuleName,
+		identityv1.ModuleName,
 		// After bank and identity: InitGenesis checks that the module account
 		// balance equals the sum of the deposits and that every service names a
 		// live identity.
-		servicetypes.ModuleName,
+		servicev1.ModuleName,
 		// After identity: InitGenesis checks that every policy names a live
 		// top-level identity (PL-20).
-		policytypes.ModuleName,
+		policyv1.ModuleName,
 	}
 }

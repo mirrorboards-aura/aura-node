@@ -68,21 +68,21 @@ import (
 	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
 	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
 	htypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/hold/v1"
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 	mvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
 	otypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/oracle/v2"
+	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
 	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
+	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	wtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/wasm/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 
 	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
-	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
 	policykeeper "github.com/mirrorboards-aura/aura-node-modules/policy/keeper"
-	policytypes "github.com/mirrorboards-aura/aura-node-modules/policy/types"
 	servicekeeper "github.com/mirrorboards-aura/aura-node-modules/service/keeper"
-	servicetypes "github.com/mirrorboards-aura/aura-node-modules/service/types"
 	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 	bmekeeper "github.com/mirrorboards-aura/aura-node/x/bme/keeper"
 	ckeeper "github.com/mirrorboards-aura/aura-node/x/cert/keeper"
@@ -693,9 +693,9 @@ func kvStoreKeys() []string {
 		bmetypes.StoreKey,
 		sinktypes.StoreKey,
 		hold.StoreKey,
-		identitytypes.StoreKey,
-		servicetypes.StoreKey,
-		policytypes.StoreKey,
+		identityv1.StoreKey,
+		servicev1.StoreKey,
+		policyv1.StoreKey,
 	}
 
 	return keys

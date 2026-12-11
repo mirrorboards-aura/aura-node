@@ -30,8 +30,7 @@ import (
 	govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 	minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
 
-	identity "github.com/mirrorboards-aura/aura-node-modules/identity/types"
-
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	"github.com/mirrorboards-aura/aura-node/testutil"
 	"github.com/mirrorboards-aura/aura-node/testutil/network"
 )
@@ -296,8 +295,8 @@ func (s *identityTestSuite) supply() sdkmath.Int {
 	return resp.Amount.Amount
 }
 
-func (s *identityTestSuite) queryIdentity(id uint64) identity.Identity {
-	resp, err := identity.NewQueryClient(s.cctx).Identity(context.Background(), &identity.QueryIdentityRequest{IdentityId: id})
+func (s *identityTestSuite) queryIdentity(id uint64) identityv1.Identity {
+	resp, err := identityv1.NewQueryClient(s.cctx).Identity(context.Background(), &identityv1.QueryIdentityRequest{IdentityId: id})
 	s.Require().NoError(err)
 
 	return resp.Identity
@@ -322,14 +321,14 @@ func burnedAmount(res *sdk.TxResponse) string {
 func (s *identityTestSuite) TestIdentityScenario() {
 	ctx := context.Background()
 	val := s.Network().Validators[0]
-	q := identity.NewQueryClient(s.cctx)
+	q := identityv1.NewQueryClient(s.cctx)
 	uakt := func(amount int64) sdk.Coin { return sdk.NewInt64Coin(identityDenom, amount) }
 
-	module := authtypes.NewModuleAddress(identity.ModuleName)
+	module := authtypes.NewModuleAddress(identityv1.ModuleName)
 	control, active, active2, owned, verifier := s.signer("control"), s.signer("active"), s.signer("active2"), s.signer("owned"), s.signer("verifier")
 
 	// Identifiers are assigned in order of creation.
-	verifierID := identity.FirstIdentityID
+	verifierID := identityv1.FirstIdentityID
 	aliceID := verifierID + 1
 	shopID := aliceID + 1
 
@@ -347,7 +346,7 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		before := s.balance(module)
 
 		s.identityTx(signing.SignMode_SIGN_MODE_DIRECT,
-			[]sdk.Msg{&identity.MsgCreateIdentity{ControlKey: verifier.addr.String(), Name: "verifier1", ActiveKey: verifier.addr.String()}},
+			[]sdk.Msg{&identityv1.MsgCreateIdentity{ControlKey: verifier.addr.String(), Name: "verifier1", ActiveKey: verifier.addr.String()}},
 			verifier)
 
 		got := s.queryIdentity(verifierID)
@@ -359,7 +358,7 @@ func (s *identityTestSuite) TestIdentityScenario() {
 	var price, deposit sdk.Coin
 
 	s.Run("name price query", func() {
-		resp, err := q.NamePrice(ctx, &identity.QueryNamePriceRequest{Name: "alice"})
+		resp, err := q.NamePrice(ctx, &identityv1.QueryNamePriceRequest{Name: "alice"})
 		s.Require().NoError(err)
 
 		price, deposit = resp.Price, resp.Deposit
@@ -373,15 +372,15 @@ func (s *identityTestSuite) TestIdentityScenario() {
 
 		res := s.identityTx(signing.SignMode_SIGN_MODE_DIRECT,
 			[]sdk.Msg{
-				&identity.MsgCreateIdentity{ControlKey: control.addr.String(), Name: "alice", ActiveKey: active.addr.String()},
-				&identity.MsgAcceptKey{Key: active.addr.String(), Name: "alice", Role: identity.KeyRole_KEY_ROLE_ACTIVE},
+				&identityv1.MsgCreateIdentity{ControlKey: control.addr.String(), Name: "alice", ActiveKey: active.addr.String()},
+				&identityv1.MsgAcceptKey{Key: active.addr.String(), Name: "alice", Role: identityv1.KeyRole_KEY_ROLE_ACTIVE},
 			},
 			control, active)
 
 		s.Require().Equal(price.String(), burnedAmount(res))
 
 		got := s.queryIdentity(aliceID)
-		s.Require().Equal(identity.IdentityStatus_IDENTITY_STATUS_ENABLED, got.Status)
+		s.Require().Equal(identityv1.IdentityStatus_IDENTITY_STATUS_ENABLED, got.Status)
 		s.Require().Equal(control.addr.String(), got.ControlKey)
 		s.Require().Equal(active.addr.String(), got.ActiveKey)
 		s.Require().Empty(got.PendingActiveKey)
@@ -401,8 +400,8 @@ func (s *identityTestSuite) TestIdentityScenario() {
 	s.Run("create an owned identity with its active key (amino)", func() {
 		res := s.identityTx(signing.SignMode_SIGN_MODE_LEGACY_AMINO_JSON,
 			[]sdk.Msg{
-				&identity.MsgCreateOwnedIdentity{Signer: active.addr.String(), Label: "shop", ActiveKey: owned.addr.String()},
-				&identity.MsgAcceptKey{Key: owned.addr.String(), Name: "alice/shop", Role: identity.KeyRole_KEY_ROLE_ACTIVE},
+				&identityv1.MsgCreateOwnedIdentity{Signer: active.addr.String(), Label: "shop", ActiveKey: owned.addr.String()},
+				&identityv1.MsgAcceptKey{Key: owned.addr.String(), Name: "alice/shop", Role: identityv1.KeyRole_KEY_ROLE_ACTIVE},
 			},
 			active, owned)
 		s.Require().Empty(burnedAmount(res))
@@ -411,14 +410,14 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		s.Require().Equal("alice/shop", got.Name)
 		s.Require().Equal(aliceID, got.OwnerId)
 		s.Require().Equal(owned.addr.String(), got.ActiveKey)
-		s.Require().True(identity.IsEmptyCoin(got.Deposit))
+		s.Require().True(identityv1.IsEmptyCoin(got.Deposit))
 	})
 
 	s.Run("rotate the active key with the control key (direct)", func() {
 		s.identityTx(signing.SignMode_SIGN_MODE_DIRECT,
 			[]sdk.Msg{
-				&identity.MsgOfferKey{Signer: control.addr.String(), IdentityId: aliceID, Role: identity.KeyRole_KEY_ROLE_ACTIVE, Key: active2.addr.String()},
-				&identity.MsgAcceptKey{Key: active2.addr.String(), Name: "alice", Role: identity.KeyRole_KEY_ROLE_ACTIVE},
+				&identityv1.MsgOfferKey{Signer: control.addr.String(), IdentityId: aliceID, Role: identityv1.KeyRole_KEY_ROLE_ACTIVE, Key: active2.addr.String()},
+				&identityv1.MsgAcceptKey{Key: active2.addr.String(), Name: "alice", Role: identityv1.KeyRole_KEY_ROLE_ACTIVE},
 			},
 			control, active2)
 
@@ -426,22 +425,22 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		s.Require().Equal(active2.addr.String(), got.ActiveKey)
 		s.Require().Equal(control.addr.String(), got.ControlKey)
 
-		byKey, err := q.IdentityByActiveKey(ctx, &identity.QueryIdentityByActiveKeyRequest{Address: active2.addr.String()})
+		byKey, err := q.IdentityByActiveKey(ctx, &identityv1.QueryIdentityByActiveKeyRequest{Address: active2.addr.String()})
 		s.Require().NoError(err)
 		s.Require().Equal(aliceID, byKey.Identity.Id)
 
-		_, err = q.IdentityByActiveKey(ctx, &identity.QueryIdentityByActiveKeyRequest{Address: active.addr.String()})
+		_, err = q.IdentityByActiveKey(ctx, &identityv1.QueryIdentityByActiveKeyRequest{Address: active.addr.String()})
 		s.Require().Error(err, "the old active key keeps no identity")
 	})
 
 	s.Run("disable and enable the owned identity", func() {
 		s.identityTx(signing.SignMode_SIGN_MODE_LEGACY_AMINO_JSON,
-			[]sdk.Msg{&identity.MsgDisableIdentity{Signer: active2.addr.String(), IdentityId: shopID}}, active2)
-		s.Require().Equal(identity.IdentityStatus_IDENTITY_STATUS_DISABLED, s.queryIdentity(shopID).Status)
+			[]sdk.Msg{&identityv1.MsgDisableIdentity{Signer: active2.addr.String(), IdentityId: shopID}}, active2)
+		s.Require().Equal(identityv1.IdentityStatus_IDENTITY_STATUS_DISABLED, s.queryIdentity(shopID).Status)
 
 		s.identityTx(signing.SignMode_SIGN_MODE_DIRECT,
-			[]sdk.Msg{&identity.MsgEnableIdentity{Signer: active2.addr.String(), IdentityId: shopID}}, active2)
-		s.Require().Equal(identity.IdentityStatus_IDENTITY_STATUS_ENABLED, s.queryIdentity(shopID).Status)
+			[]sdk.Msg{&identityv1.MsgEnableIdentity{Signer: active2.addr.String(), IdentityId: shopID}}, active2)
+		s.Require().Equal(identityv1.IdentityStatus_IDENTITY_STATUS_ENABLED, s.queryIdentity(shopID).Status)
 	})
 
 	s.Run("governance recognizes the verifier", func() {
@@ -449,7 +448,7 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		proposer := s.validatorSigner()
 
 		prop, err := govv1.NewMsgSubmitProposal(
-			[]sdk.Msg{&identity.MsgSetVerifier{Authority: gov.String(), IdentityId: verifierID, Kinds: []string{identityKind}}},
+			[]sdk.Msg{&identityv1.MsgSetVerifier{Authority: gov.String(), IdentityId: verifierID, Kinds: []string{identityKind}}},
 			sdk.NewCoins(uakt(10_000_000)), proposer.addr.String(), "", "recognize verifier1", "recognize verifier1", false)
 		s.Require().NoError(err)
 
@@ -484,7 +483,7 @@ func (s *identityTestSuite) TestIdentityScenario() {
 			return resp.Proposal.Status == govv1.StatusPassed
 		}, 60*time.Second, time.Second)
 
-		vresp, err := q.Verifier(ctx, &identity.QueryVerifierRequest{IdentityId: verifierID})
+		vresp, err := q.Verifier(ctx, &identityv1.QueryVerifierRequest{IdentityId: verifierID})
 		s.Require().NoError(err)
 		s.Require().Equal([]string{identityKind}, vresp.Verifier.Kinds)
 	})
@@ -496,10 +495,10 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		}
 
 		s.identityTx(signing.SignMode_SIGN_MODE_DIRECT,
-			[]sdk.Msg{&identity.MsgAttest{Signer: verifier.addr.String(), SubjectId: shopID, Kind: identityKind, ContentHash: hash}},
+			[]sdk.Msg{&identityv1.MsgAttest{Signer: verifier.addr.String(), SubjectId: shopID, Kind: identityKind, ContentHash: hash}},
 			verifier)
 
-		resp, err := q.Attestation(ctx, &identity.QueryAttestationRequest{SubjectId: shopID, Kind: identityKind, IssuerId: verifierID})
+		resp, err := q.Attestation(ctx, &identityv1.QueryAttestationRequest{SubjectId: shopID, Kind: identityKind, IssuerId: verifierID})
 		s.Require().NoError(err)
 		s.Require().True(resp.Valid)
 		s.Require().Equal(hash, resp.Attestation.ContentHash)
@@ -513,28 +512,28 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		s.Require().NoError(err)
 		defer conn.Close()
 
-		gq := identity.NewQueryClient(conn)
+		gq := identityv1.NewQueryClient(conn)
 
-		byName, err := gq.IdentityByName(ctx, &identity.QueryIdentityByNameRequest{Name: "alice/shop"})
+		byName, err := gq.IdentityByName(ctx, &identityv1.QueryIdentityByNameRequest{Name: "alice/shop"})
 		s.Require().NoError(err)
 		s.Require().Equal(shopID, byName.Identity.Id)
 
-		owned, err := gq.OwnedIdentities(ctx, &identity.QueryOwnedIdentitiesRequest{OwnerId: aliceID})
+		owned, err := gq.OwnedIdentities(ctx, &identityv1.QueryOwnedIdentitiesRequest{OwnerId: aliceID})
 		s.Require().NoError(err)
 		s.Require().Len(owned.Identities, 1)
 
-		byControl, err := gq.IdentitiesByControlKey(ctx, &identity.QueryIdentitiesByControlKeyRequest{Address: s.keys.control.String()})
+		byControl, err := gq.IdentitiesByControlKey(ctx, &identityv1.QueryIdentitiesByControlKeyRequest{Address: s.keys.control.String()})
 		s.Require().NoError(err)
 		s.Require().Len(byControl.Identities, 1)
 		s.Require().Equal(aliceID, byControl.Identities[0].Id)
 
-		subject, err := gq.AttestationsBySubject(ctx, &identity.QueryAttestationsBySubjectRequest{SubjectId: shopID})
+		subject, err := gq.AttestationsBySubject(ctx, &identityv1.QueryAttestationsBySubjectRequest{SubjectId: shopID})
 		s.Require().NoError(err)
 		s.Require().Len(subject.Entries, 1)
 		s.Require().True(subject.Entries[0].Valid)
 
 		// The REST gateway under /aura/identity/v1.
-		var rest identity.QueryIdentityResponse
+		var rest identityv1.QueryIdentityResponse
 
 		bz, err := sdktestutil.GetRequest(fmt.Sprintf("%s/aura/identity/v1/names/alice", val.APIAddress))
 		s.Require().NoError(err)
@@ -542,7 +541,7 @@ func (s *identityTestSuite) TestIdentityScenario() {
 		s.Require().Equal(aliceID, rest.Identity.Id)
 		s.Require().Equal(active2.addr.String(), rest.Identity.ActiveKey)
 
-		var att identity.QueryAttestationResponse
+		var att identityv1.QueryAttestationResponse
 
 		bz, err = sdktestutil.GetRequest(fmt.Sprintf("%s/aura/identity/v1/attestations/%d/%s/%d", val.APIAddress, shopID, identityKind, verifierID))
 		s.Require().NoError(err)
@@ -552,18 +551,18 @@ func (s *identityTestSuite) TestIdentityScenario() {
 
 	s.Run("delete the owned identity, then the top-level one, and get the deposit back", func() {
 		s.identityTx(signing.SignMode_SIGN_MODE_DIRECT,
-			[]sdk.Msg{&identity.MsgDeleteIdentity{Signer: active2.addr.String(), IdentityId: shopID}}, active2)
-		s.Require().Equal(identity.IdentityStatus_IDENTITY_STATUS_DELETED, s.queryIdentity(shopID).Status)
+			[]sdk.Msg{&identityv1.MsgDeleteIdentity{Signer: active2.addr.String(), IdentityId: shopID}}, active2)
+		s.Require().Equal(identityv1.IdentityStatus_IDENTITY_STATUS_DELETED, s.queryIdentity(shopID).Status)
 
 		moduleBefore := s.balance(module)
 		controlBefore := s.balance(control.addr)
 		supplyBefore := s.supply()
 
 		s.identityTx(signing.SignMode_SIGN_MODE_LEGACY_AMINO_JSON,
-			[]sdk.Msg{&identity.MsgDeleteIdentity{Signer: control.addr.String(), IdentityId: aliceID}}, control)
+			[]sdk.Msg{&identityv1.MsgDeleteIdentity{Signer: control.addr.String(), IdentityId: aliceID}}, control)
 
 		got := s.queryIdentity(aliceID)
-		s.Require().Equal(identity.IdentityStatus_IDENTITY_STATUS_DELETED, got.Status)
+		s.Require().Equal(identityv1.IdentityStatus_IDENTITY_STATUS_DELETED, got.Status)
 		s.Require().Empty(got.ControlKey)
 		s.Require().Empty(got.ActiveKey)
 

@@ -4,8 +4,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/runtime"
 
+	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
-	identitytypes "github.com/mirrorboards-aura/aura-node-modules/identity/types"
 )
 
 // newIdentityKeeper builds the identity keeper on the identity store and the
@@ -15,7 +15,7 @@ import (
 func newIdentityKeeper(app *App, cdc codec.Codec, authority string) *identitykeeper.Keeper {
 	return identitykeeper.NewKeeper(
 		cdc,
-		runtime.NewKVStoreService(app.keys[identitytypes.StoreKey]),
+		runtime.NewKVStoreService(app.keys[identityv1.StoreKey]),
 		app.Keepers.Cosmos.Acct,
 		app.Keepers.Cosmos.Bank,
 		authority,
