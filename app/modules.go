@@ -36,6 +36,7 @@ import (
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
 	pricing "github.com/mirrorboards-aura/aura-node-modules/pricing"
+	secret "github.com/mirrorboards-aura/aura-node-modules/secret"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
 	xai "github.com/mirrorboards-aura/aura-node-modules/xai"
 	xs3 "github.com/mirrorboards-aura/aura-node-modules/xs3"
@@ -243,6 +244,13 @@ func appModules(
 			app.Keepers.Cosmos.Bank,
 			app.Keepers.Aura.Identity,
 		),
+		secret.NewAppModule(
+			app.Keepers.Aura.Secret,
+			app.Keepers.Cosmos.Acct,
+			app.Keepers.Cosmos.Bank,
+			app.Keepers.Aura.Identity,
+			app.Keepers.Aura.Service,
+		),
 		xs3.NewAppModule(
 			app.Keepers.Aura.Xs3,
 			app.Keepers.Cosmos.Bank,
@@ -438,6 +446,13 @@ func appSimModules(
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Bank,
 			app.Keepers.Aura.Identity,
+		),
+		secret.NewAppModule(
+			app.Keepers.Aura.Secret,
+			app.Keepers.Cosmos.Acct,
+			app.Keepers.Cosmos.Bank,
+			app.Keepers.Aura.Identity,
+			app.Keepers.Aura.Service,
 		),
 		xs3.NewAppModule(
 			app.Keepers.Aura.Xs3,

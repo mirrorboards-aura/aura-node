@@ -53,6 +53,7 @@ import (
 	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
 	pricingv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/pricing/v1"
 	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
+	secretv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/secret/v1"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
@@ -103,6 +104,7 @@ func simulateFromSeedFunc(t *testing.T, newApp *aura.AuraApp, config sdksim.Conf
 	checkPolicyInvariantsEveryBlock(newApp)
 	checkXs3InvariantsEveryBlock(newApp)
 	checkPricingInvariantsEveryBlock(newApp)
+	checkSecretInvariantsEveryBlock(newApp)
 
 	return simulation.SimulateFromSeed(
 		t,
@@ -403,6 +405,12 @@ func TestAppImportExport(t *testing.T) {
 		},
 		{
 			policyv1.StoreKey,
+			appA,
+			appB,
+			[][]byte{},
+		},
+		{
+			secretv1.StoreKey,
 			appA,
 			appB,
 			[][]byte{},

@@ -75,6 +75,7 @@ import (
 	policyv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/policy/v1"
 	pricingv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/pricing/v1"
 	ptypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/provider/v1beta4"
+	secretv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/secret/v1"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	wtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/wasm/v1"
 	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
@@ -86,6 +87,7 @@ import (
 	identitykeeper "github.com/mirrorboards-aura/aura-node-modules/identity/keeper"
 	policykeeper "github.com/mirrorboards-aura/aura-node-modules/policy/keeper"
 	pricingkeeper "github.com/mirrorboards-aura/aura-node-modules/pricing/keeper"
+	secretkeeper "github.com/mirrorboards-aura/aura-node-modules/secret/keeper"
 	servicekeeper "github.com/mirrorboards-aura/aura-node-modules/service/keeper"
 	xaikeeper "github.com/mirrorboards-aura/aura-node-modules/xai/keeper"
 	xs3keeper "github.com/mirrorboards-aura/aura-node-modules/xs3/keeper"
@@ -150,6 +152,7 @@ type AppKeepers struct {
 		Identity   *identitykeeper.Keeper
 		Service    *servicekeeper.Keeper
 		Policy     *policykeeper.Keeper
+		Secret     *secretkeeper.Keeper
 		Xs3        *xs3keeper.Keeper
 		Pricing    *pricingkeeper.Keeper
 		Xai        *xaikeeper.Keeper
@@ -555,6 +558,8 @@ func (app *App) InitNormalKeepers(
 	app.registerHostingAccount(cdc, bApp.MsgServiceRouter())
 	app.Keepers.Aura.Policy = newPolicyKeeper(app, cdc)
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Policy)
+	app.Keepers.Aura.Secret = newSecretKeeper(app, cdc, authority.String())
+	app.Keepers.Aura.Service.AddServiceHolder(app.Keepers.Aura.Secret)
 	app.Keepers.Aura.Xs3 = newXs3Keeper(app, cdc, authority.String())
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Xs3)
 	app.Keepers.Aura.Identity.AddTransferGuard(app.Keepers.Aura.Xs3)
@@ -719,6 +724,7 @@ func kvStoreKeys() []string {
 		identityv1.StoreKey,
 		servicev1.StoreKey,
 		policyv1.StoreKey,
+		secretv1.StoreKey,
 		xs3v1.StoreKey,
 		pricingv1.StoreKey,
 		xaiv1.StoreKey,
