@@ -3,6 +3,7 @@ package app_test
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	storetypes "cosmossdk.io/store/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -123,4 +124,45 @@ func TestHostingAccount_LockedCoinsDoNotMeetExpectedBalance(t *testing.T) {
 
 	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 50))))
 	require.NoError(t, s.send(accept), "50 spendable uakt meet it")
+}
+
+// ID-81, the counted part is the balance minus OriginalVesting, not minus the locked part: a
+// stranger's delayed vesting account whose end has passed has nothing locked any more, yet its
+// coins arrived through a vesting agreement and still do not meet expected_balance.
+func TestHostingAccount_UnlockedVestingCoinsDoNotMeetExpectedBalance(t *testing.T) {
+	s := newHostingSetup(t)
+
+	stranger := sdk.AccAddress([]byte{9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9})
+	vested := sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 100))
+	end := s.ctx.BlockTime().Add(time.Hour)
+
+	require.NoError(t, fund(s.ctx, s.app, stranger, vested))
+	require.NoError(t, s.send(&vestingtypes.MsgCreateVestingAccount{
+		FromAddress: stranger.String(), ToAddress: s.hosted.String(), Amount: vested, EndTime: end.Unix(), Delayed: true,
+	}))
+	require.Equal(t, vested, s.app.Keepers.Cosmos.Bank.LockedCoins(s.ctx, s.hosted), "locked until the end")
+
+	s.ctx = s.ctx.WithBlockTime(end.Add(time.Hour))
+	require.True(t, s.app.Keepers.Cosmos.Bank.LockedCoins(s.ctx, s.hosted).IsZero(), "nothing is locked after the end")
+	require.True(t, s.app.Keepers.Cosmos.Bank.SpendableCoins(s.ctx, s.hosted).AmountOf(sdkutil.DenomUakt).Equal(vested.AmountOf(sdkutil.DenomUakt)), "all of it is spendable")
+
+	buyer := sdk.AccAddress([]byte{2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2})
+	refund := sdk.AccAddress([]byte{3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3})
+	mode := identityv1.TransferMode_TRANSFER_MODE_WHOLE
+
+	require.NoError(t, s.send(&identityv1.MsgOfferKey{
+		Signer: s.owner.String(), IdentityId: s.id, Role: identityv1.KeyRole_KEY_ROLE_CONTROL,
+		Key: buyer.String(), TransferMode: mode, RefundAddress: refund.String(),
+	}))
+
+	accept := &identityv1.MsgAcceptKey{
+		Key: buyer.String(), Name: hostingIdentityName, Role: identityv1.KeyRole_KEY_ROLE_CONTROL,
+		TransferMode: mode, RefundAddress: refund.String(),
+		ExpectedBalance: sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 50)),
+	}
+
+	require.ErrorIs(t, s.send(accept), identityv1.ErrTransferConditions, "the 100 vested uakt are not counted")
+
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 50))))
+	require.NoError(t, s.send(accept), "50 coins that did not arrive through vesting meet it")
 }
