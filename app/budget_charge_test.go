@@ -21,8 +21,8 @@ import (
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
-	aura "github.com/mirrorboards-aura/aura-node/app"
 	budgetkeeper "github.com/mirrorboards-aura/aura-node-modules/budget/keeper"
+	aura "github.com/mirrorboards-aura/aura-node/app"
 )
 
 // The tests of budget spending run whole transactions through the ante handler, the messages and the post
@@ -505,4 +505,86 @@ func TestBudgetSpend_ADepositIsNotASpend(t *testing.T) {
 	require.NoError(t, c.deliver(c.grantee, c.exec(hostingExec(t, c.acme, create))))
 	require.True(t, c.app.Keepers.Cosmos.Bank.GetAllBalances(c.ctx(), c.acme.hosted).IsZero(), "the deposit left the account")
 	require.Zero(t, c.used(1), "and was not charged")
+}
+
+// execAs is MsgExec of grantee with msgs.
+func execAs(grantee sdk.AccAddress, msgs ...sdk.Msg) *authz.MsgExec {
+	exec := authz.NewMsgExec(grantee, msgs)
+
+	return &exec
+}
+
+// BU-30 "at any depth": the active key A is the grantee of its own MsgExec (no grant to read), and a
+// grantee G that holds a GenericAuthorization on MsgExec from A wraps it. The spending is charged to the
+// root, the subject of a grant without one, and a spend above the room of the root reverts.
+func TestBudgetSpend_ASelfMsgExecInsideAGrantedOneIsCharged(t *testing.T) {
+	c := newSpendChain(t)
+	agent := c.service(c.acme, "agent")
+	root, child := c.budgets(1_000, 50, agent)
+
+	c.setHosted(c.acme, uact(5_000))
+	c.grant(c.acme, authz.NewGenericAuthorization(sdk.MsgTypeURL(&authz.MsgExec{})))
+
+	self := func(n int64) sdk.Msg { return execAs(c.acme.addr, hostingExec(t, c.acme, c.send(c.acme, uact(n)))) }
+
+	require.ErrorIs(t, c.deliver(c.grantee, c.exec(self(3_000))), budgetv1.ErrBudgetExceeded)
+	require.EqualValues(t, 5_000, c.balance(c.acme.hosted, settlement))
+	require.Zero(t, c.used(root))
+
+	require.NoError(t, c.deliver(c.grantee, c.exec(self(400))))
+	require.EqualValues(t, 400, c.used(root))
+	require.Zero(t, c.used(child), "a grant without a subject is the root")
+}
+
+// BU-30: two levels of wrapping above the self MsgExec: the subject comes from the grant of the nearest
+// MsgExec that is not a self-execution, the one of the second grantee.
+func TestBudgetSpend_TheNearestRealGrantNamesTheSubjectAtAnyDepth(t *testing.T) {
+	c := newSpendChain(t)
+	agent := c.service(c.acme, "agent")
+	root, child := c.budgets(1_000, 50, agent)
+	subject := serviceSubject(agent)
+
+	second := newKey("second")
+	secondAddr := sdk.AccAddress(second.PubKey().Address())
+	first := sdk.AccAddress(c.grantee.PubKey().Address())
+	require.NoError(t, fund(c.ctx(), c.app, secondAddr, uact(1)))
+
+	generic := authz.NewGenericAuthorization(sdk.MsgTypeURL(&authz.MsgExec{}))
+	require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), first, secondAddr, generic, nil))
+	require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), secondAddr, c.acme.addr, generic, nil))
+	require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), secondAddr, c.acme.addr, sendsMoney(&subject), nil))
+
+	c.setHosted(c.acme, uact(1_000))
+
+	wrapped := func(n int64) sdk.Msg {
+		return execAs(secondAddr, execAs(c.acme.addr, hostingExec(t, c.acme, c.send(c.acme, uact(n)))))
+	}
+
+	require.NoError(t, c.deliver(c.grantee, c.exec(wrapped(400))))
+	require.EqualValues(t, 400, c.used(child))
+	require.EqualValues(t, 400, c.used(root))
+	require.ErrorIs(t, c.deliver(c.grantee, c.exec(wrapped(101))), budgetv1.ErrBudgetExceeded)
+	require.EqualValues(t, 400, c.used(child))
+}
+
+// ID-80: a MsgHostingExec in a self MsgExec with no grant above it is signed by its key, like a direct
+// one, and is not charged.
+func TestBudgetSpend_ASelfMsgExecWithNoGrantAboveIsNotCharged(t *testing.T) {
+	c := newSpendChain(t)
+	agent := c.service(c.acme, "agent")
+	root, _ := c.budgets(1_000, 50, agent)
+
+	c.setHosted(c.acme, uact(5_000))
+	require.NoError(t, fund(c.ctx(), c.app, c.acme.addr, uact(1)))
+
+	require.NoError(t, c.deliver(c.acme.key, execAs(c.acme.addr, hostingExec(t, c.acme, c.send(c.acme, uact(2_000))))))
+	require.EqualValues(t, 2_000, c.balance(c.to, settlement))
+	require.Zero(t, c.used(root))
+
+	// It still counts as a MsgExec{MsgHostingExec} of the organization for BU-31.
+	c.grant(c.acme, sendsMoney(nil))
+
+	one := func() sdk.Msg { return hostingExec(t, c.acme, c.send(c.acme, uact(10))) }
+	err := c.deliverSigned([]cryptotypes.PrivKey{c.acme.key, c.grantee}, execAs(c.acme.addr, one()), c.exec(one()))
+	require.ErrorIs(t, err, budgetv1.ErrAmbiguousCharge)
 }

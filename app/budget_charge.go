@@ -73,12 +73,19 @@ type chargePlan []measured
 
 type chargePlanKey struct{}
 
-// BudgetChargeDecorator is the ante decorator of BU-31, the one that walks MsgExec for ID-67 too
-// (DirectSignerDecorator): for each MsgExec with an inner MsgHostingExec it reads the grant of the
-// grantee and remembers the organization, the subject of the grant and the money of the organization;
-// it refuses with ErrAmbiguousCharge a transaction in which one organization has more than one
-// MsgExec{MsgHostingExec}, or one and a direct MsgHostingExec. A MsgHostingExec signed directly is not
-// measured (ID-80). It runs after the fee is taken, so the fee is not a spend.
+// BudgetChargeDecorator is the ante decorator of BU-31: for each MsgHostingExec inside a MsgExec it
+// finds the nearest MsgExec above it whose grantee is not the granter (a self-execution authorizes
+// nothing), at any depth, reads that grant and remembers the organization, the subject of the grant
+// (the root when it has none, as GenericAuthorization has none) and the money of the organization; it
+// refuses with ErrAmbiguousCharge a transaction in which one organization has more than one
+// MsgExec{MsgHostingExec}, or one and a direct MsgHostingExec. A MsgHostingExec signed directly, or
+// only inside self-executions, is not measured (ID-80). It runs after the fee is taken, so the fee is
+// not a spend.
+//
+// It is a decorator apart from DirectSignerDecorator (ID-67), though both walk the tree with msgwalk:
+// ID-67 reads no state and must refuse before the fee, the signatures and the gas of the transaction,
+// while this one must measure after the fee is taken and the sequence is set, so one decorator would
+// move one of the two checks and change the order of the errors and the gas of a refused transaction.
 type BudgetChargeDecorator struct {
 	registry codectypes.InterfaceRegistry
 	spending BudgetSpending
@@ -89,29 +96,49 @@ func NewBudgetChargeDecorator(registry codectypes.InterfaceRegistry, spending Bu
 	return BudgetChargeDecorator{registry: registry, spending: spending}
 }
 
+// execFrame is a MsgExec above the message that the walk is at: its grantee and the organizations whose
+// MsgHostingExec it carries directly (a transaction may carry a MsgHostingExec of one organization once
+// in a MsgExec, so a repeat in the same MsgExec is the same measure).
+type execFrame struct {
+	grantee sdk.AccAddress
+	seen    map[uint64]bool
+}
+
 // AnteHandle plans the charges of the transaction and passes the plan on in the context.
 func (d BudgetChargeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool, next sdk.AnteHandler) (sdk.Context, error) {
 	execs := make(map[uint64]bool)
 	direct := make(map[uint64]bool)
 
-	var plan chargePlan
+	var (
+		plan   chargePlan
+		frames []*execFrame // frames[d] is the message at depth d when it is a MsgExec, nil otherwise
+	)
 
 	err := msgwalk.Walk(d.registry, tx.GetMsgs(), func(msg sdk.Msg, depth int) error {
-		switch m := msg.(type) {
-		case *identityv1.MsgHostingExec:
-			if depth == 0 {
-				direct[m.IdentityId] = true
-			}
-
-			return nil
-		case *authz.MsgExec:
-			entries, err := d.planExec(ctx, m, execs)
-			plan = append(plan, entries...)
-
+		frame, err := d.frameOf(msg)
+		if err != nil {
 			return err
-		default:
+		}
+
+		frames = append(frames[:depth], frame)
+
+		hosting, ok := msg.(*identityv1.MsgHostingExec)
+		if !ok {
 			return nil
 		}
+
+		if depth == 0 {
+			direct[hosting.IdentityId] = true
+
+			return nil
+		}
+
+		entry, charged, err := d.planHosting(ctx, hosting, frames[:depth], execs)
+		if charged {
+			plan = append(plan, entry)
+		}
+
+		return err
 	})
 	if err != nil {
 		return ctx, err
@@ -134,12 +161,11 @@ func (d BudgetChargeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate b
 	return next(ctx, tx, simulate)
 }
 
-// planExec returns the plan entries of the MsgHostingExec inside exec, one for each organization, and
-// notes the organization in execs: an organization seen there already is ambiguous.
-func (d BudgetChargeDecorator) planExec(ctx sdk.Context, exec *authz.MsgExec, execs map[uint64]bool) ([]measured, error) {
-	inner, err := msgwalk.Inner(d.registry, exec)
-	if err != nil {
-		return nil, err
+// frameOf returns the frame of a MsgExec, nil for any other message.
+func (d BudgetChargeDecorator) frameOf(msg sdk.Msg) (*execFrame, error) {
+	exec, ok := msg.(*authz.MsgExec)
+	if !ok {
+		return nil, nil
 	}
 
 	grantee, err := sdk.AccAddressFromBech32(exec.Grantee)
@@ -147,38 +173,45 @@ func (d BudgetChargeDecorator) planExec(ctx sdk.Context, exec *authz.MsgExec, ex
 		return nil, errorsmod.Wrapf(identityv1.ErrInvalidHostingMsg, "grantee: %s", err)
 	}
 
-	var entries []measured
+	return &execFrame{grantee: grantee, seen: make(map[uint64]bool)}, nil
+}
 
-	seen := make(map[uint64]bool)
+// planHosting plans the charge of a MsgHostingExec below the messages in ancestors (the frame of each
+// depth above it). Only a MsgHostingExec directly in a MsgExec counts for the ambiguity of an
+// organization: one seen there already is ambiguous. The charge goes to the subject of the grant of the
+// nearest MsgExec whose grantee is not the granter, at any depth (BU-30); a MsgHostingExec with no such
+// MsgExec above it, only self-executions, is signed by its key and not charged (ID-80).
+func (d BudgetChargeDecorator) planHosting(ctx sdk.Context, hosting *identityv1.MsgHostingExec, ancestors []*execFrame, execs map[uint64]bool) (measured, bool, error) {
+	parent := ancestors[len(ancestors)-1]
+	if parent == nil || parent.seen[hosting.IdentityId] {
+		return measured{}, false, nil
+	}
 
-	for _, msg := range inner {
-		hosting, ok := msg.(*identityv1.MsgHostingExec)
-		if !ok || seen[hosting.IdentityId] {
+	parent.seen[hosting.IdentityId] = true
+
+	if execs[hosting.IdentityId] {
+		return measured{}, false, errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has more than one MsgExec{MsgHostingExec} (BU-31)", hosting.IdentityId)
+	}
+
+	execs[hosting.IdentityId] = true
+
+	granter, err := sdk.AccAddressFromBech32(hosting.Signer)
+	if err != nil {
+		return measured{}, false, errorsmod.Wrapf(identityv1.ErrInvalidHostingMsg, "signer: %s", err)
+	}
+
+	for i := len(ancestors) - 1; i >= 0; i-- {
+		frame := ancestors[i]
+		if frame == nil || frame.grantee.Equals(granter) {
 			continue
 		}
 
-		seen[hosting.IdentityId] = true
+		grant, _ := d.spending.Authz.GetAuthorization(ctx, frame.grantee, granter, identityv1.HostingExecTypeURL)
 
-		if execs[hosting.IdentityId] {
-			return nil, errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has more than one MsgExec{MsgHostingExec} (BU-31)", hosting.IdentityId)
-		}
-
-		execs[hosting.IdentityId] = true
-
-		granter, err := sdk.AccAddressFromBech32(hosting.Signer)
-		if err != nil {
-			return nil, errorsmod.Wrapf(identityv1.ErrInvalidHostingMsg, "signer: %s", err)
-		}
-
-		grant, _ := d.spending.Authz.GetAuthorization(ctx, grantee, granter, identityv1.HostingExecTypeURL)
-		if grant == nil {
-			continue // the messages will fail without a grant, and a grantee that is the granter has none to read
-		}
-
-		entries = append(entries, measured{organization: hosting.IdentityId, subject: subjectOf(grant)})
+		return measured{organization: hosting.IdentityId, subject: subjectOf(grant)}, true, nil
 	}
 
-	return entries, nil
+	return measured{}, false, nil
 }
 
 // subjectOf returns the budget subject of a grant: that of HostingExecAuthorization and
