@@ -13,16 +13,21 @@ import (
 )
 
 // invariantIdentityModule is the identity module with an EndBlocker that
-// checks the identity invariants. The module has no EndBlocker of its own, so
-// the check exists only in simulations.
+// runs the expiry of revoked delegations of the module and then checks the
+// identity invariants. The check exists only in simulations.
 type invariantIdentityModule struct {
 	identity.AppModule
 
 	app *aura.AuraApp
 }
 
-// EndBlock fails the block when the identity store breaks an invariant.
+// EndBlock runs the EndBlocker of the module (ID-59) and fails the block when
+// the identity store breaks an invariant.
 func (m invariantIdentityModule) EndBlock(ctx context.Context) error {
+	if err := m.AppModule.EndBlock(ctx); err != nil {
+		return err
+	}
+
 	if err := m.app.Keepers.Aura.Identity.CheckInvariants(sdk.UnwrapSDKContext(ctx)); err != nil {
 		return fmt.Errorf("identity invariants at height %d: %w", sdk.UnwrapSDKContext(ctx).BlockHeight(), err)
 	}
