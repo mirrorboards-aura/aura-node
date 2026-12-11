@@ -1,8 +1,10 @@
 package app_test
 
 import (
+	"fmt"
 	"testing"
 
+	storetypes "cosmossdk.io/store/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	vestingtypes "github.com/cosmos/cosmos-sdk/x/auth/vesting/types"
 	"github.com/stretchr/testify/require"
@@ -71,4 +73,54 @@ func TestHostingAccount_LockedCoinsOfAStrangerDoNotHold(t *testing.T) {
 		require.ErrorIs(t, s.delete(), identityv1.ErrIdentityHoldsObjects)
 		require.ErrorIs(t, s.send(s.offerIdentityMode()), identityv1.ErrTransferBlocked)
 	})
+}
+
+// ID-35, ID-71: the check of the balance reads the spendable part only, so its cost does not grow
+// with the denominations of the balance that are not locked: it skips at most as many entries as
+// the locked part has denominations, and stops at the first spendable one.
+func TestHostingAccount_SpendableCheckCostDoesNotGrowWithDenominations(t *testing.T) {
+	gasOfBlockedDeletion := func(extra int) uint64 {
+		s := newHostingSetup(t)
+		s.lockOnAddress(s.hosted)
+
+		for i := 0; i < extra; i++ {
+			require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(fmt.Sprintf("zz%03d", i), 1))))
+		}
+
+		meter := storetypes.NewInfiniteGasMeter()
+		s.ctx = s.ctx.WithGasMeter(meter)
+
+		require.ErrorIs(t, s.delete(), identityv1.ErrIdentityHoldsObjects)
+
+		return meter.GasConsumed()
+	}
+
+	require.Equal(t, gasOfBlockedDeletion(1), gasOfBlockedDeletion(60), "the balance has 60 more denominations, the locked one is skipped")
+}
+
+// ID-81: expected_balance of MsgAcceptKey in the WHOLE mode compares the spendable balance of the
+// hosting account, so coins locked in a vesting account by a stranger do not meet it.
+func TestHostingAccount_LockedCoinsDoNotMeetExpectedBalance(t *testing.T) {
+	s := newHostingSetup(t)
+	s.lockOnAddress(s.hosted)
+
+	buyer := sdk.AccAddress([]byte{2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2})
+	refund := sdk.AccAddress([]byte{3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3})
+	mode := identityv1.TransferMode_TRANSFER_MODE_WHOLE
+
+	require.NoError(t, s.send(&identityv1.MsgOfferKey{
+		Signer: s.owner.String(), IdentityId: s.id, Role: identityv1.KeyRole_KEY_ROLE_CONTROL,
+		Key: buyer.String(), TransferMode: mode, RefundAddress: refund.String(),
+	}))
+
+	accept := &identityv1.MsgAcceptKey{
+		Key: buyer.String(), Name: hostingIdentityName, Role: identityv1.KeyRole_KEY_ROLE_CONTROL,
+		TransferMode: mode, RefundAddress: refund.String(),
+		ExpectedBalance: sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 50)),
+	}
+
+	require.ErrorIs(t, s.send(accept), identityv1.ErrTransferConditions, "the 100 locked uakt are not the 50 expected")
+
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 50))))
+	require.NoError(t, s.send(accept), "50 spendable uakt meet it")
 }
