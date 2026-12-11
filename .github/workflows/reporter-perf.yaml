@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  # A release calls this through workflow_call; its event (push) and tag keep it out of nightly and dispatch runs.
+  # A release calls this through workflow_call; the event name keeps its run apart from manual dispatch runs.
   group: reporter-perf-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
