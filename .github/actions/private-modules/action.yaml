@@ -7,6 +7,10 @@ inputs:
   ssh-key:
     description: Private SSH key with read access to the mirrorboards-aura repositories.
     required: true
+  working-directory:
+    description: Directory of the Go module whose dependencies are downloaded, relative to the workspace.
+    required: false
+    default: .
 runs:
   using: 'composite'
   steps:
@@ -15,6 +19,7 @@ runs:
       run: echo "GOPRIVATE=github.com/mirrorboards-aura/*" >> "$GITHUB_ENV"
     - name: Download the Go modules over SSH and remove the key
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
         AURA_MODULES_SSH_KEY: ${{ inputs.ssh-key }}
       run: |
