@@ -171,3 +171,35 @@ func TestHostingAccount_DepositGoesToTheOwnDeployment(t *testing.T) {
 	require.NoError(t, s.send(s.hostingExec(s.depositTo(own, 10))))
 	require.True(t, ownBefore.Add(sdkmath.LegacyNewDec(10)).Equal(s.escrowFunds(own)))
 }
+
+// ID-80, ID-74: a grant of HostingExecAuthorization that lists only MsgAccountDeposit does not let
+// the grantee deposit the money of the hosting account into the escrow of a stranger.
+func TestHostingAccount_DepositGrantCannotPayAStrangersEscrow(t *testing.T) {
+	s := newHostingSetup(t)
+	stranger := sdk.AccAddress([]byte{7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7})
+	grantee := sdk.AccAddress([]byte{5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5})
+
+	own := s.escrowOf(s.hosted, 1)
+	foreign := s.escrowOf(stranger, 2)
+
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUact, 100))))
+
+	ak := s.app.Keepers.Cosmos.Authz
+	require.NoError(t, ak.SaveGrant(s.ctx, grantee, s.owner, &identityv1.HostingExecAuthorization{
+		MsgTypeUrls: []string{sdk.MsgTypeURL(&escrowv1.MsgAccountDeposit{})},
+	}, nil))
+
+	dispatch := func(to escrowid.Account) error {
+		_, err := ak.DispatchActions(s.ctx, grantee, []sdk.Msg{s.hostingExec(s.depositTo(to, 10))})
+
+		return err
+	}
+
+	before := s.escrowFunds(foreign)
+	require.ErrorIs(t, dispatch(foreign), identityv1.ErrInvalidHostingMsg)
+	require.True(t, before.Equal(s.escrowFunds(foreign)), "the escrow of the stranger got nothing")
+
+	ownBefore := s.escrowFunds(own)
+	require.NoError(t, dispatch(own))
+	require.True(t, ownBefore.Add(sdkmath.LegacyNewDec(10)).Equal(s.escrowFunds(own)))
+}
