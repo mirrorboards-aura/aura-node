@@ -109,6 +109,8 @@ func simulateFromSeedFunc(t *testing.T, newApp *aura.AuraApp, config sdksim.Conf
 	checkSecretInvariantsEveryBlock(newApp)
 	checkBudgetInvariantsEveryBlock(newApp)
 
+	defer func() { fmt.Println(hostingReport()) }()
+
 	return simulation.SimulateFromSeed(
 		t,
 		os.Stdout,
@@ -130,7 +132,7 @@ func simulateFromSeedFunc(t *testing.T, newApp *aura.AuraApp, config sdksim.Conf
 			state[epochstypes.ModuleName] = newApp.AppCodec().MustMarshalJSON(&epochs)
 		}),
 		sdksim.RandomAccounts, // Replace it with own random account function if using keys other than secp256k1
-		simtestutil.BuildSimulationOperations(newApp, newApp.AppCodec(), config, newApp.TxConfig()),
+		append(simtestutil.BuildSimulationOperations(newApp, newApp.AppCodec(), config, newApp.TxConfig()), hostingOperations(newApp)...),
 		newApp.ModuleAccountAddrs(),
 		config,
 		newApp.AppCodec(),
