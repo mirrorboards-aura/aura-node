@@ -179,6 +179,16 @@ func TestXs3LeaseAdapter(t *testing.T) {
 	c.fails(c.declare(c.lease(mv1.LeaseActive, func(s *dvbeta.GroupSpec) { s.Requirements.Attributes = nil }, nil, week)), xs3v1.ErrNotReplicaDeployment)
 	c.fails(c.declare(c.lease(mv1.LeaseActive, func(s *dvbeta.GroupSpec) { s.Resources[0].Count = 2 }, nil, week)), xs3v1.ErrNotReplicaDeployment)
 	c.fails(c.declare(c.lease(mv1.LeaseActive, func(s *dvbeta.GroupSpec) { s.Resources[0].Storage[0].Attributes = nil }, nil, week)), xs3v1.ErrNotReplicaDeployment)
+	// A volume of the class xs3 that is not persistent, or says "false", is refused: the adapter reads it.
+	c.fails(c.declare(c.lease(mv1.LeaseActive, func(s *dvbeta.GroupSpec) {
+		s.Resources[0].Storage[0].Attributes = attrs.Attributes{{Key: "class", Value: "xs3"}}
+	}, nil, week)), xs3v1.ErrNotReplicaDeployment)
+	c.fails(c.declare(c.lease(mv1.LeaseActive, func(s *dvbeta.GroupSpec) {
+		s.Resources[0].Storage[0].Attributes = attrs.Attributes{{Key: "class", Value: "xs3"}, {Key: "persistent", Value: "false"}}
+	}, nil, week)), xs3v1.ErrNotReplicaDeployment)
+	c.fails(c.declare(c.lease(mv1.LeaseActive, func(s *dvbeta.GroupSpec) {
+		s.Resources[0].Storage[0].Quantity.Val = sdkmath.ZeroInt()
+	}, nil, week)), xs3v1.ErrNotReplicaDeployment)
 	c.fails(c.declare(c.lease(mv1.LeaseActive, func(s *dvbeta.GroupSpec) { s.Resources[0].Storage = nil }, nil, week)), xs3v1.ErrNotReplicaDeployment)
 	c.fails(c.declare(c.lease(mv1.LeaseActive, func(s *dvbeta.GroupSpec) {
 		s.Resources[0].Storage[0].Quantity.Val = sdkmath.NewIntFromUint64(xs3v1.MaxReplicaVolumeBytes).AddRaw(1)

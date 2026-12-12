@@ -149,7 +149,7 @@ func xs3PaymentHook(k *xs3keeper.Keeper) func(sdk.Context, etypes.Payment) error
 			Gseq:     id.GSeq,
 			Oseq:     id.OSeq,
 			Provider: id.Provider,
-			Bseq:     id.BSeq,
+			Bseq:     0, // the payment names a lease without its bseq, and the lease of a replica has none (XS-6)
 		}
 
 		// A payment whose lease has no valid shape cannot be a replica (XS-6).
