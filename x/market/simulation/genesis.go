@@ -1,6 +1,7 @@
 package simulation
 
 import (
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 
 	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
@@ -15,6 +16,7 @@ func RandomizedGenState(simState *module.SimulationState) {
 	marketGenesis := &mvbeta.GenesisState{
 		Params: mvbeta.Params{
 			BidMinDeposit:        minDeposit,
+			BidMinDeposits:       sdk.NewCoins(mvbeta.DefaultBidMinDeposit, mvbeta.DefaultBidMinDepositACT),
 			OrderMaxBids:         20,
 			MinReclamationWindow: mvbeta.DefaultMinReclamationWindow,
 			MaxReclamationWindow: mvbeta.DefaultMaxReclamationWindow,

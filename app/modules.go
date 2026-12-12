@@ -42,6 +42,7 @@ import (
 	xai "github.com/mirrorboards-aura/aura-node-modules/xai"
 	xjobs "github.com/mirrorboards-aura/aura-node-modules/xjobs"
 	xs3 "github.com/mirrorboards-aura/aura-node-modules/xs3"
+	"github.com/mirrorboards-aura/aura-node/app/xs3replicas"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
 	"github.com/mirrorboards-aura/aura-node/x/cert"
@@ -464,11 +465,22 @@ func appSimModules(
 			app.Keepers.Aura.Identity,
 			app.Keepers.Aura.Service,
 		),
-		xs3.NewAppModule(
-			app.Keepers.Aura.Xs3,
-			app.Keepers.Cosmos.Bank,
-			app.Keepers.Aura.Identity,
-			app.MsgServiceRouter(),
+		xs3replicas.NewModule(
+			xs3.NewAppModule(
+				app.Keepers.Aura.Xs3,
+				app.Keepers.Cosmos.Bank,
+				app.Keepers.Aura.Identity,
+				app.MsgServiceRouter(),
+			),
+			xs3replicas.Keepers{
+				Xs3:        app.Keepers.Aura.Xs3,
+				Identities: app.Keepers.Aura.Identity,
+				Bank:       app.Keepers.Cosmos.Bank,
+				Market:     app.Keepers.Aura.Market,
+				Deployment: app.Keepers.Aura.Deployment,
+				Provider:   app.Keepers.Aura.Provider,
+				Router:     app.MsgServiceRouter(),
+			},
 		),
 		pricing.NewAppModule(
 			app.Keepers.Aura.Pricing,

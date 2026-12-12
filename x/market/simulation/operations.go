@@ -147,7 +147,9 @@ func SimulateMsgCreateBid(ks keepers.Keepers) simtypes.Operation {
 		switch {
 		case err == nil:
 			return simtypes.NewOperationMsg(msg, true, ""), nil, nil
-		case errors.Is(err, mv1.ErrBidExists):
+		case errors.Is(err, mv1.ErrBidExists),
+			// The providers that the replicas of xs3 register have the capabilities of XS-12 only.
+			errors.Is(err, mv1.ErrAttributeMismatch), errors.Is(err, mv1.ErrCapabilitiesMismatch):
 			return simtypes.NewOperationMsg(msg, false, ""), nil, nil
 		default:
 			return simtypes.NoOpMsg(mv1.ModuleName, msg.Type(), "unable to deliver mock tx"), nil, err
@@ -217,6 +219,11 @@ func SimulateMsgCloseBid(ks keepers.Keepers) simtypes.Operation {
 		}
 
 		_, _, err = app.SimDeliver(txGen.TxEncoder(), tx)
+		if errors.Is(err, mv1.ErrReclamationNotStarted) {
+			// A bid with a reclamation window (the leases of the replicas of xs3 have one) closes only after MsgLeaseStartReclaim.
+			return simtypes.NoOpMsg(mv1.ModuleName, msg.Type(), "the lease of the bid has a reclamation window"), nil, nil
+		}
+
 		if err != nil {
 			return simtypes.NoOpMsg(mv1.ModuleName, msg.Type(), "unable to deliver tx"), nil, err
 		}

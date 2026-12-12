@@ -221,8 +221,8 @@ func SimulateMsgUpdateDeployment(ak govtypes.AccountKeeper, bk bankkeeper.Keeper
 
 		simAccount, found := simtypes.FindAccount(accounts, owner)
 		if !found {
-			return simtypes.NoOpMsg(v1.ModuleName, (&dvbeta.MsgUpdateDeployment{}).Type(), "unable to find deployment with given id"),
-				nil, fmt.Errorf("deployment with %s not found", deployment.ID.Owner)
+			return simtypes.NoOpMsg(v1.ModuleName, (&dvbeta.MsgUpdateDeployment{}).Type(), "the owner of the deployment is no simulation account (a hosting account)"),
+				nil, nil
 		}
 
 		account := ak.GetAccount(ctx, simAccount.Address)
@@ -290,8 +290,7 @@ func SimulateMsgCloseDeployment(ak govtypes.AccountKeeper, bk bankkeeper.Keeper,
 
 		simAccount, found := simtypes.FindAccount(accounts, owner)
 		if !found {
-			return simtypes.NoOpMsg(v1.ModuleName, (&dvbeta.MsgCloseDeployment{}).Type(), "unable to find deployment"), nil,
-				fmt.Errorf("deployment with %s not found", deployment.ID.Owner)
+			return simtypes.NoOpMsg(v1.ModuleName, (&dvbeta.MsgCloseDeployment{}).Type(), "the owner of the deployment is no simulation account (a hosting account)"), nil, nil
 		}
 
 		account := ak.GetAccount(ctx, simAccount.Address)
@@ -359,8 +358,8 @@ func SimulateMsgCloseGroup(ak govtypes.AccountKeeper, bk bankkeeper.Keeper, k ke
 
 		simAccount, found := simtypes.FindAccount(accounts, owner)
 		if !found {
-			err := fmt.Errorf("deployment with %s not found", deployment.ID.Owner)
-			return simtypes.NoOpMsg(v1.ModuleName, (&dvbeta.MsgCloseGroup{}).Type(), err.Error()), nil, err
+			// The hosting accounts of organizations own deployments too, and no key of a simulation account signs for them.
+			return simtypes.NoOpMsg(v1.ModuleName, (&dvbeta.MsgCloseGroup{}).Type(), "the owner of the deployment is no simulation account (a hosting account)"), nil, nil
 		}
 
 		account := ak.GetAccount(ctx, simAccount.Address)
