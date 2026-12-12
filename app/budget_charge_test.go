@@ -812,6 +812,57 @@ func TestBudgetSpend_TheQueueFollowsTheOrderOfExecution(t *testing.T) {
 	}
 }
 
+// ID-73, ID-36, BU-30: a stranger's MsgSend of a foreign denomination to the predicted hosting address
+// before MsgCreateIdentity (the address is predictable) leaves the coin there: a grant of a budget does not
+// send it out (ErrDenomNotAccepted), and it blocks neither the deletion nor the IDENTITY takeover.
+func TestBudgetSpend_AStrangersSendBeforeTheIdentityExistsStaysOnTheAccount(t *testing.T) {
+	foreign := sdk.NewCoins(sdk.NewInt64Coin("ufoo", 1_000))
+	predicted := func(c *spendChain) uint64 { return c.acme.id + 1 }
+
+	send := func(c *spendChain) {
+		stranger := sdk.AccAddress(newKey("stranger").PubKey().Address())
+		require.NoError(t, fund(c.ctx(), c.app, stranger, foreign))
+		require.NoError(t, c.handle(banktypes.NewMsgSend(stranger, identityv1.HostingAccountAddress(predicted(c)), foreign)))
+	}
+
+	t.Run("the grant does not send it out and the deletion goes through", func(t *testing.T) {
+		c := newSpendChain(t)
+		send(c)
+
+		other := c.organization("other-corp")
+		require.Equal(t, predicted(c), other.id)
+		require.EqualValues(t, 1_000, c.app.Keepers.Cosmos.Bank.GetBalance(c.ctx(), other.hosted, "ufoo").Amount.Int64())
+
+		c.grant(other, sendsMoney(nil))
+		err := c.deliver(c.grantee, c.exec(hostingExec(t, other, banktypes.NewMsgSend(other.hosted, c.to, foreign))))
+		require.ErrorIs(t, err, identityv1.ErrDenomNotAccepted)
+		require.EqualValues(t, 1_000, c.app.Keepers.Cosmos.Bank.GetBalance(c.ctx(), other.hosted, "ufoo").Amount.Int64())
+
+		c.mustHandle(&identityv1.MsgDeleteIdentity{Signer: other.addr.String(), IdentityId: other.id})
+	})
+
+	t.Run("the IDENTITY takeover goes through", func(t *testing.T) {
+		c := newSpendChain(t)
+		send(c)
+
+		other := c.organization("other-corp")
+		require.Equal(t, predicted(c), other.id)
+
+		buyer := sdk.AccAddress(newKey("buyer").PubKey().Address())
+		refund := sdk.AccAddress(newKey("refund").PubKey().Address())
+		mode := identityv1.TransferMode_TRANSFER_MODE_IDENTITY
+
+		c.mustHandle(&identityv1.MsgOfferKey{
+			Signer: other.addr.String(), IdentityId: other.id, Role: identityv1.KeyRole_KEY_ROLE_CONTROL,
+			Key: buyer.String(), TransferMode: mode, RefundAddress: refund.String(),
+		})
+		c.mustHandle(&identityv1.MsgAcceptKey{
+			Key: buyer.String(), Name: "other-corp", Role: identityv1.KeyRole_KEY_ROLE_CONTROL,
+			TransferMode: mode, RefundAddress: refund.String(),
+		})
+	})
+}
+
 // ID-73, BU-30: a foreign denomination that reached the hosting account before the identity existed stays
 // there: a grant of a budget does not send it out (ErrDenomNotAccepted), also when it is the only coin
 // that a message sends, and the two denominations go out as before.

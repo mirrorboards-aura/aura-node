@@ -56,8 +56,8 @@ func NewHostingRestriction(accounts HostingAccounts, denoms Denominations, auth 
 }
 
 // SendRestriction applies the rules of HostingRestriction. It runs for every bank send, in a
-// BeginBlocker and an EndBlocker too, so its lookups charge no gas, as in x/hold: the cost of a send must
-// not depend on its recipient, and a payout of a module there has no gas meter to charge. It reads the
+// BeginBlocker and an EndBlocker too. Its reads are a constant number per send (ID-36), so they charge no
+// gas, as in x/hold: the cost of a send does not depend on its recipient. It reads the
 // entry 0x0F of the sender and of the recipient before anything else; the account of a module is read
 // only for a send to a hosting account.
 func (r HostingRestriction) SendRestriction(ctx context.Context, from, to sdk.AccAddress, amt sdk.Coins) (sdk.AccAddress, error) {
