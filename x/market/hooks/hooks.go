@@ -5,6 +5,7 @@ import (
 
 	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	escrowid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
 	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
 	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
 	mtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1beta5"
@@ -27,7 +28,13 @@ func New(dkeeper DeploymentKeeper, mkeeper MarketKeeper) Hooks {
 	}
 }
 
+// OnEscrowAccountClosed closes the deployment of a closed or overdrawn escrow account. Accounts of
+// another scope, such as the account of a bid, belong to no deployment and are ignored.
 func (h *hooks) OnEscrowAccountClosed(ctx sdk.Context, obj etypes.Account) error {
+	if obj.ID.Scope != escrowid.ScopeDeployment {
+		return nil
+	}
+
 	id, err := dv1.DeploymentIDFromEscrowID(obj.ID)
 	if err != nil {
 		return err
