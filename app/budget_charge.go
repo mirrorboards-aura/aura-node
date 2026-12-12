@@ -9,6 +9,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/authz"
+	govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 
 	budgetv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/budget/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
@@ -96,6 +97,14 @@ func NewBudgetChargeDecorator(registry codectypes.InterfaceRegistry, spending Bu
 	return BudgetChargeDecorator{registry: registry, spending: spending}
 }
 
+// treeNode is a message of the walk: the frame of a MsgExec (nil for other messages), whether the message
+// is a proposal of x/gov, and whether it lies in the body of one at any depth.
+type treeNode struct {
+	exec       *execFrame
+	proposal   bool
+	inProposal bool
+}
+
 // execFrame is a MsgExec above the message that the walk is at: its grantee and the organizations whose
 // MsgHostingExec it carries directly (a transaction may carry a MsgHostingExec of one organization once
 // in a MsgExec, so a repeat in the same MsgExec is the same measure).
@@ -106,59 +115,90 @@ type execFrame struct {
 
 // AnteHandle plans the charges of the transaction and passes the plan on in the context.
 func (d BudgetChargeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool, next sdk.AnteHandler) (sdk.Context, error) {
-	execs := make(map[uint64]bool)
-	direct := make(map[uint64]bool)
-
-	var (
-		plan   chargePlan
-		frames []*execFrame // frames[d] is the message at depth d when it is a MsgExec, nil otherwise
-	)
+	t := &txTree{
+		execs:    make(map[uint64]bool),
+		direct:   make(map[uint64]bool),
+		signers:  make(map[uint64]string),
+		granters: make(map[string]bool),
+	}
 
 	err := msgwalk.Walk(d.registry, tx.GetMsgs(), func(msg sdk.Msg, depth int) error {
-		frame, err := d.frameOf(msg)
+		node, err := d.nodeOf(msg)
 		if err != nil {
 			return err
 		}
 
-		frames = append(frames[:depth], frame)
-
-		hosting, ok := msg.(*identityv1.MsgHostingExec)
-		if !ok {
-			return nil
+		if depth > 0 {
+			above := t.nodes[depth-1]
+			node.inProposal = above.inProposal || above.proposal
 		}
 
-		if depth == 0 {
-			direct[hosting.IdentityId] = true
+		t.nodes = append(t.nodes[:depth], node)
 
-			return nil
+		switch m := msg.(type) {
+		case *authz.MsgGrant:
+			t.granters[m.Granter] = true
+		case *authz.MsgRevoke:
+			t.granters[m.Granter] = true
+		case *identityv1.MsgHostingExec:
+			return d.visitHosting(ctx, m, depth, t)
 		}
 
-		entry, charged, err := d.planHosting(ctx, hosting, frames[:depth], execs)
-		if charged {
-			plan = append(plan, entry)
-		}
-
-		return err
+		return nil
 	})
 	if err != nil {
 		return ctx, err
 	}
 
-	for organization := range execs {
-		if direct[organization] {
-			return ctx, errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has a MsgExec{MsgHostingExec} and a direct MsgHostingExec (BU-31)", organization)
-		}
+	if err := t.refuseAmbiguity(); err != nil {
+		return ctx, err
 	}
 
-	if len(plan) > 0 {
-		if err := d.measure(ctx, plan); err != nil {
+	if len(t.plan) > 0 {
+		if err := d.measure(ctx, t.plan); err != nil {
 			return ctx, err
 		}
 
-		ctx = ctx.WithValue(chargePlanKey{}, plan)
+		ctx = ctx.WithValue(chargePlanKey{}, t.plan)
 	}
 
 	return next(ctx, tx, simulate)
+}
+
+// txTree is what the walk of one transaction collects.
+type txTree struct {
+	nodes    []treeNode        // nodes[d] is the message at depth d, the last of each depth
+	plan     chargePlan        // the charged MsgHostingExec, in the order of the walk
+	execs    map[uint64]bool   // organizations with a MsgExec{MsgHostingExec}
+	direct   map[uint64]bool   // organizations with a direct MsgHostingExec
+	signers  map[uint64]string // the active key of each organization of execs
+	granters map[string]bool   // the granters of every MsgGrant and MsgRevoke
+}
+
+// refuseAmbiguity refuses what the decorator cannot attribute to one grant (BU-31): a direct
+// MsgHostingExec, or a MsgGrant or MsgRevoke of the active key, beside a MsgExec{MsgHostingExec} of the
+// organization.
+func (t *txTree) refuseAmbiguity() error {
+	for organization := range t.execs {
+		if t.direct[organization] {
+			return errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has a MsgExec{MsgHostingExec} and a direct MsgHostingExec (BU-31)", organization)
+		}
+
+		if t.granters[t.signers[organization]] {
+			return errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has a MsgExec{MsgHostingExec} and a MsgGrant or MsgRevoke of its active key, which the grant of the charge would not follow (BU-31)", organization)
+		}
+	}
+
+	return nil
+}
+
+// nodeOf returns the node of a message: the frame of a MsgExec, and whether it is a proposal.
+func (d BudgetChargeDecorator) nodeOf(msg sdk.Msg) (treeNode, error) {
+	_, proposal := msg.(*govv1.MsgSubmitProposal)
+
+	frame, err := d.frameOf(msg)
+
+	return treeNode{exec: frame, proposal: proposal}, err
 }
 
 // frameOf returns the frame of a MsgExec, nil for any other message.
@@ -176,42 +216,56 @@ func (d BudgetChargeDecorator) frameOf(msg sdk.Msg) (*execFrame, error) {
 	return &execFrame{grantee: grantee, seen: make(map[uint64]bool)}, nil
 }
 
-// planHosting plans the charge of a MsgHostingExec below the messages in ancestors (the frame of each
-// depth above it). Only a MsgHostingExec directly in a MsgExec counts for the ambiguity of an
-// organization: one seen there already is ambiguous. The charge goes to the subject of the grant of the
-// nearest MsgExec whose grantee is not the granter, at any depth (BU-30); a MsgHostingExec with no such
-// MsgExec above it, only self-executions, is signed by its key and not charged (ID-80).
-func (d BudgetChargeDecorator) planHosting(ctx sdk.Context, hosting *identityv1.MsgHostingExec, ancestors []*execFrame, execs map[uint64]bool) (measured, bool, error) {
-	parent := ancestors[len(ancestors)-1]
+// visitHosting plans the charge of a MsgHostingExec at depth. One in the body of a proposal of x/gov is
+// refused, since x/gov runs it in the EndBlocker, outside the post handler, so it cannot be measured. Only
+// a MsgHostingExec directly in a MsgExec counts for the ambiguity of an organization: one seen there
+// already is ambiguous. The charge goes to the subject of the grant of the nearest MsgExec above whose
+// grantee is not the granter, at any depth (BU-30); a MsgHostingExec with no such MsgExec above it, only
+// self-executions, is signed by its key and not charged (ID-80).
+func (d BudgetChargeDecorator) visitHosting(ctx sdk.Context, hosting *identityv1.MsgHostingExec, depth int, t *txTree) error {
+	if t.nodes[depth].inProposal {
+		return errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has a MsgHostingExec in the body of a proposal, which x/gov runs outside the post handler (BU-31)", hosting.IdentityId)
+	}
+
+	if depth == 0 {
+		t.direct[hosting.IdentityId] = true
+
+		return nil
+	}
+
+	parent := t.nodes[depth-1].exec
 	if parent == nil || parent.seen[hosting.IdentityId] {
-		return measured{}, false, nil
+		return nil
 	}
 
 	parent.seen[hosting.IdentityId] = true
 
-	if execs[hosting.IdentityId] {
-		return measured{}, false, errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has more than one MsgExec{MsgHostingExec} (BU-31)", hosting.IdentityId)
+	if t.execs[hosting.IdentityId] {
+		return errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has more than one MsgExec{MsgHostingExec} (BU-31)", hosting.IdentityId)
 	}
 
-	execs[hosting.IdentityId] = true
+	t.execs[hosting.IdentityId] = true
 
 	granter, err := sdk.AccAddressFromBech32(hosting.Signer)
 	if err != nil {
-		return measured{}, false, errorsmod.Wrapf(identityv1.ErrInvalidHostingMsg, "signer: %s", err)
+		return errorsmod.Wrapf(identityv1.ErrInvalidHostingMsg, "signer: %s", err)
 	}
 
-	for i := len(ancestors) - 1; i >= 0; i-- {
-		frame := ancestors[i]
+	t.signers[hosting.IdentityId] = granter.String()
+
+	for i := depth - 1; i >= 0; i-- {
+		frame := t.nodes[i].exec
 		if frame == nil || frame.grantee.Equals(granter) {
 			continue
 		}
 
 		grant, _ := d.spending.Authz.GetAuthorization(ctx, frame.grantee, granter, identityv1.HostingExecTypeURL)
+		t.plan = append(t.plan, measured{organization: hosting.IdentityId, subject: subjectOf(grant)})
 
-		return measured{organization: hosting.IdentityId, subject: subjectOf(grant)}, true, nil
+		return nil
 	}
 
-	return measured{}, false, nil
+	return nil
 }
 
 // subjectOf returns the budget subject of a grant: that of HostingExecAuthorization and

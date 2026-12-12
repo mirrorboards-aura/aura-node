@@ -11,8 +11,11 @@ import (
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
+	govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 	"github.com/stretchr/testify/require"
 
 	budgetv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/budget/v1"
@@ -605,4 +608,69 @@ func TestBudgetSpend_TwoHostingExecInOneMsgExecAreMeasuredOnce(t *testing.T) {
 	require.ErrorIs(t, c.deliver(c.grantee, c.exec(spend(300), spend(300))), budgetv1.ErrBudgetExceeded)
 	require.NoError(t, c.deliver(c.grantee, c.exec(spend(200), spend(200))))
 	require.EqualValues(t, 400, c.used(child))
+}
+
+// BU-31: the decorator reads the grant before the messages, so a MsgGrant or MsgRevoke of the active key of
+// an organization beside its MsgExec{MsgHostingExec} is refused, whether it stands beside the MsgExec or
+// inside any MsgExec.
+func TestBudgetSpend_AGrantChangeBesideAChargeIsRefused(t *testing.T) {
+	c := newSpendChain(t)
+	agent := c.service(c.acme, "agent")
+	root, _ := c.budgets(1_000, 50, agent)
+	subject := serviceSubject(agent)
+	grantee := sdk.AccAddress(c.grantee.PubKey().Address())
+
+	c.setHosted(c.acme, uact(5_000))
+	c.grant(c.acme, sendsMoney(nil))
+	require.NoError(t, fund(c.ctx(), c.app, c.acme.addr, uact(1)))
+
+	spend := func() sdk.Msg { return c.exec(hostingExec(t, c.acme, c.send(c.acme, uact(10)))) }
+
+	regrant, err := authz.NewMsgGrant(c.acme.addr, grantee, sendsMoney(&subject), nil)
+	require.NoError(t, err)
+
+	revoke := authz.NewMsgRevoke(c.acme.addr, grantee, identityv1.HostingExecTypeURL)
+	keys := []cryptotypes.PrivKey{c.grantee, c.acme.key}
+
+	require.ErrorIs(t, c.deliverSigned(keys, spend(), regrant), budgetv1.ErrAmbiguousCharge, "a grant beside it")
+	require.ErrorIs(t, c.deliverSigned(keys, spend(), &revoke), budgetv1.ErrAmbiguousCharge, "a revoke beside it")
+	require.ErrorIs(t, c.deliverSigned(keys, spend(), execAs(c.acme.addr, execAs(c.acme.addr, regrant))), budgetv1.ErrAmbiguousCharge, "a grant inside MsgExec")
+
+	// The grant of another granter does not matter, and neither does one beside nothing charged.
+	other := newKey("other")
+	otherAddr := sdk.AccAddress(other.PubKey().Address())
+	require.NoError(t, fund(c.ctx(), c.app, otherAddr, uact(1)))
+
+	foreign, err := authz.NewMsgGrant(otherAddr, grantee, sendsMoney(nil), nil)
+	require.NoError(t, err)
+	require.NoError(t, c.deliverSigned([]cryptotypes.PrivKey{c.grantee, other}, spend(), foreign))
+	require.EqualValues(t, 10, c.used(root))
+
+	require.NoError(t, c.deliver(c.acme.key, regrant))
+}
+
+// BU-31: x/gov runs the messages of a proposal in the EndBlocker, outside the post handler, so a
+// MsgHostingExec at any depth in the body of a MsgSubmitProposal is refused.
+func TestBudgetSpend_AMsgHostingExecInAProposalIsRefused(t *testing.T) {
+	c := newSpendChain(t)
+	c.budgets(1_000, 50, c.service(c.acme, "agent"))
+	c.setHosted(c.acme, uact(1_000))
+
+	gov := authtypes.NewModuleAddress(govtypes.ModuleName)
+	proposer := sdk.AccAddress(c.grantee.PubKey().Address())
+	deposit := sdk.NewCoins(sdk.NewInt64Coin("uakt", 100_000))
+	require.NoError(t, fund(c.ctx(), c.app, proposer, deposit))
+
+	hosting := func() sdk.Msg { return hostingExec(t, c.acme, c.send(c.acme, uact(10))) }
+
+	for name, body := range map[string]sdk.Msg{
+		"in MsgExec":         execAs(gov, hosting()),
+		"in two MsgExec":     execAs(gov, execAs(gov, hosting())),
+		"directly":           hosting(),
+		"two in one MsgExec": execAs(gov, hosting(), hosting()),
+	} {
+		proposal, err := govv1.NewMsgSubmitProposal([]sdk.Msg{body}, deposit, proposer.String(), "", "t", "s", false)
+		require.NoError(t, err)
+		require.ErrorIs(t, c.deliver(c.grantee, proposal), budgetv1.ErrAmbiguousCharge, name)
+	}
 }
