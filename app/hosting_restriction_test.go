@@ -44,3 +44,27 @@ func TestID73_TheHostingAccountAcceptsOnlyTwoDenominations(t *testing.T) {
 	msg := banktypes.NewMsgSend(stranger, c.acme.hosted, sdk.NewCoins(foreign))
 	require.Error(t, c.handle(msg))
 }
+
+// ID-73, ID-34: the hosting account of a tombstone takes no denomination, uakt and settlement_denom included,
+// and a deletion still works: the account has no balance then.
+func TestID73_TheHostingAccountOfATombstoneTakesNothing(t *testing.T) {
+	s := newHostingSetup(t)
+
+	bond, err := s.app.Keepers.Cosmos.Staking.BondDenom(s.ctx)
+	require.NoError(t, err)
+
+	require.NoError(t, fund(s.ctx, s.app, strangerAddress, sdk.NewCoins(sdk.NewInt64Coin(bond, 5), sdk.NewInt64Coin(settlement, 5))))
+
+	bank := s.app.Keepers.Cosmos.Bank
+	for _, denom := range []string{bond, settlement} {
+		require.NoError(t, bank.SendCoins(s.ctx, strangerAddress, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(denom, 1))), "alive: %s", denom)
+	}
+
+	require.NoError(t, bank.SendCoins(s.ctx, s.hosted, strangerAddress, bank.GetAllBalances(s.ctx, s.hosted)))
+	require.NoError(t, s.delete())
+	require.True(t, bank.GetAllBalances(s.ctx, s.hosted).IsZero())
+
+	for _, denom := range []string{bond, settlement} {
+		require.ErrorIs(t, bank.SendCoins(s.ctx, strangerAddress, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(denom, 1))), identityv1.ErrIdentityDeleted, denom)
+	}
+}

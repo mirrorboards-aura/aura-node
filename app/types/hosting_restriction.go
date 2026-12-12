@@ -2,6 +2,7 @@ package types
 
 import (
 	"context"
+	"errors"
 
 	errorsmod "cosmossdk.io/errors"
 	storetypes "cosmossdk.io/store/types"
@@ -13,7 +14,7 @@ import (
 // HostingAccounts is the part of the identity keeper that the send restriction of the hosting account
 // asks (ID-73).
 type HostingAccounts interface {
-	IsHostingAccount(ctx context.Context, addr sdk.AccAddress) (bool, error)
+	IdentityByHostingAccount(ctx context.Context, addr sdk.AccAddress) (identityv1.Identity, error)
 }
 
 // Denominations are the two denominations that the hosting account accepts (ID-73): settlement_denom of
@@ -27,7 +28,8 @@ type Denominations interface {
 // settlement_denom and the staking denomination (ID-73). The identity module does not know the
 // denominations (ID-40), so the node keeps the rule: a stranger cannot send dust of another denomination
 // that would raise the cost of the measure of the spending of the account (budgets.typ BU-30, ID-36), or
-// funds that would stay without an owner when the identity is deleted. An IBC transfer of another
+// funds that would stay without an owner when the identity is deleted. The hosting account of a tombstone
+// takes nothing (ErrIdentityDeleted). An IBC transfer of another
 // denomination fails on receipt, and the transfer module refunds its sender.
 type HostingRestriction struct {
 	accounts HostingAccounts
@@ -39,9 +41,10 @@ func NewHostingRestriction(accounts HostingAccounts, denoms Denominations) Hosti
 	return HostingRestriction{accounts: accounts, denoms: denoms}
 }
 
-// SendRestriction fails with ErrDenomNotAccepted when to is a hosting account and amt holds a coin of
-// another denomination than the two. It runs for every bank send, so its lookups charge no gas, and it
-// reads one entry of the index of hosting accounts before anything else.
+// SendRestriction lets an address that is no hosting account receive anything. The hosting account of a
+// tombstone refuses every denomination with ErrIdentityDeleted, and that of another identity every
+// denomination other than the two with ErrDenomNotAccepted. It runs for every bank send, so its lookups
+// charge no gas, and it reads the entry 0x0F of the recipient before anything else.
 func (r HostingRestriction) SendRestriction(ctx context.Context, _, to sdk.AccAddress, amt sdk.Coins) (sdk.AccAddress, error) {
 	if amt.IsZero() {
 		return to, nil
@@ -49,9 +52,17 @@ func (r HostingRestriction) SendRestriction(ctx context.Context, _, to sdk.AccAd
 
 	free := sdk.UnwrapSDKContext(ctx).WithGasMeter(storetypes.NewInfiniteGasMeter())
 
-	hosting, err := r.accounts.IsHostingAccount(free, to)
-	if err != nil || !hosting {
-		return to, err
+	identity, err := r.accounts.IdentityByHostingAccount(free, to)
+	if errors.Is(err, identityv1.ErrIdentityNotFound) {
+		return to, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if identity.Status == identityv1.IdentityStatus_IDENTITY_STATUS_DELETED {
+		return nil, errorsmod.Wrapf(identityv1.ErrIdentityDeleted, "the hosting account %s belongs to the deleted identity %d", to, identity.Id)
 	}
 
 	settlement, err := r.denoms.SettlementDenom(free)
