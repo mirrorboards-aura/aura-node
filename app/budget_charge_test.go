@@ -548,9 +548,10 @@ func TestBudgetSpend_ASelfMsgExecInsideAGrantedOneIsCharged(t *testing.T) {
 	require.Zero(t, c.used(child), "a grant without a subject is the root")
 }
 
-// BU-30: two levels of wrapping above the self MsgExec: the subject comes from the grant of the nearest
-// MsgExec that is not a self-execution, the one of the second grantee.
-func TestBudgetSpend_TheNearestRealGrantNamesTheSubjectAtAnyDepth(t *testing.T) {
+// BU-30: two levels of wrapping above the self MsgExec: the grant that authorizes the spend is the one of
+// the second grantee on MsgExec, a GenericAuthorization, so the root is charged, although the same grantee
+// holds a grant on MsgHostingExec that names the subject of the service.
+func TestBudgetSpend_AGenericGrantOnMsgExecChargesTheRootAtAnyDepth(t *testing.T) {
 	c := newSpendChain(t)
 	agent := c.service(c.acme, "agent")
 	root, child := c.budgets(1_000, 50, agent)
@@ -566,17 +567,37 @@ func TestBudgetSpend_TheNearestRealGrantNamesTheSubjectAtAnyDepth(t *testing.T) 
 	require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), secondAddr, c.acme.addr, generic, nil))
 	require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), secondAddr, c.acme.addr, sendsMoney(&subject), nil))
 
-	c.setHosted(c.acme, uact(1_000))
+	c.setHosted(c.acme, uact(5_000))
 
 	wrapped := func(n int64) sdk.Msg {
 		return execAs(secondAddr, execAs(c.acme.addr, hostingExec(t, c.acme, c.send(c.acme, uact(n)))))
 	}
 
 	require.NoError(t, c.deliver(c.grantee, c.exec(wrapped(400))))
-	require.EqualValues(t, 400, c.used(child))
 	require.EqualValues(t, 400, c.used(root))
-	require.ErrorIs(t, c.deliver(c.grantee, c.exec(wrapped(101))), budgetv1.ErrBudgetExceeded)
-	require.EqualValues(t, 400, c.used(child))
+	require.Zero(t, c.used(child), "the grant on MsgHostingExec does not authorize the spend, the one on MsgExec does")
+	require.ErrorIs(t, c.deliver(c.grantee, c.exec(wrapped(601))), budgetv1.ErrBudgetExceeded)
+	require.EqualValues(t, 400, c.used(root))
+}
+
+// BU-30: the subject of a grant on MsgHostingExec that does not authorize the spend is not read: a stopped
+// subject there does not stop a spend that the GenericAuthorization on MsgExec authorizes and charges to
+// the root.
+func TestBudgetSpend_TheSubjectOfAnUnusedGrantOnMsgHostingExecIsNotRead(t *testing.T) {
+	c := newSpendChain(t)
+	agent := c.service(c.acme, "agent")
+	root, _ := c.budgets(1_000, 50, agent)
+	subject := serviceSubject(agent)
+
+	c.mustHandle(&budgetv1.MsgStopSubject{Signer: c.acme.addr.String(), Subject: subject})
+	c.setHosted(c.acme, uact(5_000))
+	c.grant(c.acme, authz.NewGenericAuthorization(sdk.MsgTypeURL(&authz.MsgExec{})))
+	c.grant(c.acme, sendsMoney(&subject))
+
+	self := execAs(c.acme.addr, hostingExec(t, c.acme, c.send(c.acme, uact(100))))
+
+	require.NoError(t, c.deliver(c.grantee, c.exec(self)))
+	require.EqualValues(t, 100, c.used(root))
 }
 
 // BU-31: a MsgGrant beside a charge, whose granter is the active key in upper case bech32, is the same

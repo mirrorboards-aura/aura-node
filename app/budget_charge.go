@@ -128,9 +128,10 @@ func NewMessageTreeDecorator(registry codectypes.InterfaceRegistry, spending Bud
 	return MessageTreeDecorator{registry: registry, spending: spending}
 }
 
-// treeNode is a message of the walk: the frame of a MsgExec (nil for other messages), whether the message
+// treeNode is a message of the walk: its type URL, the frame of a MsgExec (nil for other messages), whether the message
 // is a proposal of x/gov, and whether it lies in the body of one at any depth.
 type treeNode struct {
+	typeURL    string
 	exec       *execFrame
 	proposal   bool
 	inProposal bool
@@ -241,7 +242,7 @@ func (d MessageTreeDecorator) nodeOf(msg sdk.Msg) (treeNode, error) {
 
 	frame, err := d.frameOf(msg)
 
-	return treeNode{exec: frame, proposal: proposal}, err
+	return treeNode{typeURL: sdk.MsgTypeURL(msg), exec: frame, proposal: proposal}, err
 }
 
 // frameOf returns the frame of a MsgExec, nil for any other message.
@@ -265,7 +266,9 @@ func (d MessageTreeDecorator) frameOf(msg sdk.Msg) (*execFrame, error) {
 // MsgExec: a second MsgExec of the organization is ambiguous, a second MsgHostingExec in the same one is
 // not, and each charged one has its own entry of the queue. The charge goes to the subject of the grant
 // of the nearest MsgExec above whose grantee is not the granter, at any depth (BU-30); a MsgHostingExec
-// with no such MsgExec above it, only self-executions, is signed by its key and not charged (ID-80).
+// with no such MsgExec above it, only self-executions, is signed by its key and not charged (ID-80). The grant read is the one of that grantee from the signer on the type of the message that
+// MsgExec carries on the path to the MsgHostingExec, so a GenericAuthorization on MsgExec above another
+// MsgExec charges the root, as the spec says (BU-30).
 func (d MessageTreeDecorator) visitHosting(ctx sdk.Context, hosting *identityv1.MsgHostingExec, depth int, t *txTree) error {
 	if t.nodes[depth].inProposal {
 		return errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has a MsgHostingExec in the body of a proposal, which x/gov runs outside the post handler (BU-31)", hosting.IdentityId)
@@ -304,7 +307,9 @@ func (d MessageTreeDecorator) visitHosting(ctx sdk.Context, hosting *identityv1.
 			continue
 		}
 
-		grant, _ := d.spending.Authz.GetAuthorization(ctx, frame.grantee, granter, identityv1.HostingExecTypeURL)
+		// The grant that authorizes the message below this MsgExec is the one on the type of that message, so
+		// a MsgExec of a grantee above another MsgExec reads its grant on MsgExec (one read, BU-30).
+		grant, _ := d.spending.Authz.GetAuthorization(ctx, frame.grantee, granter, t.nodes[i+1].typeURL)
 		t.plan = append(t.plan, &measured{organization: hosting.IdentityId, subject: subjectOf(grant)})
 
 		return nil
