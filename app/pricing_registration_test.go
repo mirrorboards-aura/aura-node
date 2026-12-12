@@ -222,7 +222,7 @@ func TestXjobsKeeperValidatesTheMetersOfTheXjobsKinds(t *testing.T) {
 	for _, tc := range file.Cases {
 		var params xjobsv1.Params
 		for _, k := range tc.GpuKinds {
-			params.GpuKinds = append(params.GpuKinds, xjobsv1.GpuKind{Name: k})
+			params.GpuKinds = append(params.GpuKinds, xjobsv1.GpuKind{Name: k, MemoryGib: 1})
 		}
 
 		require.NoError(t, c.send(&xjobsv1.MsgUpdateParams{Authority: c.app.Keepers.Aura.Xjobs.Authority(), Params: params}), tc.Name)
@@ -254,7 +254,7 @@ func TestXjobsKeeperValidatesTheMetersOfTheXjobsKinds(t *testing.T) {
 			}
 			require.NoError(t, json.Unmarshal(tc.Result, &want), label)
 			require.ErrorIs(t, err, pricingv1.ErrInvalidPriceList, label)
-			require.True(t, strings.HasPrefix(err.Error(), want.Message), "%s: got %q, want it to start with %q", label, err.Error(), want.Message)
+			require.Equal(t, want.Message+": "+pricingv1.ErrInvalidPriceList.Error(), err.Error(), label)
 
 			reasons[want.Reason] = true
 		}

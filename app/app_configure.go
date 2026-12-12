@@ -145,8 +145,8 @@ func orderInitGenesis(_ []string) []string {
 		// the write of a list and not at the import (XA-8).
 		xaiv1.ModuleName,
 		// The params of xjobs depend on no other genesis; the price lists it validates are checked at
-		// the write of a list and not at the import (XJ-6, PR-8). It comes after pricing, as the
-		// validator it registers is used by it.
+		// the write of a list and not at the import (XJ-6, PR-8). The genesis of pricing does not call
+		// the meter validators, so the order of the two genesis is free.
 		xjobsv1.ModuleName,
 		// After identity, service and pricing: InitGenesis checks that the organization of every budget
 		// and subject exists and reads settlement_denom (BU-40; budgets.typ "Stan").
