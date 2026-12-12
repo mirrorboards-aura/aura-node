@@ -75,18 +75,34 @@ func TestHostingAccount_LockedCoinsOfAStrangerDoNotHold(t *testing.T) {
 	})
 }
 
-// ID-73: a stranger cannot add denominations to the hosting account, so the check of the balance of the
-// deletion skips the locked part and reads at most the two denominations that the account takes.
-func TestHostingAccount_AnotherDenominationCannotBeAdded(t *testing.T) {
+// ID-35, ID-73: a foreign denomination that reaches the hosting account blocks nothing, whatever their
+// number, since the balance check reads the two balances of the account, and a coin of the account in one
+// of its two denominations still blocks the deletion. Locked coins of a stranger do not count.
+func TestHostingAccount_AForeignDenominationBlocksNothingButTheTwoDenominationsDo(t *testing.T) {
 	s := newHostingSetup(t)
 	s.lockOnAddress(s.hosted)
 
 	for i := 0; i < 3; i++ {
-		require.ErrorIs(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(fmt.Sprintf("zz%03d", i), 1))), identityv1.ErrDenomNotAccepted)
+		require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(fmt.Sprintf("zz%03d", i), 1))))
 	}
 
 	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, 1))))
 	require.ErrorIs(t, s.delete(), identityv1.ErrIdentityHoldsObjects)
+}
+
+// ID-35, ID-71, ID-73: foreign coins that arrived before the identity existed or by a payout stay on the
+// account and do not block the deletion or the takeover of the identity.
+func TestHostingAccount_ForeignCoinsOnTheAccountDoNotBlockTheDeletion(t *testing.T) {
+	s := newHostingSetup(t)
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin("zz000", 7))))
+	require.NoError(t, s.delete())
+}
+
+// ID-71, ID-73: foreign coins on the account do not block the takeover in the IDENTITY mode.
+func TestHostingAccount_ForeignCoinsOnTheAccountDoNotBlockTheTakeover(t *testing.T) {
+	s := newHostingSetup(t)
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin("zz000", 7))))
+	require.NoError(t, s.send(s.offerIdentityMode()))
 }
 
 // ID-81: expected_balance of MsgAcceptKey in the WHOLE mode compares the spendable balance of the

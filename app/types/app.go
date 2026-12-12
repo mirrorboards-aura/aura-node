@@ -591,6 +591,7 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Cosmos.Bank.AppendSendRestriction(NewHostingRestriction(
 		app.Keepers.Aura.Identity,
 		hostingDenominations{budget: app.Keepers.Aura.Budget, staking: app.Keepers.Cosmos.Staking},
+		app.Keepers.Cosmos.Acct,
 	).SendRestriction)
 
 	app.Keepers.Aura.Wasm = wkeeper.NewKeeper(

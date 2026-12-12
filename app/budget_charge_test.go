@@ -811,3 +811,23 @@ func TestBudgetSpend_TheQueueFollowsTheOrderOfExecution(t *testing.T) {
 		require.Equal(t, before[1]+expectOther, c.used(otherRoot), name)
 	}
 }
+
+// ID-73, BU-30: a foreign denomination that reached the hosting account before the identity existed stays
+// there: a grant of a budget does not send it out (ErrDenomNotAccepted), also when it is the only coin
+// that a message sends, and the two denominations go out as before.
+func TestBudgetSpend_AForeignDenominationDoesNotLeaveTheHostingAccount(t *testing.T) {
+	c := newSpendChain(t)
+	agent := c.service(c.acme, "agent")
+	root, _ := c.budgets(1_000, 50, agent)
+
+	foreign := sdk.NewInt64Coin("ufoo", 5)
+	c.setHosted(c.acme, uact(5_000))
+	require.NoError(t, fund(c.ctx(), c.app, c.acme.hosted, sdk.NewCoins(foreign)))
+	c.grant(c.acme, sendsMoney(nil))
+
+	require.ErrorIs(t, c.deliver(c.grantee, c.exec(hostingExec(t, c.acme, c.send(c.acme, sdk.NewCoins(foreign))))), identityv1.ErrDenomNotAccepted)
+	require.EqualValues(t, 5, c.app.Keepers.Cosmos.Bank.GetBalance(c.ctx(), c.acme.hosted, "ufoo").Amount.Int64())
+
+	require.NoError(t, c.deliver(c.grantee, c.exec(hostingExec(t, c.acme, c.send(c.acme, uact(100))))))
+	require.EqualValues(t, 100, c.used(root))
+}

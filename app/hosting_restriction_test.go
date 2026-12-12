@@ -7,6 +7,9 @@ import (
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/stretchr/testify/require"
 
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	ibctransfertypes "github.com/cosmos/ibc-go/v10/modules/apps/transfer/types"
+
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 )
 
@@ -30,7 +33,12 @@ func TestID73_TheHostingAccountAcceptsOnlyTwoDenominations(t *testing.T) {
 
 	require.ErrorIs(t, send(c.acme.hosted, foreign), identityv1.ErrDenomNotAccepted)
 	require.ErrorIs(t, send(c.acme.hosted, foreign, sdk.NewInt64Coin(settlement, 1)), identityv1.ErrDenomNotAccepted, "one foreign coin is enough")
-	require.ErrorIs(t, bank.SendCoinsFromModuleToAccount(c.ctx(), "mint", c.acme.hosted, sdk.NewCoins(foreign)), identityv1.ErrDenomNotAccepted, "also from a module")
+	require.NoError(t, fund(c.ctx(), c.app, c.acme.hosted, sdk.NewCoins(foreign)), "a payout of a module always arrives")
+
+	transfer := authtypes.NewModuleAddress(ibctransfertypes.ModuleName)
+	require.NoError(t, bank.MintCoins(c.ctx(), "mint", sdk.NewCoins(foreign)))
+	require.NoError(t, bank.SendCoinsFromModuleToModule(c.ctx(), "mint", ibctransfertypes.ModuleName, sdk.NewCoins(foreign)))
+	require.ErrorIs(t, bank.SendCoins(c.ctx(), transfer, c.acme.hosted, sdk.NewCoins(foreign)), identityv1.ErrDenomNotAccepted, "an IBC receive is a transfer of a stranger")
 
 	require.NoError(t, send(c.acme.hosted, sdk.NewInt64Coin(settlement, 2)))
 	require.NoError(t, send(c.acme.hosted, sdk.NewInt64Coin(bond, 2)))
@@ -67,4 +75,31 @@ func TestID73_TheHostingAccountOfATombstoneTakesNothing(t *testing.T) {
 	for _, denom := range []string{bond, settlement} {
 		require.ErrorIs(t, bank.SendCoins(s.ctx, strangerAddress, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(denom, 1))), identityv1.ErrIdentityDeleted, denom)
 	}
+}
+
+// ID-73: a hosting account, alive or a tombstone, sends no denomination other than the two; the foreign
+// coins that a module payout left there stay, and the two denominations go out as before.
+func TestID73_TheHostingAccountSendsNoForeignDenomination(t *testing.T) {
+	s := newHostingSetup(t)
+
+	bond, err := s.app.Keepers.Cosmos.Staking.BondDenom(s.ctx)
+	require.NoError(t, err)
+
+	bank := s.app.Keepers.Cosmos.Bank
+	foreign := sdk.NewInt64Coin("ufoo", 5)
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(foreign)))
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(bond, 3), sdk.NewInt64Coin(settlement, 3))))
+
+	require.ErrorIs(t, bank.SendCoins(s.ctx, s.hosted, strangerAddress, sdk.NewCoins(foreign)), identityv1.ErrDenomNotAccepted)
+	require.ErrorIs(t, bank.SendCoins(s.ctx, s.hosted, strangerAddress, sdk.NewCoins(foreign, sdk.NewInt64Coin(settlement, 1))), identityv1.ErrDenomNotAccepted)
+	require.NoError(t, bank.SendCoins(s.ctx, s.hosted, strangerAddress, sdk.NewCoins(sdk.NewInt64Coin(settlement, 1), sdk.NewInt64Coin(bond, 1))))
+
+	// The foreign coins block neither the deletion nor, after it, a payout of a module to the tombstone.
+	require.NoError(t, bank.SendCoins(s.ctx, s.hosted, strangerAddress, sdk.NewCoins(sdk.NewInt64Coin(settlement, 2), sdk.NewInt64Coin(bond, 2))))
+	require.NoError(t, s.delete())
+	require.ErrorIs(t, bank.SendCoins(s.ctx, s.hosted, strangerAddress, sdk.NewCoins(foreign)), identityv1.ErrDenomNotAccepted, "a tombstone too")
+
+	require.NoError(t, fund(s.ctx, s.app, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(settlement, 1), foreign)), "a payout of a module reaches a tombstone")
+	require.NoError(t, fund(s.ctx, s.app, strangerAddress, sdk.NewCoins(sdk.NewInt64Coin(settlement, 1))))
+	require.ErrorIs(t, bank.SendCoins(s.ctx, strangerAddress, s.hosted, sdk.NewCoins(sdk.NewInt64Coin(settlement, 1))), identityv1.ErrIdentityDeleted)
 }
