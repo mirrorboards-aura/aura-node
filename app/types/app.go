@@ -577,8 +577,9 @@ func (app *App) InitNormalKeepers(
 	// Budget is a holder of identities (ID-35) and of services (SV-52), and the hook of the deletion of
 	// both (ID-83, SV-54): an organization with a budget and a subject with gateways cannot be deleted,
 	// and a subject that is stopped or stale takes its attachment with it (BU-34). It reads
-	// settlement_denom of pricing (BU-5). The decorator ante and the post handler call its Charge
-	// (BU-31).
+	// settlement_denom of pricing (BU-5). The decorator ante plans the charges, the hook of the hosting
+	// exec measures the money around each inner message of a charged MsgHostingExec, and the post handler
+	// calls its Charge with the sum of the falls (BU-30, BU-31).
 	app.Keepers.Aura.Budget = newBudgetKeeper(app, cdc)
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Budget)
 	app.Keepers.Aura.Identity.AddIdentityDeleteHook(app.Keepers.Aura.Budget)
