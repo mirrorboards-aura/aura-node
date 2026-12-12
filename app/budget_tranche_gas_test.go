@@ -175,15 +175,27 @@ func (r *gasRig) messageGas(t *testing.T, msgs ...sdk.Msg) uint64 {
 func (r *gasRig) gasUsed(t *testing.T, key cryptotypes.PrivKey, granter sdk.AccAddress, msgs ...sdk.Msg) (uint64, error) {
 	t.Helper()
 
-	cfg := r.c.app.TxConfig()
+	info, _, err := r.c.app.SimDeliver(r.c.app.TxConfig().TxEncoder(), r.c.buildTx(t, key, granter, uact(gasFee), true, msgs...))
+
+	return info.GasUsed, err
+}
+
+// buildTx is the transaction of msgs of key in SIGN_MODE_DIRECT with fee, paid by granter when it is not nil
+// and by the signer otherwise, at the account number and sequence of the key in the state of c.ctx(). When
+// signed is true the key signs it; otherwise the signature is empty, as a client builds a transaction it only
+// simulates.
+func (c *spendChain) buildTx(t *testing.T, key cryptotypes.PrivKey, granter sdk.AccAddress, fee sdk.Coins, signed bool, msgs ...sdk.Msg) sdk.Tx {
+	t.Helper()
+
+	cfg := c.app.TxConfig()
 	addr := sdk.AccAddress(key.PubKey().Address())
-	account := r.c.app.Keepers.Cosmos.Acct.GetAccount(r.c.ctx(), addr)
+	account := c.app.Keepers.Cosmos.Acct.GetAccount(c.ctx(), addr)
 	require.NotNil(t, account)
 
 	builder := cfg.NewTxBuilder()
 	require.NoError(t, builder.SetMsgs(msgs...))
 	builder.SetGasLimit(gasLimitOfTx)
-	builder.SetFeeAmount(uact(gasFee))
+	builder.SetFeeAmount(fee)
 
 	if granter != nil {
 		builder.SetFeeGranter(granter)
@@ -194,14 +206,14 @@ func (r *gasRig) gasUsed(t *testing.T, key cryptotypes.PrivKey, granter sdk.AccA
 	// The first pass sets the public key and the mode, the second signs the bytes of the transaction.
 	sign(signing.SignatureV2{PubKey: key.PubKey(), Data: &signing.SingleSignatureData{SignMode: signing.SignMode_SIGN_MODE_DIRECT}, Sequence: account.GetSequence()})
 
-	data := authsigning.SignerData{Address: addr.String(), ChainID: "aura-1", AccountNumber: account.GetAccountNumber(), Sequence: account.GetSequence(), PubKey: key.PubKey()}
-	sig, err := clienttx.SignWithPrivKey(t.Context(), signing.SignMode_SIGN_MODE_DIRECT, data, builder, key, cfg, account.GetSequence())
-	require.NoError(t, err)
-	sign(sig)
+	if signed {
+		data := authsigning.SignerData{Address: addr.String(), ChainID: c.app.ChainID(), AccountNumber: account.GetAccountNumber(), Sequence: account.GetSequence(), PubKey: key.PubKey()}
+		sig, err := clienttx.SignWithPrivKey(t.Context(), signing.SignMode_SIGN_MODE_DIRECT, data, builder, key, cfg, account.GetSequence())
+		require.NoError(t, err)
+		sign(sig)
+	}
 
-	info, _, err := r.c.app.SimDeliver(cfg.TxEncoder(), builder.GetTx())
-
-	return info.GasUsed, err
+	return builder.GetTx()
 }
 
 // gasCase is one transaction of the table.
