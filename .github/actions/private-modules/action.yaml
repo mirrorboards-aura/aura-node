@@ -2,7 +2,8 @@
 name: private-modules
 description: >-
   Download the Go modules of the private mirrorboards-aura repositories with the organization's
-  read key, then remove the key from the runner before any build or test step runs.
+  read key, then remove the key from the runner before any build or test step runs. The download
+  works on copies of go.mod and go.sum, so the checkout stays clean for goreleaser release.
 inputs:
   ssh-key:
     description: Private SSH key with read access to the mirrorboards-aura repositories.
@@ -26,10 +27,12 @@ runs:
         set -euo pipefail
         key="$RUNNER_TEMP/aura-modules-key"
         hosts="$RUNNER_TEMP/aura-modules-known-hosts"
+        work="$RUNNER_TEMP/aura-modules-work"
         rewrite='url.git@github.com:mirrorboards-aura/.insteadOf'
         cleanup() {
           shred -u "$key" 2>/dev/null || rm -f "$key"
           rm -f "$hosts"
+          rm -rf "${work:?}"
           git config --global --unset-all "$rewrite" || true
         }
         trap cleanup EXIT
@@ -37,7 +40,10 @@ runs:
         echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$hosts"
         (umask 077 && printf '%s\n' "$AURA_MODULES_SSH_KEY" > "$key")
         unset AURA_MODULES_SSH_KEY
+        # `go mod download all` adds go.sum lines for the whole module graph: keep them out of the checkout.
+        mkdir -p "$work"
+        cp go.mod go.sum "$work"/
         git config --global "$rewrite" "https://github.com/mirrorboards-aura/"
         # all: also the go.mod files that `go list -m all` in make/init.mk needs offline later.
         GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile=$hosts -o StrictHostKeyChecking=yes" \
-          go mod download all
+          go -C "$work" mod download all
