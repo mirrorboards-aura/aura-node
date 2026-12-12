@@ -26,8 +26,8 @@ import (
 // organization may send through MsgHostingExec (ID-74): the messages of a tenant of the deployment
 // module, of leases, of the escrow deposit, of the swaps of bme and the transfer of x/bank. The
 // messages of providers and of governance of these modules are not on it, and neither are those of
-// x/cert, because the certificate of the account would outlive a sale of the organization. MsgDeclareReplica
-// (ID-74) joins it with the replication of xs3.
+// x/cert, because the certificate of the account would outlive a sale of the organization. The messages
+// of xs3 that the hosting account signs, MsgCreateBucket and MsgDeclareReplica, are on it (XS-59).
 func HostingMsgTypeURLs() []string {
 	return []string{
 		sdk.MsgTypeURL(&dvbeta.MsgCreateDeployment{}),
@@ -44,6 +44,7 @@ func HostingMsgTypeURLs() []string {
 		sdk.MsgTypeURL(&bmetypes.MsgBurnACT{}),
 		sdk.MsgTypeURL(&banktypes.MsgSend{}),
 		sdk.MsgTypeURL(&xs3v1.MsgCreateBucket{}),
+		sdk.MsgTypeURL(&xs3v1.MsgDeclareReplica{}),
 	}
 }
 
@@ -55,7 +56,7 @@ func HostingMsgTypeURLs() []string {
 // bid is not a deployment. Without these a grant without MsgSend (ID-80) would move funds out.
 // The other types of the list name no address but the signer: the deployments, groups and leases
 // carry the owner as their only signer, and MsgSend is what a grant allows or not. MsgCreateBucket
-// names no address but the signer either, and the keeper of xs3 checks that the signer is the hosting
+// and MsgDeclareReplica name no address but the signer either (the lease of a replica is checked by xs3), and the keeper of xs3 checks that the signer is the hosting
 // account of the organization of the identity_id (XS-59), so a signer of another account fails here
 // as the only signer that is not the hosting account.
 func CheckHostingMsg(account sdk.AccAddress, msg sdk.Msg) error {

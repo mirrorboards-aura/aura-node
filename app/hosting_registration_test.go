@@ -136,8 +136,9 @@ func TestHostingAccount_TheListIsRoutedAndClosed(t *testing.T) {
 	s := newHostingSetup(t)
 
 	list := apptypes.HostingMsgTypeURLs()
-	require.Len(t, list, 14)
+	require.Len(t, list, 15)
 	require.Contains(t, list, sdk.MsgTypeURL(&xs3v1.MsgCreateBucket{}))
+	require.Contains(t, list, sdk.MsgTypeURL(&xs3v1.MsgDeclareReplica{}))
 
 	for _, url := range list {
 		require.NotNil(t, s.app.MsgServiceRouter().HandlerByTypeURL(url), url)

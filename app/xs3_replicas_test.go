@@ -6,6 +6,7 @@ import (
 
 	sdkmath "cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
@@ -28,6 +29,8 @@ type replicaChain struct {
 	t        *testing.T
 	app      *aura.AuraApp
 	ctx      sdk.Context
+	owner    sdk.AccAddress
+	identity uint64
 	hosting  sdk.AccAddress
 	provider sdk.AccAddress
 	bucket   uint64
@@ -55,6 +58,7 @@ func newReplicaChain(t *testing.T) *replicaChain {
 	identity, err := ik.IdentityByName(ctx, "acme-corp")
 	require.NoError(t, err)
 
+	c.owner, c.identity = owner, identity.Id
 	c.hosting = ik.HostingAccount(identity.Id)
 
 	xs3Params, err := app.Keepers.Aura.Xs3.Params(ctx)
@@ -232,4 +236,33 @@ func TestXs3PaymentHook(t *testing.T) {
 
 	after := c.app.Keepers.Cosmos.Bank.GetBalance(c.ctx, c.hosting, "uact")
 	require.Equal(t, before.Amount.AddRaw(4_320_000), after.Amount, "the reserve is paid back (XS-59)")
+}
+
+// TestXs3DeclareReplicaThroughHostingExec covers ID-74 and XS-59: the owner of the organization declares
+// a replica with MsgHostingExec, which takes the reserve from the hosting account, and a signer that is
+// not the hosting account is a malformed inner message.
+func TestXs3DeclareReplicaThroughHostingExec(t *testing.T) {
+	c := newReplicaChain(t)
+	lease := c.lease(mv1.LeaseActive, nil, nil, 7*24*time.Hour)
+
+	exec := func(msg sdk.Msg) sdk.Msg {
+		packed, err := codectypes.NewAnyWithValue(msg)
+		require.NoError(t, err)
+
+		return &identityv1.MsgHostingExec{Signer: c.owner.String(), IdentityId: c.identity, Msgs: []*codectypes.Any{packed}}
+	}
+
+	declare := c.declare(lease).(*xs3v1.MsgDeclareReplica)
+
+	stranger := *declare
+	stranger.Signer = c.provider.String()
+	c.fails(exec(&stranger), identityv1.ErrInvalidHostingMsg)
+
+	c.send(exec(declare))
+	require.True(t, c.app.Keepers.Cosmos.Bank.GetBalance(c.ctx, c.hosting, "uact").Amount.IsZero(), "the reserve left the hosting account")
+	require.NoError(t, c.app.Keepers.Aura.Xs3.CheckInvariants(c.ctx))
+
+	gs, err := c.app.Keepers.Aura.Xs3.ExportGenesis(c.ctx)
+	require.NoError(t, err)
+	require.Len(t, gs.Replicas, 1)
 }
