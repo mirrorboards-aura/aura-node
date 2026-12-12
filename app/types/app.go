@@ -585,6 +585,13 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Service.AddServiceHolder(app.Keepers.Aura.Budget)
 	app.Keepers.Aura.Service.AddServiceDeleteHook(app.Keepers.Aura.Budget)
 
+	// A hosting account takes only settlement_denom and the staking denomination (ID-73). The restriction
+	// asks the identity keeper, so it joins the chain after the keepers it asks exist.
+	app.Keepers.Cosmos.Bank.AppendSendRestriction(NewHostingRestriction(
+		app.Keepers.Aura.Identity,
+		hostingDenominations{budget: app.Keepers.Aura.Budget, staking: app.Keepers.Cosmos.Staking},
+	).SendRestriction)
+
 	app.Keepers.Aura.Wasm = wkeeper.NewKeeper(
 		cdc,
 		app.keys[wtypes.StoreKey],

@@ -280,10 +280,11 @@ func NewApp(
 		GovKeeper:  app.Keepers.Cosmos.Gov,
 		HoldKeeper: app.Keepers.Aura.Hold,
 		Budget: BudgetSpending{
-			Authz:  app.Keepers.Cosmos.Authz,
-			Bank:   app.Keepers.Cosmos.Bank,
-			Funds:  app.Keepers.Aura.Identity,
-			Budget: app.Keepers.Aura.Budget,
+			Authz:   app.Keepers.Cosmos.Authz,
+			Bank:    app.Keepers.Cosmos.Bank,
+			Funds:   app.Keepers.Aura.Identity,
+			Budget:  app.Keepers.Aura.Budget,
+			Staking: app.Keepers.Cosmos.Staking,
 		},
 	}
 

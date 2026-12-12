@@ -30,9 +30,15 @@ type AuthzGrants interface {
 	GetAuthorization(ctx context.Context, grantee, granter sdk.AccAddress, msgType string) (authz.Authorization, *time.Time)
 }
 
-// Balances is the part of the bank keeper that measures the hosting account.
+// Balances is the part of the bank keeper that measures the hosting account: one balance of one
+// denomination, since the account holds only two (ID-73).
 type Balances interface {
-	GetAllBalances(ctx context.Context, addr sdk.AccAddress) sdk.Coins
+	GetBalance(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin
+}
+
+// BondDenom is the part of the staking keeper that names the second denomination of the hosting account.
+type BondDenom interface {
+	BondDenom(ctx context.Context) (string, error)
 }
 
 // OrganizationFunds is the part of the identity keeper that sums the money of the funds holders (ID-81).
@@ -49,14 +55,15 @@ type Charger interface {
 
 // BudgetSpending are the keepers of the decorator and the post handler of budget spending.
 type BudgetSpending struct {
-	Authz  AuthzGrants
-	Bank   Balances
-	Funds  OrganizationFunds
-	Budget Charger
+	Authz   AuthzGrants
+	Bank    Balances
+	Funds   OrganizationFunds
+	Budget  Charger
+	Staking BondDenom
 }
 
 func (s BudgetSpending) validate() error {
-	if s.Authz == nil || s.Bank == nil || s.Funds == nil || s.Budget == nil {
+	if s.Authz == nil || s.Bank == nil || s.Funds == nil || s.Budget == nil || s.Staking == nil {
 		return errorsmod.Wrap(sdkerrors.ErrLogic, "the keepers of budget spending are required for the ante builder")
 	}
 
@@ -303,15 +310,34 @@ func subjectOf(grant authz.Authorization) *budgetv1.Subject {
 	return subject
 }
 
-// moneyOf returns the balance of the hosting account of organization plus the money of its funds holders
-// (BU-30): the sum whose fall in a transaction is the spending of the organization.
+// moneyOf returns the balances of the hosting account of organization in the two denominations that it
+// accepts, settlement_denom and the staking denomination (ID-73), plus the money of its funds holders
+// (BU-30): the sum whose fall at a message is the spending of the organization. It reads two balances and
+// one entry for each funds holder, a constant number (ID-36).
 func (s BudgetSpending) moneyOf(ctx context.Context, organization uint64) (sdk.Coins, error) {
 	held, err := s.Funds.OrganizationFunds(ctx, organization)
 	if err != nil {
 		return nil, err
 	}
 
-	return s.Bank.GetAllBalances(ctx, identityv1.HostingAccountAddress(organization)).Add(held...), nil
+	settlement, err := s.Budget.SettlementDenom(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	bond, err := s.Staking.BondDenom(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	account := identityv1.HostingAccountAddress(organization)
+	money := sdk.NewCoins(s.Bank.GetBalance(ctx, account, settlement))
+
+	if bond != settlement {
+		money = money.Add(s.Bank.GetBalance(ctx, account, bond))
+	}
+
+	return money.Add(held...), nil
 }
 
 // BudgetMeasureHook is the HostingExecHook of budget spending (BU-30, BU-31): around each inner message of
