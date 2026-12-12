@@ -37,11 +37,11 @@ require (
 	github.com/grpc-ecosystem/grpc-gateway v1.16.0
 	github.com/hashicorp/golang-lru/v2 v2.0.7
 	github.com/ianlancetaylor/cgosymbolizer v0.0.0-20260903193033-d2f22a62e960
-	github.com/mirrorboards-aura/aura-chain-sdk/go v0.7.1-0.20261212085336-aa9359a8f84e
-	github.com/mirrorboards-aura/aura-chain-sdk/go/cli v0.4.2-0.20261212085336-aa9359a8f84e
-	github.com/mirrorboards-aura/aura-chain-sdk/go/sdl v0.4.7-0.20261212085336-aa9359a8f84e
-	github.com/mirrorboards-aura/aura-chain-sdk/testdata v0.0.11
-	github.com/mirrorboards-aura/aura-node-modules v0.0.0-20261212133001-517c1f60b9b8
+	github.com/mirrorboards-aura/aura-chain-sdk/go v0.7.1-0.20261212145406-837140281f8d
+	github.com/mirrorboards-aura/aura-chain-sdk/go/cli v0.4.2-0.20261212145406-837140281f8d
+	github.com/mirrorboards-aura/aura-chain-sdk/go/sdl v0.4.7-0.20261212145406-837140281f8d
+	github.com/mirrorboards-aura/aura-chain-sdk/testdata v0.0.16
+	github.com/mirrorboards-aura/aura-node-modules v0.0.0-20261212145916-6969db125cf4
 	github.com/mr-tron/base58 v1.2.0
 	github.com/pkg/errors v0.9.1
 	github.com/prometheus/client_golang v1.23.2
