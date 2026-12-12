@@ -682,6 +682,7 @@ func (app *App) SetupHooks() {
 
 	app.Keepers.Aura.Escrow.AddOnAccountClosedHook(hook.OnEscrowAccountClosed)
 	app.Keepers.Aura.Escrow.AddOnPaymentClosedHook(hook.OnEscrowPaymentClosed)
+	app.Keepers.Aura.Escrow.AddOnPaymentClosedHook(xs3PaymentHook(app.Keepers.Aura.Xs3))
 
 	app.Keepers.Aura.Epochs.SetHooks(epochstypes.NewMultiEpochHooks(
 		okeeper.EpochHooksFor(app.Keepers.Aura.Oracle),
