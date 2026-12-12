@@ -27,6 +27,7 @@ profiles:
             size: "128Mi"
             attributes:
               persistent: "true"
+              class: beta2
   placement:
     global:
       pricing:
