@@ -8,8 +8,10 @@ import (
 
 	pricingv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/pricing/v1"
 	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
+	xjobsv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xjobs/v1"
 	"github.com/mirrorboards-aura/aura-node-modules/pricing"
 	"github.com/mirrorboards-aura/aura-node-modules/xai"
+	"github.com/mirrorboards-aura/aura-node-modules/xjobs"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
 )
@@ -53,7 +55,24 @@ func (m invariantXaiModule) EndBlock(ctx context.Context) error {
 	return nil
 }
 
-// checkPricingInvariantsEveryBlock makes app check the pricing and xai invariants at the end of every
+// invariantXjobsModule is the xjobs module with an EndBlocker that checks the shape of its params. The
+// module has no EndBlocker of its own, so the check exists only in simulations.
+type invariantXjobsModule struct {
+	xjobs.AppModule
+
+	app *aura.AuraApp
+}
+
+// EndBlock fails the block when the xjobs store breaks an invariant.
+func (m invariantXjobsModule) EndBlock(ctx context.Context) error {
+	if err := m.app.Keepers.Aura.Xjobs.CheckInvariants(ctx); err != nil {
+		return fmt.Errorf("xjobs invariants at height %d: %w", sdk.UnwrapSDKContext(ctx).BlockHeight(), err)
+	}
+
+	return nil
+}
+
+// checkPricingInvariantsEveryBlock makes app check the pricing, xai and xjobs invariants at the end of every
 // block. It swaps the modules in the module manager, which FinalizeBlock reads on every block.
 func checkPricingInvariantsEveryBlock(app *aura.AuraApp) {
 	switch m := app.MM.Modules[pricingv1.ModuleName].(type) {
@@ -70,5 +89,13 @@ func checkPricingInvariantsEveryBlock(app *aura.AuraApp) {
 		app.MM.Modules[xaiv1.ModuleName] = invariantXaiModule{AppModule: m, app: app}
 	default:
 		panic(fmt.Sprintf("unexpected xai module %T", m))
+	}
+
+	switch m := app.MM.Modules[xjobsv1.ModuleName].(type) {
+	case invariantXjobsModule:
+	case xjobs.AppModule:
+		app.MM.Modules[xjobsv1.ModuleName] = invariantXjobsModule{AppModule: m, app: app}
+	default:
+		panic(fmt.Sprintf("unexpected xjobs module %T", m))
 	}
 }

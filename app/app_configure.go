@@ -30,6 +30,7 @@ import (
 	secretv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/secret/v1"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
+	xjobsv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xjobs/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 
 	budget "github.com/mirrorboards-aura/aura-node-modules/budget"
@@ -39,6 +40,7 @@ import (
 	secret "github.com/mirrorboards-aura/aura-node-modules/secret"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
 	xai "github.com/mirrorboards-aura/aura-node-modules/xai"
+	xjobs "github.com/mirrorboards-aura/aura-node-modules/xjobs"
 	xs3 "github.com/mirrorboards-aura/aura-node-modules/xs3"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
@@ -75,6 +77,7 @@ func auraModuleBasics() []module.AppModuleBasic {
 		xs3.AppModuleBasic{},
 		pricing.AppModuleBasic{},
 		xai.AppModuleBasic{},
+		xjobs.AppModuleBasic{},
 		budget.AppModuleBasic{},
 	}
 }
@@ -141,6 +144,10 @@ func orderInitGenesis(_ []string) []string {
 		// The params of xai depend on no other genesis; the price lists it validates are checked at
 		// the write of a list and not at the import (XA-8).
 		xaiv1.ModuleName,
+		// The params of xjobs depend on no other genesis; the price lists it validates are checked at
+		// the write of a list and not at the import (XJ-6, PR-8). It comes after pricing, as the
+		// validator it registers is used by it.
+		xjobsv1.ModuleName,
 		// After identity, service and pricing: InitGenesis checks that the organization of every budget
 		// and subject exists and reads settlement_denom (BU-40; budgets.typ "Stan").
 		budgetv1.ModuleName,

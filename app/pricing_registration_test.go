@@ -1,18 +1,24 @@
 package app_test
 
 import (
+	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
 
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	pricingv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/pricing/v1"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
+	xjobsv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xjobs/v1"
+	xjobsdata "github.com/mirrorboards-aura/aura-chain-sdk/testdata/xjobs"
 
 	aura "github.com/mirrorboards-aura/aura-node/app"
 )
@@ -124,7 +130,7 @@ func TestXaiKeeperValidatesTheMetersOfTheXaiKinds(t *testing.T) {
 	c := newPricingChain(t)
 	public := c.service("gateway", servicev1.KindXaiPublic)
 	confidential := c.service("private", servicev1.KindXaiConfidential)
-	xjobs := c.service("jobs", servicev1.KindXjobsPublic)
+	xmcp := c.service("tools", servicev1.KindXmcp)
 
 	const (
 		open = "qwen/qwen3-32b@fp8"
@@ -156,7 +162,7 @@ func TestXaiKeeperValidatesTheMetersOfTheXaiKinds(t *testing.T) {
 	requireReason(set(public, "xai/"+open+"/input", 1000), xaiv1.ReasonPerNotMillion)
 	requireReason(set(public, "xai/"+open+"/total", 1_000_000), xaiv1.ReasonMeterMalformed)
 
-	requireReason(set(xjobs, "xjobs/vcpu", 3600), pricingv1.ReasonKindWithoutValidator)
+	requireReason(set(xmcp, "xmcp/calls", 1), pricingv1.ReasonKindWithoutValidator)
 
 	list, err := c.app.Keepers.Aura.Pricing.PriceList(c.ctx, public)
 	require.NoError(t, err)
@@ -171,4 +177,110 @@ func TestXaiKindsAreThoseOfTheServiceModule(t *testing.T) {
 	require.Equal(t, servicev1.KindXaiPublic, xaiv1.KindPublic)
 	require.Equal(t, servicev1.KindXaiConfidential, xaiv1.KindConfidential)
 	require.Equal(t, servicev1.KindXobs, pricingv1.KindXobs)
+}
+
+// TestXjobsKeeperValidatesTheMetersOfTheXjobsKinds checks that the app registers the xjobs keeper as
+// the meter validator of xjobs-public and xjobs-confidential (PR-8, XJ-26) in the full application:
+// every case of the vectors of xjobs (FORMAT.md section 6, the copy in testdata/xjobs), with the GPU
+// kinds of the case sent as params by the authority, is accepted or refused with its reason and
+// message at a service of each kind, through MsgSetPriceList and so after the shape of the list. The
+// empty list is left out: it removes the price list (PR-2).
+func TestXjobsKeeperValidatesTheMetersOfTheXjobsKinds(t *testing.T) {
+	raw, err := xjobsdata.Read(xjobsdata.PriceListVectors)
+	require.NoError(t, err)
+
+	var file struct {
+		Cases []struct {
+			Name     string   `json:"name"`
+			GpuKinds []string `json:"gpu_kinds"`
+			Entries  []struct {
+				Meter string `json:"meter"`
+				Per   uint64 `json:"per"`
+				Price struct {
+					Denom  string `json:"denom"`
+					Amount string `json:"amount"`
+				} `json:"price"`
+			} `json:"entries"`
+			Result json.RawMessage `json:"result"`
+		} `json:"cases"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &file))
+	require.Len(t, file.Cases, 38)
+
+	c := newPricingChain(t)
+	services := map[string]uint64{
+		servicev1.KindXjobsPublic:       c.service("jobs", servicev1.KindXjobsPublic),
+		servicev1.KindXjobsConfidential: c.service("private-jobs", servicev1.KindXjobsConfidential),
+	}
+
+	starting, err := c.app.Keepers.Aura.Xjobs.Params(c.ctx)
+	require.NoError(t, err)
+	require.Equal(t, xjobsv1.DefaultParams(), starting, "the default genesis holds the starting params of XJ-6")
+
+	reasons := map[string]bool{}
+
+	for _, tc := range file.Cases {
+		var params xjobsv1.Params
+		for _, k := range tc.GpuKinds {
+			params.GpuKinds = append(params.GpuKinds, xjobsv1.GpuKind{Name: k})
+		}
+
+		require.NoError(t, c.send(&xjobsv1.MsgUpdateParams{Authority: c.app.Keepers.Aura.Xjobs.Authority(), Params: params}), tc.Name)
+
+		var items []pricingv1.PriceItem
+		for _, e := range tc.Entries {
+			items = append(items, pricingv1.PriceItem{Meter: e.Meter, Per: e.Per, Price: pricingv1.Price{Denom: e.Price.Denom, Amount: e.Price.Amount}})
+		}
+
+		if len(items) == 0 {
+			// An empty list is no price list: the chain removes the current one instead (PR-2) and never
+			// passes it to a validator, which the keeper test of the module checks.
+			continue
+		}
+
+		for kind, service := range services {
+			label := fmt.Sprintf("%s (%s)", tc.Name, kind)
+			err := c.send(&pricingv1.MsgSetPriceList{Signer: c.seller.String(), ServiceId: service, Items: items})
+
+			if string(tc.Result) == `"ok"` {
+				require.NoError(t, err, label)
+
+				continue
+			}
+
+			var want struct {
+				Reason  string `json:"reason"`
+				Message string `json:"message"`
+			}
+			require.NoError(t, json.Unmarshal(tc.Result, &want), label)
+			require.ErrorIs(t, err, pricingv1.ErrInvalidPriceList, label)
+			require.True(t, strings.HasPrefix(err.Error(), want.Message), "%s: got %q, want it to start with %q", label, err.Error(), want.Message)
+
+			reasons[want.Reason] = true
+		}
+	}
+
+	require.Len(t, reasons, 4)
+	require.NoError(t, c.app.Keepers.Aura.Pricing.CheckInvariants(c.ctx))
+	require.NoError(t, c.app.Keepers.Aura.Xjobs.CheckInvariants(c.ctx))
+}
+
+// TestXjobsMessageIsOnlyFromTheAuthority checks that the app wires governance as the authority of
+// the xjobs module: the message of another signer is ErrNotAllowed and leaves the params as they are.
+func TestXjobsMessageIsOnlyFromTheAuthority(t *testing.T) {
+	c := newPricingChain(t)
+
+	require.Equal(t, authtypes.NewModuleAddress(govtypes.ModuleName).String(), c.app.Keepers.Aura.Xjobs.Authority())
+	require.ErrorIs(t, c.send(&xjobsv1.MsgUpdateParams{Authority: c.seller.String(), Params: xjobsv1.Params{}}), xjobsv1.ErrNotAllowed)
+
+	params, err := c.app.Keepers.Aura.Xjobs.Params(c.ctx)
+	require.NoError(t, err)
+	require.Equal(t, xjobsv1.DefaultParams(), params)
+}
+
+// TestXjobsKindsAreThoseOfTheServiceModule checks that the app wires the xjobs validator for the two
+// kinds of the service module (SV-33).
+func TestXjobsKindsAreThoseOfTheServiceModule(t *testing.T) {
+	require.Equal(t, "xjobs-public", servicev1.KindXjobsPublic)
+	require.Equal(t, "xjobs-confidential", servicev1.KindXjobsConfidential)
 }

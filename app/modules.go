@@ -40,6 +40,7 @@ import (
 	secret "github.com/mirrorboards-aura/aura-node-modules/secret"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
 	xai "github.com/mirrorboards-aura/aura-node-modules/xai"
+	xjobs "github.com/mirrorboards-aura/aura-node-modules/xjobs"
 	xs3 "github.com/mirrorboards-aura/aura-node-modules/xs3"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
@@ -266,6 +267,7 @@ func appModules(
 			app.Keepers.Aura.Service,
 		),
 		xai.NewAppModule(app.Keepers.Aura.Xai),
+		xjobs.NewAppModule(app.Keepers.Aura.Xjobs),
 		budget.NewAppModule(
 			app.Keepers.Aura.Budget,
 			app.Keepers.Cosmos.Acct,
@@ -476,6 +478,7 @@ func appSimModules(
 			app.Keepers.Aura.Service,
 		),
 		xai.NewAppModule(app.Keepers.Aura.Xai),
+		xjobs.NewAppModule(app.Keepers.Aura.Xjobs),
 		budget.NewAppModule(
 			app.Keepers.Aura.Budget,
 			app.Keepers.Cosmos.Acct,

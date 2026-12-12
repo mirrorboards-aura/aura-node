@@ -80,6 +80,7 @@ import (
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	wtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/wasm/v1"
 	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
+	xjobsv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xjobs/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
@@ -92,6 +93,7 @@ import (
 	secretkeeper "github.com/mirrorboards-aura/aura-node-modules/secret/keeper"
 	servicekeeper "github.com/mirrorboards-aura/aura-node-modules/service/keeper"
 	xaikeeper "github.com/mirrorboards-aura/aura-node-modules/xai/keeper"
+	xjobskeeper "github.com/mirrorboards-aura/aura-node-modules/xjobs/keeper"
 	xs3keeper "github.com/mirrorboards-aura/aura-node-modules/xs3/keeper"
 	akeeper "github.com/mirrorboards-aura/aura-node/x/audit/keeper"
 	bmekeeper "github.com/mirrorboards-aura/aura-node/x/bme/keeper"
@@ -158,6 +160,7 @@ type AppKeepers struct {
 		Xs3        *xs3keeper.Keeper
 		Pricing    *pricingkeeper.Keeper
 		Xai        *xaikeeper.Keeper
+		Xjobs      *xjobskeeper.Keeper
 		Budget     *budgetkeeper.Keeper
 		Wasm       wkeeper.Keeper
 	}
@@ -569,11 +572,14 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Identity.AddTransferHook(app.Keepers.Aura.Xs3)
 	app.Keepers.Aura.Identity.AddFundsHolder(app.Keepers.Aura.Xs3)
 	// Pricing is a holder of services (PR-7, SV-52) and has the validator of the kind xobs itself; the
-	// xai module validates the meters of the two XAI kinds (PR-8).
+	// xai module validates the meters of the two XAI kinds and the xjobs module those of the two XJobs
+	// kinds (PR-8).
 	app.Keepers.Aura.Pricing = newPricingKeeper(app, cdc, authority.String())
 	app.Keepers.Aura.Service.AddServiceHolder(app.Keepers.Aura.Pricing)
 	app.Keepers.Aura.Xai = newXaiKeeper(app, cdc, authority.String())
 	app.Keepers.Aura.Pricing.AddMeterValidator([]string{servicev1.KindXaiPublic, servicev1.KindXaiConfidential}, app.Keepers.Aura.Xai)
+	app.Keepers.Aura.Xjobs = newXjobsKeeper(app, cdc, authority.String())
+	app.Keepers.Aura.Pricing.AddMeterValidator([]string{servicev1.KindXjobsPublic, servicev1.KindXjobsConfidential}, app.Keepers.Aura.Xjobs)
 	// Budget is a holder of identities (ID-35) and of services (SV-52), and the hook of the deletion of
 	// both (ID-83, SV-54): an organization with a budget and a subject with gateways cannot be deleted,
 	// and a subject that is stopped or stale takes its attachment with it (BU-34). It reads
@@ -751,6 +757,7 @@ func kvStoreKeys() []string {
 		xs3v1.StoreKey,
 		pricingv1.StoreKey,
 		xaiv1.StoreKey,
+		xjobsv1.StoreKey,
 		budgetv1.StoreKey,
 	}
 

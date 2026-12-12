@@ -58,6 +58,7 @@ import (
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
 	xaiv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xai/v1"
+	xjobsv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xjobs/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
@@ -431,6 +432,12 @@ func TestAppImportExport(t *testing.T) {
 		},
 		{
 			xaiv1.StoreKey,
+			appA,
+			appB,
+			[][]byte{},
+		},
+		{
+			xjobsv1.StoreKey,
 			appA,
 			appB,
 			[][]byte{},
