@@ -63,6 +63,8 @@ var (
 		{"service_not_found", servicev1.ErrServiceNotFound},
 		{"identity_not_found", identityv1.ErrIdentityNotFound},
 		{"identity_deleted", identityv1.ErrIdentityDeleted},
+		// The random genesis of x/bank disables the sending of some denominations.
+		{"send_disabled", banktypes.ErrSendDisabled},
 	}
 )
 
@@ -270,7 +272,9 @@ func (h hostingSim) direct(r *rand.Rand, _ *baseapp.BaseApp, ctx sdk.Context, ac
 		return simtypes.OperationMsg{}, nil, err
 	}
 
-	if _, err := h.deliver(r, ctx, org.account.PrivKey, msg); err != nil {
+	if _, err := h.deliver(r, ctx, org.account.PrivKey, msg); errorsmod.IsOf(err, banktypes.ErrSendDisabled) {
+		return h.noOp(name, "the sending of a denomination is disabled")
+	} else if err != nil {
 		return simtypes.OperationMsg{}, nil, fmt.Errorf("direct MsgHostingExec of identity %d: %w", org.id, err)
 	}
 
