@@ -17,9 +17,10 @@ import (
 )
 
 // The spending of a budget grant is measured by three parts that share the plan of a transaction (BU-30,
-// BU-31, ID-80): the ante decorator BudgetChargeDecorator reads the grants of the MsgHostingExec under a
-// MsgExec, refuses an ambiguous transaction and queues the organization and the subject of each charged
-// MsgHostingExec in the order in which the handler runs them; the hook BudgetMeasureHook, which the handler
+// BU-31, ID-80): the ante decorator MessageTreeDecorator rejects the messages of ID-67 inside another
+// message, reads the grants of the MsgHostingExec under a MsgExec, refuses an ambiguous transaction and
+// queues the organization and the subject of each charged MsgHostingExec in the order in which the
+// handler runs them; the hook BudgetMeasureHook, which the handler
 // of MsgHostingExec calls around each inner message, adds the fall of the money of the organization at that
 // message to the sum of its entry of the queue; the post handler charges the sums to the budget. The charge
 // is written in the same branch as the messages, so a spend above the limit reverts the whole transaction
@@ -99,27 +100,32 @@ func runOf(ctx context.Context) *chargeRun {
 	return run
 }
 
-// BudgetChargeDecorator is the ante decorator of BU-31: for each MsgHostingExec inside a MsgExec it
-// finds the nearest MsgExec above it whose grantee is not the granter (a self-execution authorizes
-// nothing), at any depth, reads that grant and remembers the organization, the subject of the grant
-// (the root when it has none, as GenericAuthorization has none) and the money of the organization; it
-// refuses with ErrAmbiguousCharge a transaction in which one organization has more than one
-// MsgExec{MsgHostingExec}, or one and a direct MsgHostingExec. A MsgHostingExec signed directly, or
-// only inside self-executions, is not measured (ID-80). It runs after the fee is taken, so the fee is
-// not a spend.
+// MessageTreeDecorator is the one ante decorator that walks the messages of a transaction and the messages
+// they carry, at any depth, with msgwalk (BU-31), in one pass:
 //
-// It is a decorator apart from DirectSignerDecorator (ID-67), though both walk the tree with msgwalk:
-// ID-67 reads no state and must refuse before the fee, the signatures and the gas of the transaction,
-// while this one must measure after the fee is taken and the sequence is set, so one decorator would
-// move one of the two checks and change the order of the errors and the gas of a refused transaction.
-type BudgetChargeDecorator struct {
+//   - ID-67: it rejects with identity ErrNotAllowed a message of the closed list inside another message:
+//     authz MsgExec, gov MsgSubmitProposal or MsgHostingExec. The module that handles such a message cannot
+//     tell that authz carried it, since MsgExec calls its handler with the granter as the signer, so the node
+//     does. A message of the list at the top of the transaction is signed by its key, and passes.
+//   - BU-30, BU-31: for each MsgHostingExec inside a MsgExec it finds the nearest MsgExec above it whose
+//     grantee is not the granter (a self-execution authorizes nothing), at any depth, reads that grant and
+//     queues the organization and the subject of the grant (the root when it has none, as
+//     GenericAuthorization has none). It refuses with ErrAmbiguousCharge a transaction in which one
+//     organization has more than one MsgExec{MsgHostingExec}, or one and a direct MsgHostingExec, or one and
+//     a MsgGrant or MsgRevoke of its active key, or a MsgHostingExec in the body of a proposal of x/gov. A
+//     MsgHostingExec signed directly, or only inside self-executions, is not charged (ID-80).
+//
+// It stands after the fee, the signatures and the sequence, so only a transaction with valid signatures
+// makes it read a grant, and the fee is not a spend. It measures nothing itself: BudgetMeasureHook measures
+// the money around each inner message.
+type MessageTreeDecorator struct {
 	registry codectypes.InterfaceRegistry
 	spending BudgetSpending
 }
 
-// NewBudgetChargeDecorator returns the decorator of BU-31.
-func NewBudgetChargeDecorator(registry codectypes.InterfaceRegistry, spending BudgetSpending) BudgetChargeDecorator {
-	return BudgetChargeDecorator{registry: registry, spending: spending}
+// NewMessageTreeDecorator returns the decorator of ID-67 and BU-31.
+func NewMessageTreeDecorator(registry codectypes.InterfaceRegistry, spending BudgetSpending) MessageTreeDecorator {
+	return MessageTreeDecorator{registry: registry, spending: spending}
 }
 
 // treeNode is a message of the walk: the frame of a MsgExec (nil for other messages), whether the message
@@ -139,7 +145,7 @@ type execFrame struct {
 }
 
 // AnteHandle plans the charges of the transaction and passes the plan on in the context.
-func (d BudgetChargeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool, next sdk.AnteHandler) (sdk.Context, error) {
+func (d MessageTreeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool, next sdk.AnteHandler) (sdk.Context, error) {
 	t := &txTree{
 		execs:    make(map[uint64]bool),
 		direct:   make(map[uint64]bool),
@@ -148,6 +154,10 @@ func (d BudgetChargeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate b
 	}
 
 	err := msgwalk.Walk(d.registry, tx.GetMsgs(), func(msg sdk.Msg, depth int) error {
+		if depth > 0 && mustBeSignedDirectly(msg) {
+			return identityv1.ErrNotAllowed.Wrapf("%s must be signed by its key, not sent inside another message (ID-67)", sdk.MsgTypeURL(msg))
+		}
+
 		node, err := d.nodeOf(msg)
 		if err != nil {
 			return err
@@ -214,7 +224,7 @@ func (t *txTree) refuseAmbiguity() error {
 }
 
 // nodeOf returns the node of a message: the frame of a MsgExec, and whether it is a proposal.
-func (d BudgetChargeDecorator) nodeOf(msg sdk.Msg) (treeNode, error) {
+func (d MessageTreeDecorator) nodeOf(msg sdk.Msg) (treeNode, error) {
 	_, proposal := msg.(*govv1.MsgSubmitProposal)
 
 	frame, err := d.frameOf(msg)
@@ -223,7 +233,7 @@ func (d BudgetChargeDecorator) nodeOf(msg sdk.Msg) (treeNode, error) {
 }
 
 // frameOf returns the frame of a MsgExec, nil for any other message.
-func (d BudgetChargeDecorator) frameOf(msg sdk.Msg) (*execFrame, error) {
+func (d MessageTreeDecorator) frameOf(msg sdk.Msg) (*execFrame, error) {
 	exec, ok := msg.(*authz.MsgExec)
 	if !ok {
 		return nil, nil
@@ -244,7 +254,7 @@ func (d BudgetChargeDecorator) frameOf(msg sdk.Msg) (*execFrame, error) {
 // not, and each charged one has its own entry of the queue. The charge goes to the subject of the grant
 // of the nearest MsgExec above whose grantee is not the granter, at any depth (BU-30); a MsgHostingExec
 // with no such MsgExec above it, only self-executions, is signed by its key and not charged (ID-80).
-func (d BudgetChargeDecorator) visitHosting(ctx sdk.Context, hosting *identityv1.MsgHostingExec, depth int, t *txTree) error {
+func (d MessageTreeDecorator) visitHosting(ctx sdk.Context, hosting *identityv1.MsgHostingExec, depth int, t *txTree) error {
 	if t.nodes[depth].inProposal {
 		return errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has a MsgHostingExec in the body of a proposal, which x/gov runs outside the post handler (BU-31)", hosting.IdentityId)
 	}

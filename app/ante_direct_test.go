@@ -1,7 +1,9 @@
 package app_test
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -115,6 +117,13 @@ func hostingOf(t *testing.T, msgs ...sdk.Msg) *identityv1.MsgHostingExec {
 	return &identityv1.MsgHostingExec{Signer: directAddr(2).String(), IdentityId: 1, Msgs: anys}
 }
 
+// noGrants is the authz keeper of a chain with no grants: the tests of ID-67 look at the list only.
+type noGrants struct{}
+
+func (noGrants) GetAuthorization(context.Context, sdk.AccAddress, sdk.AccAddress, string) (authz.Authorization, *time.Time) {
+	return nil, nil
+}
+
 func runDirect(t *testing.T, msgs ...sdk.Msg) (bool, error) {
 	t.Helper()
 
@@ -124,7 +133,7 @@ func runDirect(t *testing.T, msgs ...sdk.Msg) (bool, error) {
 		return ctx, nil
 	}
 
-	_, err := aura.NewDirectSignerDecorator(directRegistry()).AnteHandle(sdk.Context{}, directTx{msgs: msgs}, false, next)
+	_, err := aura.NewMessageTreeDecorator(directRegistry(), aura.BudgetSpending{Authz: noGrants{}}).AnteHandle(sdk.Context{}, directTx{msgs: msgs}, false, next)
 
 	return called, err
 }

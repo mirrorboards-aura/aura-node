@@ -67,7 +67,6 @@ func NewAnteHandler(options HandlerOptions) (sdk.AnteHandler, error) {
 		ante.NewTxTimeoutHeightDecorator(),
 		ante.NewValidateMemoDecorator(options.AccountKeeper),
 		sinkkeeper.NewDepositDecorator(),
-		NewDirectSignerDecorator(options.CDC.InterfaceRegistry()),
 		holdkeeper.NewFreezeDecorator(options.HoldKeeper, options.CDC),
 		ante.NewConsumeGasForTxSizeDecorator(options.AccountKeeper),
 		ante.NewDeductFeeDecorator(options.AccountKeeper, options.BankKeeper, options.FeegrantKeeper, nil),
@@ -76,8 +75,9 @@ func NewAnteHandler(options HandlerOptions) (sdk.AnteHandler, error) {
 		ante.NewSigGasConsumeDecorator(options.AccountKeeper, options.SigGasConsumer),
 		ante.NewSigVerificationDecorator(options.AccountKeeper, options.SignModeHandler, options.SigVerifyOptions...),
 		ante.NewIncrementSequenceDecorator(options.AccountKeeper),
-		// Last, after the fee is taken: it measures the money of the hosting accounts before the messages.
-		NewBudgetChargeDecorator(options.CDC.InterfaceRegistry(), options.Budget),
+		// Last, after the fee, the signatures and the sequence: ID-67 and the queue of budget charges, one
+		// walk of the messages (BU-31).
+		NewMessageTreeDecorator(options.CDC.InterfaceRegistry(), options.Budget),
 	}
 
 	return sdk.ChainAnteDecorators(anteDecorators...), nil
