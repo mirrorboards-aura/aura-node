@@ -36,6 +36,8 @@ const (
 	opWeightHostingDirect = 30
 	opWeightHostingGrant  = 40
 	opWeightHostingExec   = 120
+	// opWeightHostingAmbiguous is rare: its transaction is always refused.
+	opWeightHostingAmbiguous = 6
 
 	hostingRoute = "hosting-sim"
 
@@ -51,6 +53,7 @@ var (
 	hostingDirect    atomic.Int64
 	hostingGranted   atomic.Int64
 	hostingExecuted  atomic.Int64
+	hostingAmbiguous atomic.Int64
 	hostingCharged   atomic.Int64
 	hostingRefused   = map[string]*atomic.Int64{}
 	hostingRefusedOK = []struct {
@@ -87,8 +90,8 @@ func hostingReport() string {
 		refused = append(refused, fmt.Sprintf("%s=%d", e.name, n))
 	}
 
-	return fmt.Sprintf("hosting: funded=%d direct_exec=%d grants=%d exec_ok=%d budget_charged_events=%d refused=%d (%s)",
-		hostingFunded.Load(), hostingDirect.Load(), hostingGranted.Load(), hostingExecuted.Load(), hostingCharged.Load(), total, strings.Join(refused, " "))
+	return fmt.Sprintf("hosting: funded=%d direct_exec=%d grants=%d exec_ok=%d budget_charged_events=%d ambiguous_refused=%d refused=%d (%s)",
+		hostingFunded.Load(), hostingDirect.Load(), hostingGranted.Load(), hostingExecuted.Load(), hostingCharged.Load(), hostingAmbiguous.Load(), total, strings.Join(refused, " "))
 }
 
 // hostingOperations returns the weighted operations of the hosting account.
@@ -100,6 +103,7 @@ func hostingOperations(app *aura.AuraApp) []simtypes.WeightedOperation {
 		simulation.NewWeightedOperation(opWeightHostingDirect, h.direct),
 		simulation.NewWeightedOperation(opWeightHostingGrant, h.grant),
 		simulation.NewWeightedOperation(opWeightHostingExec, h.exec),
+		simulation.NewWeightedOperation(opWeightHostingAmbiguous, h.ambiguous),
 	}
 }
 
@@ -236,13 +240,13 @@ func hostingMsg(org hostingOrg, signer sdk.AccAddress, msgs []sdk.Msg) (*identit
 	return &identityv1.MsgHostingExec{Signer: signer.String(), IdentityId: org.id, Msgs: anys}, nil
 }
 
-// deliver signs msg with key and delivers it through the whole pipeline of the app. It returns the
-// result, or the error of the transaction.
-func (h hostingSim) deliver(r *rand.Rand, ctx sdk.Context, key cryptotypes.PrivKey, msg sdk.Msg) (*sdk.Result, error) {
+// deliver signs msgs with key and delivers them in one transaction through the whole pipeline of the
+// app. It returns the result, or the error of the transaction.
+func (h hostingSim) deliver(r *rand.Rand, ctx sdk.Context, key cryptotypes.PrivKey, msgs ...sdk.Msg) (*sdk.Result, error) {
 	address := sdk.AccAddress(key.PubKey().Address())
 	account := h.app.Keepers.Cosmos.Acct.GetAccount(ctx, address)
 
-	tx, err := simtestutil.GenSignedMockTx(r, h.app.TxConfig(), []sdk.Msg{msg}, sdk.Coins{}, 5_000_000, AppChainID,
+	tx, err := simtestutil.GenSignedMockTx(r, h.app.TxConfig(), msgs, sdk.Coins{}, 5_000_000, AppChainID,
 		[]uint64{account.GetAccountNumber()}, []uint64{account.GetSequence()}, key)
 	if err != nil {
 		return nil, err
@@ -357,20 +361,16 @@ func (h hostingSim) subject(r *rand.Rand, ctx sdk.Context, org hostingOrg) (*bud
 	return &budgetv1.Subject{Kind: budgetv1.SubjectKind_SUBJECT_KIND_SERVICE, Id: own[r.Intn(len(own))]}, nil
 }
 
-// exec spends through MsgExec of a grantee with MsgHostingExec of the granter, the one transaction the
-// budget measures (BU-30, BU-31). It picks a grant that exists, whose granter is the active key of an
-// organization of the simulation accounts and whose grantee is a simulation account. The spends are
-// drawn so that some exceed the budget; the transactions the chain refuses for a reason the specs name
-// are counted apart, any other refusal fails the simulation.
-func (h hostingSim) exec(r *rand.Rand, _ *baseapp.BaseApp, ctx sdk.Context, accs []simtypes.Account, _ string) (simtypes.OperationMsg, []simtypes.FutureOperation, error) {
-	const name = "hosting_exec_authz"
+// grantCandidate is a grant on MsgHostingExec whose granter is the active key of an organization of the
+// simulation accounts and whose grantee is a simulation account.
+type grantCandidate struct {
+	org     hostingOrg
+	grantee simtypes.Account
+}
 
-	type candidate struct {
-		org     hostingOrg
-		grantee simtypes.Account
-	}
-
-	var candidates []candidate
+// grants returns the grant candidates of the Authz keeper, in the order it iterates them.
+func (h hostingSim) grants(ctx sdk.Context, accs []simtypes.Account) []grantCandidate {
+	var candidates []grantCandidate
 
 	orgs := h.organizations(ctx, accs)
 
@@ -387,12 +387,25 @@ func (h hostingSim) exec(r *rand.Rand, _ *baseapp.BaseApp, ctx sdk.Context, accs
 
 		for _, org := range orgs {
 			if org.account.Address.Equals(granter) {
-				candidates = append(candidates, candidate{org, acc})
+				candidates = append(candidates, grantCandidate{org, acc})
 			}
 		}
 
 		return false
 	})
+
+	return candidates
+}
+
+// exec spends through MsgExec of a grantee with MsgHostingExec of the granter, the one transaction the
+// budget measures (BU-30, BU-31). It picks a grant that exists, whose granter is the active key of an
+// organization of the simulation accounts and whose grantee is a simulation account. The spends are
+// drawn so that some exceed the budget; the transactions the chain refuses for a reason the specs name
+// are counted apart, any other refusal fails the simulation.
+func (h hostingSim) exec(r *rand.Rand, _ *baseapp.BaseApp, ctx sdk.Context, accs []simtypes.Account, _ string) (simtypes.OperationMsg, []simtypes.FutureOperation, error) {
+	const name = "hosting_exec_authz"
+
+	candidates := h.grants(ctx, accs)
 
 	if len(candidates) == 0 {
 		return h.noOp(name, "no grant")
@@ -434,4 +447,44 @@ func (h hostingSim) exec(r *rand.Rand, _ *baseapp.BaseApp, ctx sdk.Context, accs
 	}
 
 	return simtypes.OperationMsg{}, nil, fmt.Errorf("MsgExec of %s with MsgHostingExec of identity %d: %w", c.grantee.Address, c.org.id, err)
+}
+
+// ambiguous sends two MsgExec{MsgHostingExec} of the same organization in one transaction, which the
+// decorator cannot attribute to one grant and refuses with ErrAmbiguousCharge (BU-31). Any other outcome,
+// the delivery included, fails the simulation.
+func (h hostingSim) ambiguous(r *rand.Rand, _ *baseapp.BaseApp, ctx sdk.Context, accs []simtypes.Account, _ string) (simtypes.OperationMsg, []simtypes.FutureOperation, error) {
+	const name = "hosting_exec_ambiguous"
+
+	candidates := h.grants(ctx, accs)
+	if len(candidates) == 0 {
+		return h.noOp(name, "no grant")
+	}
+
+	c := candidates[r.Intn(len(candidates))]
+
+	execs := make([]sdk.Msg, 2)
+
+	for i := range execs {
+		msgs := h.innerSends(r, ctx, c.org, accs)
+		if len(msgs) == 0 {
+			return h.noOp(name, "the hosting account holds nothing")
+		}
+
+		inner, err := hostingMsg(c.org, c.org.account.Address, msgs)
+		if err != nil {
+			return simtypes.OperationMsg{}, nil, err
+		}
+
+		exec := authz.NewMsgExec(c.grantee.Address, []sdk.Msg{inner})
+		execs[i] = &exec
+	}
+
+	_, err := h.deliver(r, ctx, c.grantee.PrivKey, execs...)
+	if !errorsmod.IsOf(err, budgetv1.ErrAmbiguousCharge) {
+		return simtypes.OperationMsg{}, nil, fmt.Errorf("two MsgExec{MsgHostingExec} of identity %d in one transaction: want %w, got %v", c.org.id, budgetv1.ErrAmbiguousCharge, err)
+	}
+
+	hostingAmbiguous.Add(1)
+
+	return simtypes.NoOpMsg(hostingRoute, name, "refused: ambiguous charge"), nil, nil
 }
