@@ -1,7 +1,6 @@
 # Aura - Decentralized Serverless Network
 
 ![tests](https://github.com/akash-network/node/workflows/tests/badge.svg)
-[![codecov](https://codecov.io/github/akash-network/node/coverage.svg?branch=main)](https://codecov.io/github/akash-network/node?branch=main)
 
 [![Go Report Card](https://goreportcard.com/badge/github.com/akash-network/node)](https://goreportcard.com/report/github.com/akash-network/node)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
