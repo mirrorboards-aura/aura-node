@@ -30,6 +30,11 @@ func New(dkeeper DeploymentKeeper, mkeeper MarketKeeper) Hooks {
 
 // OnEscrowAccountClosed closes the deployment of a closed or overdrawn escrow account. Accounts of
 // another scope, such as the account of a bid, belong to no deployment and are ignored.
+//
+// This departs from upstream Akash on purpose: upstream passes every account to
+// DeploymentIDFromEscrowID and returns its error, so the close of any bid account fails with "invalid
+// escrow id" and so does the MsgCreateLease that closes the losing bids, and a genesis export with a
+// closed bid account cannot be imported. Keep the scope check when merging upstream.
 func (h *hooks) OnEscrowAccountClosed(ctx sdk.Context, obj etypes.Account) error {
 	if obj.ID.Scope != escrowid.ScopeDeployment {
 		return nil

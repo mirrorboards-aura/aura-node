@@ -113,6 +113,19 @@ func TestOnEscrowAccountClosed_ClosesDeploymentOfDeploymentAccount(t *testing.T)
 	require.Contains(t, rec.calls, "CloseDeployment")
 }
 
+// An account of the deployment scope whose XID is no deployment id is an error of the chain, not an
+// account of another scope: the hook returns it and reaches no keeper.
+func TestOnEscrowAccountClosed_FailsOnDeploymentAccountWithBadXID(t *testing.T) {
+	id := testutil.Deployment(t).ID.ToEscrowAccountID()
+	id.XID = "not-a-deployment-id"
+
+	rec := &recorder{}
+	h := hooks.New(dkeeper{recorder: rec}, mkeeper{recorder: rec})
+
+	require.Error(t, h.OnEscrowAccountClosed(sdk.Context{}, closedAccount(id, etypes.StateClosed)))
+	require.Empty(t, rec.calls)
+}
+
 // A payment of a lease is the only payment scope; an id of another shape is ignored, not failed.
 func TestOnEscrowPaymentClosed_IgnoresUnknownPaymentID(t *testing.T) {
 	rec := &recorder{}

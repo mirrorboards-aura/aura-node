@@ -11,6 +11,7 @@ import (
 	escrowid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
 	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
 	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
+	escrowv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
 	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
@@ -45,6 +46,35 @@ func TestEscrowGenesis_ClosedAccountOfBidImports(t *testing.T) {
 		restored = aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(func(cdc codec.Codec) aura.GenesisState {
 			state := aura.GenesisStateWithValSet(cdc)
 			state[emodule.ModuleName] = cdc.MustMarshalJSON(exported)
+
+			return state
+		}))
+	})
+
+	account, err := restored.Keepers.Aura.Escrow.GetAccount(restored.NewContext(false), bid)
+	require.NoError(t, err)
+	require.Equal(t, etypes.StateClosed, account.State.State)
+}
+
+// A genesis state that holds a closed account of a bid built by hand, as a state of another chain or
+// of an older version would, imports the same way: no AccountClose runs, so only the hook of the
+// import itself decides.
+func TestEscrowGenesis_HandBuiltClosedAccountOfBidImports(t *testing.T) {
+	provider := sdk.AccAddress([]byte{9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9})
+	owner := sdk.AccAddress([]byte{8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8})
+	bid := escrowid.Account{Scope: escrowid.ScopeBid, XID: owner.String() + "/1/1/1/" + provider.String()}
+
+	genesis := &escrowv1.GenesisState{Accounts: []etypes.Account{{
+		ID:    bid,
+		State: etypes.AccountState{Owner: provider.String(), State: etypes.StateClosed, SettledAt: 1},
+	}}}
+	require.NoError(t, escrow.ValidateGenesis(genesis))
+
+	var restored *aura.AuraApp
+	require.NotPanics(t, func() {
+		restored = aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(func(cdc codec.Codec) aura.GenesisState {
+			state := aura.GenesisStateWithValSet(cdc)
+			state[emodule.ModuleName] = cdc.MustMarshalJSON(genesis)
 
 			return state
 		}))
