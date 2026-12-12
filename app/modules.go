@@ -37,10 +37,13 @@ import (
 	identity "github.com/mirrorboards-aura/aura-node-modules/identity"
 	policy "github.com/mirrorboards-aura/aura-node-modules/policy"
 	pricing "github.com/mirrorboards-aura/aura-node-modules/pricing"
+	pricingsim "github.com/mirrorboards-aura/aura-node-modules/pricing/simulation"
 	secret "github.com/mirrorboards-aura/aura-node-modules/secret"
 	service "github.com/mirrorboards-aura/aura-node-modules/service"
 	xai "github.com/mirrorboards-aura/aura-node-modules/xai"
+	xaisim "github.com/mirrorboards-aura/aura-node-modules/xai/simulation"
 	xjobs "github.com/mirrorboards-aura/aura-node-modules/xjobs"
+	xjobssim "github.com/mirrorboards-aura/aura-node-modules/xjobs/simulation"
 	xs3 "github.com/mirrorboards-aura/aura-node-modules/xs3"
 	"github.com/mirrorboards-aura/aura-node/x/audit"
 	"github.com/mirrorboards-aura/aura-node/x/bme"
@@ -265,6 +268,7 @@ func appModules(
 			app.Keepers.Cosmos.Bank,
 			app.Keepers.Aura.Identity,
 			app.Keepers.Aura.Service,
+			[]pricingsim.Kind{xaisim.NewKind(app.Keepers.Aura.Xai), xjobssim.NewKind(app.Keepers.Aura.Xjobs)},
 		),
 		xai.NewAppModule(app.Keepers.Aura.Xai),
 		xjobs.NewAppModule(app.Keepers.Aura.Xjobs),
@@ -476,6 +480,7 @@ func appSimModules(
 			app.Keepers.Cosmos.Bank,
 			app.Keepers.Aura.Identity,
 			app.Keepers.Aura.Service,
+			[]pricingsim.Kind{xaisim.NewKind(app.Keepers.Aura.Xai), xjobssim.NewKind(app.Keepers.Aura.Xjobs)},
 		),
 		xai.NewAppModule(app.Keepers.Aura.Xai),
 		xjobs.NewAppModule(app.Keepers.Aura.Xjobs),
