@@ -3,6 +3,7 @@ package app_test
 import (
 	"fmt"
 	"math/rand"
+	"strings"
 	"testing"
 	"time"
 
@@ -576,6 +577,30 @@ func TestBudgetSpend_TheNearestRealGrantNamesTheSubjectAtAnyDepth(t *testing.T) 
 	require.EqualValues(t, 400, c.used(root))
 	require.ErrorIs(t, c.deliver(c.grantee, c.exec(wrapped(101))), budgetv1.ErrBudgetExceeded)
 	require.EqualValues(t, 400, c.used(child))
+}
+
+// BU-31: a MsgGrant beside a charge, whose granter is the active key in upper case bech32, is the same
+// address, so the ambiguity is refused as for the lower case one.
+func TestBudgetSpend_AnUpperCaseGranterBesideAChargeIsAmbiguous(t *testing.T) {
+	c := newSpendChain(t)
+	agent := c.service(c.acme, "agent")
+	root, child := c.budgets(1_000, 50, agent)
+	subject := serviceSubject(agent)
+	grantee := sdk.AccAddress(c.grantee.PubKey().Address())
+
+	c.setHosted(c.acme, uact(5_000))
+	c.grant(c.acme, sendsMoney(nil))
+	require.NoError(t, fund(c.ctx(), c.app, c.acme.addr, uact(1)))
+
+	regrant, err := authz.NewMsgGrant(c.acme.addr, grantee, sendsMoney(&subject), nil)
+	require.NoError(t, err)
+
+	regrant.Granter = strings.ToUpper(regrant.Granter)
+
+	err = c.deliverSigned([]cryptotypes.PrivKey{c.grantee, c.acme.key}, c.exec(hostingExec(t, c.acme, c.send(c.acme, uact(600)))), regrant)
+	require.ErrorIs(t, err, budgetv1.ErrAmbiguousCharge)
+	require.Zero(t, c.used(root))
+	require.Zero(t, c.used(child))
 }
 
 // ID-80: a MsgHostingExec in a self MsgExec with no grant above it is signed by its key, like a direct

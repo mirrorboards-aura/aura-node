@@ -172,9 +172,9 @@ func (d MessageTreeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bo
 
 		switch m := msg.(type) {
 		case *authz.MsgGrant:
-			t.granters[m.Granter] = true
+			t.granters[addressKey(m.Granter)] = true
 		case *authz.MsgRevoke:
-			t.granters[m.Granter] = true
+			t.granters[addressKey(m.Granter)] = true
 		case *identityv1.MsgHostingExec:
 			return d.visitHosting(ctx, m, depth, t)
 		}
@@ -221,6 +221,18 @@ func (t *txTree) refuseAmbiguity() error {
 	}
 
 	return nil
+}
+
+// addressKey returns the key of a bech32 address in a set of addresses: the decoded address, so that
+// the same address in upper case, which authz accepts, is the same key. An address that does not decode
+// stays the text it is; its message is refused by ValidateBasic or by its handler (BU-31).
+func addressKey(bech32 string) string {
+	address, err := sdk.AccAddressFromBech32(bech32)
+	if err != nil {
+		return bech32
+	}
+
+	return address.String()
 }
 
 // nodeOf returns the node of a message: the frame of a MsgExec, and whether it is a proposal.
