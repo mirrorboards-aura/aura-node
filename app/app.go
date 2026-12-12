@@ -287,6 +287,8 @@ func NewApp(
 		},
 	}
 
+	app.Keepers.Aura.Identity.AddHostingExecHook(NewBudgetMeasureHook(anteOpts.Budget))
+
 	anteHandler, err := NewAnteHandler(anteOpts)
 	if err != nil {
 		panic(err)

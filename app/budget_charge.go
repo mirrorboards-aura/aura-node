@@ -16,12 +16,14 @@ import (
 	"github.com/mirrorboards-aura/aura-node/util/msgwalk"
 )
 
-// The spending of a budget grant is measured by two parts that share the plan of a transaction (BU-30,
-// BU-31, ID-80): the ante decorator BudgetChargeDecorator reads the grants of every MsgExec that carries
-// a MsgHostingExec, refuses an ambiguous transaction and measures the money of each organization before
-// the messages run; the post handler measures it again after them and charges the budget with the fall.
-// The charge is written in the same branch as the messages, so a spend above the limit reverts the whole
-// transaction with its messages.
+// The spending of a budget grant is measured by three parts that share the plan of a transaction (BU-30,
+// BU-31, ID-80): the ante decorator BudgetChargeDecorator reads the grants of the MsgHostingExec under a
+// MsgExec, refuses an ambiguous transaction and queues the organization and the subject of each charged
+// MsgHostingExec in the order in which the handler runs them; the hook BudgetMeasureHook, which the handler
+// of MsgHostingExec calls around each inner message, adds the fall of the money of the organization at that
+// message to the sum of its entry of the queue; the post handler charges the sums to the budget. The charge
+// is written in the same branch as the messages, so a spend above the limit reverts the whole transaction
+// with its messages. The state of the measure lives in the context of the transaction, in chargeRun.
 
 // AuthzGrants is the part of the authz keeper that the decorator reads.
 type AuthzGrants interface {
@@ -61,18 +63,34 @@ func (s BudgetSpending) validate() error {
 	return nil
 }
 
-// measured is an organization of a MsgExec{MsgHostingExec}: the subject whose path the spending charges
-// (nil for the root) and the money of the organization before the messages (BU-31).
+// measured is a charged MsgHostingExec: the organization, the subject whose path the spending charges
+// (nil for the root), the money of the organization before the message in progress and the sum of the
+// falls of its messages (BU-30, BU-31).
 type measured struct {
 	organization uint64
 	subject      *budgetv1.Subject
 	before       sdk.Coins
+	spent        sdk.Coins
 }
 
-// chargePlan is what the decorator hands to the post handler through the context of the transaction.
-type chargePlan []measured
+// chargeRun is the state of the measure of one transaction, which the decorator puts in its context: the
+// queue of the charged MsgHostingExec in the order of the walk, which is the order in which the messages
+// run, and the entry of the MsgHostingExec in progress. The context of a transaction is not shared, and
+// CheckTx, DeliverTx and a simulation each build their own.
+type chargeRun struct {
+	queue   []*measured
+	next    int
+	current *measured
+}
 
-type chargePlanKey struct{}
+type chargeRunKey struct{}
+
+// runOf returns the run of the transaction of ctx, nil when it has no charged MsgHostingExec.
+func runOf(ctx context.Context) *chargeRun {
+	run, _ := sdk.UnwrapSDKContext(ctx).Value(chargeRunKey{}).(*chargeRun)
+
+	return run
+}
 
 // BudgetChargeDecorator is the ante decorator of BU-31: for each MsgHostingExec inside a MsgExec it
 // finds the nearest MsgExec above it whose grantee is not the granter (a self-execution authorizes
@@ -155,11 +173,7 @@ func (d BudgetChargeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate b
 	}
 
 	if len(t.plan) > 0 {
-		if err := d.measure(ctx, t.plan); err != nil {
-			return ctx, err
-		}
-
-		ctx = ctx.WithValue(chargePlanKey{}, t.plan)
+		ctx = ctx.WithValue(chargeRunKey{}, &chargeRun{queue: t.plan})
 	}
 
 	return next(ctx, tx, simulate)
@@ -168,7 +182,7 @@ func (d BudgetChargeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate b
 // txTree is what the walk of one transaction collects.
 type txTree struct {
 	nodes    []treeNode        // nodes[d] is the message at depth d, the last of each depth
-	plan     chargePlan        // the charged MsgHostingExec, in the order of the walk
+	plan     []*measured       // the charged MsgHostingExec, in the order of the walk, one entry each
 	execs    map[uint64]bool   // organizations with a MsgExec{MsgHostingExec}
 	direct   map[uint64]bool   // organizations with a direct MsgHostingExec
 	signers  map[uint64]string // the active key of each organization of execs
@@ -218,10 +232,11 @@ func (d BudgetChargeDecorator) frameOf(msg sdk.Msg) (*execFrame, error) {
 
 // visitHosting plans the charge of a MsgHostingExec at depth. One in the body of a proposal of x/gov is
 // refused, since x/gov runs it in the EndBlocker, outside the post handler, so it cannot be measured. Only
-// a MsgHostingExec directly in a MsgExec counts for the ambiguity of an organization: one seen there
-// already is ambiguous. The charge goes to the subject of the grant of the nearest MsgExec above whose
-// grantee is not the granter, at any depth (BU-30); a MsgHostingExec with no such MsgExec above it, only
-// self-executions, is signed by its key and not charged (ID-80).
+// a MsgHostingExec directly in a MsgExec counts for the ambiguity of an organization once for each
+// MsgExec: a second MsgExec of the organization is ambiguous, a second MsgHostingExec in the same one is
+// not, and each charged one has its own entry of the queue. The charge goes to the subject of the grant
+// of the nearest MsgExec above whose grantee is not the granter, at any depth (BU-30); a MsgHostingExec
+// with no such MsgExec above it, only self-executions, is signed by its key and not charged (ID-80).
 func (d BudgetChargeDecorator) visitHosting(ctx sdk.Context, hosting *identityv1.MsgHostingExec, depth int, t *txTree) error {
 	if t.nodes[depth].inProposal {
 		return errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has a MsgHostingExec in the body of a proposal, which x/gov runs outside the post handler (BU-31)", hosting.IdentityId)
@@ -234,24 +249,25 @@ func (d BudgetChargeDecorator) visitHosting(ctx sdk.Context, hosting *identityv1
 	}
 
 	parent := t.nodes[depth-1].exec
-	if parent == nil || parent.seen[hosting.IdentityId] {
+	if parent == nil {
 		return nil
 	}
-
-	parent.seen[hosting.IdentityId] = true
-
-	if t.execs[hosting.IdentityId] {
-		return errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has more than one MsgExec{MsgHostingExec} (BU-31)", hosting.IdentityId)
-	}
-
-	t.execs[hosting.IdentityId] = true
 
 	granter, err := sdk.AccAddressFromBech32(hosting.Signer)
 	if err != nil {
 		return errorsmod.Wrapf(identityv1.ErrInvalidHostingMsg, "signer: %s", err)
 	}
 
-	t.signers[hosting.IdentityId] = granter.String()
+	if !parent.seen[hosting.IdentityId] {
+		parent.seen[hosting.IdentityId] = true
+
+		if t.execs[hosting.IdentityId] {
+			return errorsmod.Wrapf(budgetv1.ErrAmbiguousCharge, "organization %d has more than one MsgExec{MsgHostingExec} (BU-31)", hosting.IdentityId)
+		}
+
+		t.execs[hosting.IdentityId] = true
+		t.signers[hosting.IdentityId] = granter.String()
+	}
 
 	for i := depth - 1; i >= 0; i-- {
 		frame := t.nodes[i].exec
@@ -260,7 +276,7 @@ func (d BudgetChargeDecorator) visitHosting(ctx sdk.Context, hosting *identityv1
 		}
 
 		grant, _ := d.spending.Authz.GetAuthorization(ctx, frame.grantee, granter, identityv1.HostingExecTypeURL)
-		t.plan = append(t.plan, measured{organization: hosting.IdentityId, subject: subjectOf(grant)})
+		t.plan = append(t.plan, &measured{organization: hosting.IdentityId, subject: subjectOf(grant)})
 
 		return nil
 	}
@@ -287,20 +303,6 @@ func subjectOf(grant authz.Authorization) *budgetv1.Subject {
 	return subject
 }
 
-// measure sets the money of each organization of the plan before the messages.
-func (d BudgetChargeDecorator) measure(ctx sdk.Context, plan chargePlan) error {
-	for i := range plan {
-		money, err := d.spending.moneyOf(ctx, plan[i].organization)
-		if err != nil {
-			return err
-		}
-
-		plan[i].before = money
-	}
-
-	return nil
-}
-
 // moneyOf returns the balance of the hosting account of organization plus the money of its funds holders
 // (BU-30): the sum whose fall in a transaction is the spending of the organization.
 func (s BudgetSpending) moneyOf(ctx context.Context, organization uint64) (sdk.Coins, error) {
@@ -312,16 +314,77 @@ func (s BudgetSpending) moneyOf(ctx context.Context, organization uint64) (sdk.C
 	return s.Bank.GetAllBalances(ctx, identityv1.HostingAccountAddress(organization)).Add(held...), nil
 }
 
-// NewBudgetPostHandler returns the post handler of BU-31. After the messages it measures the money of
-// each organization of the plan again. A fall in a denomination other than settlement_denom fails with
-// ErrUnbudgetedSpend, a fall in settlement_denom is charged to the path of the subject with Charge, which
-// fails with ErrBudgetExceeded when the path has no room and with ErrSubjectNotInOrganization when the
-// subject is foreign. An error reverts the messages of the transaction. Nothing is measured when the
+// BudgetMeasureHook is the HostingExecHook of budget spending (BU-30, BU-31): around each inner message of
+// a charged MsgHostingExec it measures the money of the organization and adds the fall to the entry of
+// the queue of the transaction. A MsgHostingExec that is not the next of the queue is not charged (ID-80):
+// signed directly or only inside self-executions, so it adds nothing.
+type BudgetMeasureHook struct {
+	spending BudgetSpending
+}
+
+// NewBudgetMeasureHook returns the hook of the measure of budget spending.
+func NewBudgetMeasureHook(spending BudgetSpending) BudgetMeasureHook {
+	return BudgetMeasureHook{spending: spending}
+}
+
+// BeforeHostingMsg takes the next entry of the queue when the message is the first of a MsgHostingExec of
+// its organization, and measures the money of the organization.
+func (h BudgetMeasureHook) BeforeHostingMsg(ctx context.Context, id uint64, index int) error {
+	run := runOf(ctx)
+	if run == nil {
+		return nil
+	}
+
+	if index == 0 {
+		run.current = nil
+
+		if run.next < len(run.queue) && run.queue[run.next].organization == id {
+			run.current = run.queue[run.next]
+			run.next++
+		}
+	}
+
+	if run.current == nil {
+		return nil
+	}
+
+	money, err := h.spending.moneyOf(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	run.current.before = money
+
+	return nil
+}
+
+// AfterHostingMsg adds the fall of the money of the organization at the message to the sum of its entry.
+func (h BudgetMeasureHook) AfterHostingMsg(ctx context.Context, id uint64, _ int) error {
+	run := runOf(ctx)
+	if run == nil || run.current == nil {
+		return nil
+	}
+
+	after, err := h.spending.moneyOf(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	run.current.spent = run.current.spent.Add(fallOf(run.current.before, after)...)
+
+	return nil
+}
+
+// NewBudgetPostHandler returns the post handler of BU-31. It sums, for each organization, the falls that
+// the hook measured at its messages. A fall in a denomination other than settlement_denom fails with
+// ErrUnbudgetedSpend, the fall in settlement_denom is charged to the path of the subject with Charge,
+// which fails with ErrBudgetExceeded when the path has no room and with ErrSubjectNotInOrganization when
+// the subject is foreign. An error reverts the messages of the transaction. Nothing is charged when the
 // messages failed, since the transaction reverts anyway.
 func NewBudgetPostHandler(spending BudgetSpending) sdk.PostHandler {
 	return func(ctx sdk.Context, _ sdk.Tx, _ bool, success bool) (sdk.Context, error) {
-		plan, _ := ctx.Value(chargePlanKey{}).(chargePlan)
-		if !success || len(plan) == 0 {
+		run := runOf(ctx)
+		if !success || run == nil {
 			return ctx, nil
 		}
 
@@ -330,22 +393,17 @@ func NewBudgetPostHandler(spending BudgetSpending) sdk.PostHandler {
 			return ctx, err
 		}
 
-		for _, entry := range plan {
-			after, err := spending.moneyOf(ctx, entry.organization)
-			if err != nil {
-				return ctx, err
-			}
-
-			fall := fallOf(entry.before, after)
-
-			for _, coin := range fall {
+		for _, entry := range run.queue {
+			for _, coin := range entry.spent {
 				if coin.Denom != settlement {
 					return ctx, errorsmod.Wrapf(budgetv1.ErrUnbudgetedSpend, "organization %d spent %s (BU-30)", entry.organization, coin)
 				}
 			}
+		}
 
-			if amount := fall.AmountOf(settlement); amount.IsPositive() {
-				if err := spending.Budget.Charge(ctx, entry.organization, entry.subject, sdk.NewCoin(settlement, amount)); err != nil {
+		for _, total := range sumPerOrganization(run.queue) {
+			if amount := total.spent.AmountOf(settlement); amount.IsPositive() {
+				if err := spending.Budget.Charge(ctx, total.organization, total.subject, sdk.NewCoin(settlement, amount)); err != nil {
 					return ctx, err
 				}
 			}
@@ -353,6 +411,27 @@ func NewBudgetPostHandler(spending BudgetSpending) sdk.PostHandler {
 
 		return ctx, nil
 	}
+}
+
+// sumPerOrganization adds the spending of the entries of one organization, in the order of its first
+// entry. The entries of an organization share one subject (BU-31).
+func sumPerOrganization(queue []*measured) []measured {
+	var totals []measured
+
+	index := make(map[uint64]int)
+
+	for _, entry := range queue {
+		i, ok := index[entry.organization]
+		if !ok {
+			i = len(totals)
+			index[entry.organization] = i
+			totals = append(totals, measured{organization: entry.organization, subject: entry.subject})
+		}
+
+		totals[i].spent = totals[i].spent.Add(entry.spent...)
+	}
+
+	return totals
 }
 
 // fallOf returns, for each denomination, how much less after holds than before.

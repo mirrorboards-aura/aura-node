@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"math/rand"
 	"testing"
 	"time"
@@ -18,9 +19,16 @@ import (
 	govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 	"github.com/stretchr/testify/require"
 
+	sdkmath "cosmossdk.io/math"
+
 	budgetv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/budget/v1"
+	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
+	dtypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	escrowid "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/id/v1"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	servicev1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/service/v1"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
@@ -672,5 +680,88 @@ func TestBudgetSpend_AMsgHostingExecInAProposalIsRefused(t *testing.T) {
 		proposal, err := govv1.NewMsgSubmitProposal([]sdk.Msg{body}, deposit, proposer.String(), "", "t", "s", false)
 		require.NoError(t, err)
 		require.ErrorIs(t, c.deliver(c.grantee, proposal), budgetv1.ErrAmbiguousCharge, name)
+	}
+}
+
+// BU-30: the spending is measured for each inner message, so a refund of an escrow in one message does
+// not offset the withdrawal of another: the net fall of the transaction is 0, yet the send is charged and
+// refused by the limit of the root.
+func TestBudgetSpend_ARefundDoesNotOffsetASendInAnotherMessage(t *testing.T) {
+	c := newSpendChain(t)
+	c.mustHandle(&budgetv1.MsgSetBudget{Signer: c.acme.addr.String(), Rules: []budgetv1.Rule{{Kind: budgetv1.RuleKind_RULE_KIND_TOTAL, Amount: sdk.NewInt64Coin(settlement, 1)}}, Gateways: []uint64{99}})
+	c.setHosted(c.acme, uact(1_000))
+
+	// The active key funded the escrow of a deployment of the hosting account directly, so its close refunds
+	// the 1000 uact to the account.
+	did := dv1.DeploymentID{Owner: c.acme.hosted.String(), DSeq: 7}
+	require.NoError(t, c.app.Keepers.Aura.Deployment.Create(c.ctx(), dv1.Deployment{ID: did, State: dv1.DeploymentActive}, nil))
+	eid := escrowid.Account{Scope: escrowid.ScopeDeployment, XID: fmt.Sprintf("%s/%d", c.acme.hosted, 7)}
+	require.NoError(t, c.app.Keepers.Aura.Escrow.AccountCreate(c.ctx(), eid, c.acme.hosted, []etypes.Depositor{{
+		Owner: c.acme.hosted.String(), Height: c.ctx().BlockHeight(), Source: deposit.SourceBalance, Balance: sdk.NewDecCoinFromCoin(sdk.NewCoin(settlement, sdkmath.NewInt(1_000))),
+	}}))
+	require.Zero(t, c.balance(c.acme.hosted, settlement))
+
+	c.grant(c.acme, &identityv1.HostingExecAuthorization{MsgTypeUrls: []string{sdk.MsgTypeURL(&dtypes.MsgCloseDeployment{}), sdk.MsgTypeURL(&banktypes.MsgSend{})}})
+
+	err := c.deliver(c.grantee, c.exec(hostingExec(t, c.acme, &dtypes.MsgCloseDeployment{ID: did}, c.send(c.acme, uact(1_000)))))
+	require.ErrorIs(t, err, budgetv1.ErrBudgetExceeded)
+	require.Zero(t, c.balance(c.to, settlement), "the transaction reverted")
+	require.Zero(t, c.used(1))
+}
+
+// BU-31: the queue of the decorator and the MsgHostingExec that the handler runs are in the same order, so
+// each spend lands on its organization, whatever the order and the nesting of the MsgExec and also with a
+// MsgHostingExec that is not charged running first.
+func TestBudgetSpend_TheQueueFollowsTheOrderOfExecution(t *testing.T) {
+	c := newSpendChain(t)
+	c.budgets(1_000, 50, c.service(c.acme, "agent")) // budgets 1 and 2
+
+	other := c.organization("other-corp")
+	c.mustHandle(&budgetv1.MsgSetBudget{Signer: other.addr.String(), Rules: []budgetv1.Rule{{Kind: budgetv1.RuleKind_RULE_KIND_TOTAL, Amount: sdk.NewInt64Coin(settlement, 1_000)}}, Gateways: []uint64{99}})
+
+	const acmeRoot, otherRoot = 1, 3
+
+	c.grant(c.acme, sendsMoney(nil))
+	c.grant(other, sendsMoney(nil))
+	require.NoError(t, fund(c.ctx(), c.app, other.addr, uact(1)))
+
+	second := newKey("second")
+	secondAddr := sdk.AccAddress(second.PubKey().Address())
+	first := sdk.AccAddress(c.grantee.PubKey().Address())
+	generic := authz.NewGenericAuthorization(sdk.MsgTypeURL(&authz.MsgExec{}))
+	require.NoError(t, fund(c.ctx(), c.app, secondAddr, uact(1)))
+	require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), first, secondAddr, generic, nil))
+	require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), secondAddr, c.acme.addr, sendsMoney(nil), nil))
+	require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), secondAddr, other.addr, sendsMoney(nil), nil))
+
+	acme := func(n int64) sdk.Msg { return hostingExec(t, c.acme, c.send(c.acme, uact(n))) }
+	others := func(n int64) sdk.Msg { return hostingExec(t, other, c.send(other, uact(n))) }
+
+	c.setHosted(c.acme, uact(5_000))
+	c.setHosted(other, uact(5_000))
+
+	cases := map[string]struct {
+		keys []cryptotypes.PrivKey
+		msgs []sdk.Msg
+	}{
+		"acme first":          {[]cryptotypes.PrivKey{c.grantee}, []sdk.Msg{c.exec(acme(100)), c.exec(others(50))}},
+		"other first":         {[]cryptotypes.PrivKey{c.grantee}, []sdk.Msg{c.exec(others(50)), c.exec(acme(100))}},
+		"nested, other first": {[]cryptotypes.PrivKey{c.grantee}, []sdk.Msg{c.exec(execAs(secondAddr, others(50)), execAs(secondAddr, acme(100)))}},
+		"a self-execution that is not charged first": {
+			[]cryptotypes.PrivKey{other.key, c.grantee},
+			[]sdk.Msg{execAs(other.addr, others(50)), c.exec(acme(100))},
+		},
+	}
+	for name, tc := range cases {
+		before := [2]int64{c.used(acmeRoot), c.used(otherRoot)}
+		require.NoError(t, c.deliverSigned(tc.keys, tc.msgs...), name)
+
+		expectOther := int64(50)
+		if name == "a self-execution that is not charged first" {
+			expectOther = 0 // signed by its key, not charged (ID-80)
+		}
+
+		require.Equal(t, before[0]+100, c.used(acmeRoot), name)
+		require.Equal(t, before[1]+expectOther, c.used(otherRoot), name)
 	}
 }
