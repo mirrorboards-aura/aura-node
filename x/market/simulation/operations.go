@@ -83,13 +83,13 @@ func SimulateMsgCreateBid(ks keepers.Keepers) simtypes.Operation {
 		// Get random order
 		order := orders[testsim.RandIdx(r, len(orders)-1)]
 
-		providers := getProviders(ctx, ks)
+		providers := providersMatching(ctx, ks, order, getProviders(ctx, ks))
 
 		if len(providers) == 0 {
-			return simtypes.NoOpMsg(mv1.ModuleName, (&mtypes.MsgCreateBid{}).Type(), "no providers found"), nil, nil
+			return simtypes.NoOpMsg(mv1.ModuleName, (&mtypes.MsgCreateBid{}).Type(), "no provider matches the order"), nil, nil
 		}
 
-		// Get random deployment
+		// Get random provider
 		provider := providers[testsim.RandIdx(r, len(providers)-1)]
 
 		ownerAddr, convertErr := sdk.AccAddressFromBech32(provider.Owner)
@@ -147,9 +147,7 @@ func SimulateMsgCreateBid(ks keepers.Keepers) simtypes.Operation {
 		switch {
 		case err == nil:
 			return simtypes.NewOperationMsg(msg, true, ""), nil, nil
-		case errors.Is(err, mv1.ErrBidExists),
-			// The providers that the replicas of xs3 register have the capabilities of XS-12 only.
-			errors.Is(err, mv1.ErrAttributeMismatch), errors.Is(err, mv1.ErrCapabilitiesMismatch):
+		case errors.Is(err, mv1.ErrBidExists):
 			return simtypes.NewOperationMsg(msg, false, ""), nil, nil
 		default:
 			return simtypes.NoOpMsg(mv1.ModuleName, msg.Type(), "unable to deliver mock tx"), nil, err
