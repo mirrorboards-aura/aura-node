@@ -1,7 +1,9 @@
 name: release-operators
 
+# Called only by tests.yaml, after every test job is green, on the matching
+# tag. There is deliberately no trigger of its own.
 on:
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

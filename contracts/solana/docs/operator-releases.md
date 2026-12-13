@@ -38,7 +38,7 @@ signing process per key; a warm standby is safe but wasteful
 ## Docker Compose
 
 Install Docker Engine and Compose v2.24 or later. Choose an available version
-from [node releases](https://github.com/akash-network/node/releases).
+from [node releases](https://github.com/mirrorboards-aura/aura-node/releases).
 
 ### Reporter
 
@@ -54,7 +54,7 @@ TypeScript reporter can use any directory.
 VERSION=0.2.0
 mkdir -p "$HOME/akt-reporter-go"
 cd "$HOME/akt-reporter-go"
-BASE=https://github.com/akash-network/node/releases/download/reporter%2Fv$VERSION
+BASE=https://github.com/mirrorboards-aura/aura-node/releases/download/reporter%2Fv$VERSION
 curl -fLO "$BASE/akt-reporter-compose.yaml"
 curl -fLO "$BASE/akt-reporter.env.example"
 curl -fLO "$BASE/reporter.env.example"
@@ -145,7 +145,7 @@ removed. Compose gives the reporter 60 seconds to stop, which covers its
 VERSION=0.1.0
 mkdir -p "$HOME/akt-relayer"
 cd "$HOME/akt-relayer"
-BASE=https://github.com/akash-network/node/releases/download/relayer%2Fv$VERSION
+BASE=https://github.com/mirrorboards-aura/aura-node/releases/download/relayer%2Fv$VERSION
 curl -fLO "$BASE/akt-relayer-compose.yaml"
 curl -fLO "$BASE/akt-relayer.env.example"
 curl -fLO "$BASE/akt-relayer-config.example.json"
@@ -246,7 +246,7 @@ is for development: its builds lack the `os` keyring backend):
 
 ```bash
 VERSION=0.2.0
-BASE=https://github.com/akash-network/node/releases/download/reporter%2Fv$VERSION
+BASE=https://github.com/mirrorboards-aura/aura-node/releases/download/reporter%2Fv$VERSION
 ASSET=akt-reporter_${VERSION}_linux_amd64.tar.gz
 curl -fLO "$BASE/$ASSET"
 curl -fLO "$BASE/akt-reporter_${VERSION}_checksums.txt"
@@ -270,7 +270,7 @@ Python 3, CA certificates and libstdc++6. Python supplies the process lock:
 
 ```bash
 VERSION=0.1.0
-BASE=https://github.com/akash-network/node/releases/download/relayer%2Fv$VERSION
+BASE=https://github.com/mirrorboards-aura/aura-node/releases/download/relayer%2Fv$VERSION
 ASSET=akt-relayer_${VERSION}_linux_amd64.tar.gz
 curl -fLO "$BASE/$ASSET"
 curl -fLO "$BASE/akt-relayer_${VERSION}_checksums.txt"
@@ -308,7 +308,9 @@ TypeScript reporter is different; see the [migration guide](reporter-migration.m
 
 Merging the PR does not publish images. Tag and release each service separately.
 
-**Reporter.** The `release-reporter` workflow runs on `reporter/v*` tags. It
+**Reporter.** The `release-reporter` workflow has no trigger of its own: the
+`tests` workflow calls it after every test job is green, when `tests` is
+dispatched on a `reporter/v*` tag. It
 verifies that the tag names a commit on `main` with no published release, runs the
 reporter tests, builds a GoReleaser snapshot and smoke-tests the image, then
 publishes the archives and checksums, the Compose file and examples, and the
@@ -320,16 +322,11 @@ Reporter releases never become node's latest release. Tag the reviewed commit:
 git fetch origin main --tags
 git tag -s reporter/v0.2.0 origin/main -m 'akt-reporter v0.2.0'
 git push origin reporter/v0.2.0
+gh workflow run tests.yaml --ref reporter/v0.2.0
 ```
 
-For `reporter/v0.2.0-rc0` only, `akash-network/node` uses an exact branch-tip
-check in place of main ancestry. The tag commit, checkout HEAD and
-`refs/remotes/origin/jc/reporter-go` must match. Push the reviewed, signed
-`jc/reporter-go` branch first and keep its tip fixed through the release.
-All other reporter tags retain the main-ancestry requirement; this exception
-does not apply in other repositories. Finish local release verification
-before pushing the tag: the workflow pushes the image before creating the
-GitHub draft.
+Finish local release verification before dispatching the tests: the workflow
+pushes the image before creating the GitHub draft.
 
 A tag ending in `-rc.1`, for example `reporter/v0.2.0-rc.1`, produces a
 prerelease; use this until the deployment is qualified. For the first image
@@ -354,9 +351,11 @@ and exercises the extracted package and Docker Compose mounts before publishing.
 git fetch origin main --tags
 git tag -s relayer/v0.1.0 origin/main -m 'akt-relayer v0.1.0'
 git push origin relayer/v0.1.0
+gh workflow run tests.yaml --ref relayer/v0.1.0
 ```
 
-Pushing the tag automatically starts the workflow. It verifies that the commit
+Pushing the tag starts nothing. The `tests` workflow, dispatched on the tag,
+calls `release-operators` after every test job is green. It verifies that the commit
 is on `main`, prepares the [pinned SDK](sdk-integration.md), runs the checks
 above, then publishes the download, Compose files and
 `ghcr.io/mirrorboards-aura/akt-relayer:VERSION` image. The relayer package includes the

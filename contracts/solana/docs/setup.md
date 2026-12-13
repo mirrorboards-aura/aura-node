@@ -4,7 +4,7 @@ This page prepares a development workspace and test networks. Production
 operators should start with [production deployment](production-deployment.md)
 and [service installation](deploy-services.md).
 
-This workspace is `contracts/solana` in the [Aura node repository](https://github.com/akash-network/node).
+This workspace is `contracts/solana` in the [Aura node repository](https://github.com/mirrorboards-aura/aura-node).
 Aura uses its existing root Makefile, direnv environment and `go.mod` pins.
 Solana programs use Anchor and Cargo. The verifier is a pinned commit of
 [akash-network/ibc-contracts](https://github.com/akash-network/ibc-contracts/tree/0da3165d8428a1b7792cc17551ecd1d3985761e6).

@@ -5,12 +5,17 @@ defaults:
   run:
     shell: bash
 
+# Called only by tests.yaml, after every test job is green, on the matching
+# tag. There is deliberately no trigger of its own.
 on:
-  workflow_dispatch:
+  workflow_call:
 
 jobs:
   publish:
     runs-on: core-e2e
+    permissions:
+      contents: write
+      packages: write
     steps:
       - name: Cleanup build folder
         run: |

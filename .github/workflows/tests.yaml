@@ -10,7 +10,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A release started from a tag must not be cancelled by a second dispatch.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   build-bins:
@@ -169,21 +170,59 @@ jobs:
           while read upgrade; do
               ./script/semver.sh validate "$upgrade"
           done <<< $(find "$dir" ! -path "$dir" -maxdepth 1 -type d -exec basename {} \;)
-  dispatch-release:
-    runs-on: ubuntu-latest
+  # The three release workflows have no trigger of their own: they are
+  # reusable (workflow_call) and run only from here, after every job above is
+  # green, each on its own tag shape. A dispatch of this workflow on any other
+  # ref releases nothing. The permissions below are the ceiling for their jobs.
+  # No secret is passed to them yet: none of them fetches the private Go
+  # modules or SDK, so none can build until that is added.
+  release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs:
       - build-bins
       - tests
       - coverage
+      - reporter
       - lint-go
       - lint-shell
+      - solana-build-conventions
       - sims
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - name: trigger release process
-        uses: benc-uk/workflow-dispatch@d004979be141727c7a17c28f603e2facc40d0855 # v1.3.3
-        with:
-          workflow: release.yaml
+      - network-upgrade-names
+    uses: ./.github/workflows/release.yaml
+    permissions:
+      contents: write
+      packages: write
+
+  release-operators:
+    if: startsWith(github.ref, 'refs/tags/relayer/v')
+    needs:
+      - build-bins
+      - tests
+      - coverage
+      - reporter
+      - lint-go
+      - lint-shell
+      - solana-build-conventions
+      - sims
+      - network-upgrade-names
+    uses: ./.github/workflows/release-operators.yaml
+    permissions:
+      contents: write
+      packages: write
+
+  release-reporter:
+    if: startsWith(github.ref, 'refs/tags/reporter/v')
+    needs:
+      - build-bins
+      - tests
+      - coverage
+      - reporter
+      - lint-go
+      - lint-shell
+      - solana-build-conventions
+      - sims
+      - network-upgrade-names
+    uses: ./.github/workflows/release-reporter.yaml
+    permissions:
+      contents: write
+      packages: write
