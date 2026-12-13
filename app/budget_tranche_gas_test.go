@@ -36,10 +36,10 @@ const (
 // gasShape is the state of the path that a measurement runs in.
 type gasShape struct {
 	name     string
-	depth    int  // budgets on the path of the subject, 1 to 4 (BU-11)
-	gateways int  // gateways on the attachment, 1 to 16 (BU-13)
-	rules    int  // own rules of the root, so counters per budget, 1 to 4 (BU-8, BU-10)
-	fullFeeG bool // the feegrant has a spend limit and an expiry, so each use writes it
+	depth    uint64 // budgets on the path of the subject, 1 to 4 (BU-11)
+	gateways int    // gateways on the attachment, 1 to 16 (BU-13)
+	rules    int    // own rules of the root, so counters per budget, 1 to 4 (BU-8, BU-10)
+	fullFeeG bool   // the feegrant has a spend limit and an expiry, so each use writes it
 }
 
 var (
@@ -75,26 +75,7 @@ func newGasRig(t *testing.T, shape gasShape, open, expiring bool) *gasRig {
 
 	// The path: a root with `rules` own rules, and shape.depth-1 descendants that take the whole share, so
 	// every budget of the path has `rules` counters.
-	signer := c.acme.addr.String()
-	all := []budgetv1.Rule{
-		{Kind: budgetv1.RuleKind_RULE_KIND_TOTAL, Amount: sdk.NewInt64Coin(settlement, 1_000_000_000_000)},
-		{Kind: budgetv1.RuleKind_RULE_KIND_RECURRING, Period: budgetv1.Period_PERIOD_DAY, Amount: sdk.NewInt64Coin(settlement, 1_000_000_000_000)},
-		{Kind: budgetv1.RuleKind_RULE_KIND_RECURRING, Period: budgetv1.Period_PERIOD_WEEK, Amount: sdk.NewInt64Coin(settlement, 1_000_000_000_000)},
-		{Kind: budgetv1.RuleKind_RULE_KIND_RECURRING, Period: budgetv1.Period_PERIOD_MONTH, Amount: sdk.NewInt64Coin(settlement, 1_000_000_000_000)},
-	}
-
-	c.mustHandle(&budgetv1.MsgSetBudget{Signer: signer, Rules: all[:shape.rules], Gateways: []uint64{r.gateway}})
-
-	for i := 1; i < shape.depth; i++ {
-		c.mustHandle(&budgetv1.MsgCreateBudget{Signer: signer, ParentId: uint64(i), Share: 100})
-	}
-
-	gateways := make([]uint64, 0, shape.gateways)
-	for i := 0; i < shape.gateways-1; i++ {
-		gateways = append(gateways, 1000+uint64(i))
-	}
-
-	c.mustHandle(&budgetv1.MsgAttach{Signer: signer, Subject: r.subject, BudgetId: uint64(shape.depth), Gateways: append(gateways, r.gateway)})
+	c.budgetPath(c.acme, shape, r.subject, r.gateway)
 
 	// The grants: the service key acts for the active key of the provider on the two messages of tranches.
 	for _, msg := range []sdk.Msg{&budgetv1.MsgDrawBudget{}, &budgetv1.MsgSettleTranche{}} {

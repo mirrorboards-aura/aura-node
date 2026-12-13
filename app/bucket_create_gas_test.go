@@ -2,26 +2,20 @@ package app_test
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	storetypes "cosmossdk.io/store/types"
-	"cosmossdk.io/x/feegrant"
 	abci "github.com/cometbft/cometbft/abci/types"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/aura/names"
-	budgetv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/budget/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
-
-	apptypes "github.com/mirrorboards-aura/aura-node/app/types"
 )
 
 // The gas of MsgHostingExec{MsgCreateBucket} (ID-74, XS-59), the transaction of `x s3 mb` that follows the swap
@@ -29,56 +23,70 @@ import (
 // gives that assumption its measurement. Each row runs twice on one fresh app: simulated as x simulates (an
 // empty signature and a fee of one unit, BaseApp.Simulate on the committed state, the path of the Simulate
 // query) and delivered signed in the block after an empty one (BaseApp.SimDeliver). The state is what the swap left: the
-// hosting account holds AKT for the deposits of the default params and the minted ACT, and the signer, which
-// signed the swap, has its public key on its account and the sequence 1. The test prints the table and fails
-// when a row reaches its limit, the heaviest measured gas times 1.5 rounded up to full 10 000 (gasLimitOf).
+// hosting account holds AKT for the deposits of the default params and the minted ACT, and the active key of the
+// organization, which signed the swap, has its public key on its account and the sequence 1. The test prints the
+// table and fails when a row reaches its limit, the heaviest measured gas times 1.5 rounded up to full 10 000
+// (gasLimitOf).
 
 // bucketGasCase is one row of the table.
 type bucketGasCase struct {
 	row string
-	// heavy is the heaviest bucket that `x s3 mb` can ask for: of an identity in the space of the organization
-	// with a label of the longest length, with a name of the longest length (ID-25; the address of XS-5 still
-	// fits), custody platform, which stores the epoch, and min_copies 2, as the second bucket of that identity.
+	// heavy is the heaviest bucket that `x s3 mb` can ask for: of the heaviest identity (newHeaviestIdentity: an
+	// organization with a name of the longest length and an owned identity in its space with a label of the longest
+	// length and its own active key, both with an encryption key), with a name of the longest length (ID-25; the
+	// address of XS-5 still fits), custody platform, which stores the epoch, and min_copies 2, as the second bucket
+	// of that identity.
 	heavy bool
 	// delegated sends MsgHostingExec inside MsgExec of a delegated key whose HostingExecAuthorization lists every
-	// type of ID-74 and names a budget subject, with the fee from a feegrant with a spend limit, as x grants
-	// them (X-29, X-30). The hook of BU-30 measures the money of the organization around the message; the
-	// deposit stays in the funds of the organization (ID-81), so nothing is charged. Otherwise the active key
-	// signs and pays.
+	// type of ID-74 and names a service of the organization as the budget subject, which is attached to the deepest
+	// budget of the heaviest budget path (delegateHosting) whose counters have been charged before, with the fee
+	// from a feegrant with a spend limit and no expiration, as x grants them (X-29, X-30). The hook of BU-30
+	// measures the money of the organization around the message; the deposit stays in the funds of the
+	// organization (ID-81), so nothing is charged. Otherwise the active key signs and pays.
 	delegated bool
 }
 
 var bucketGasCases = []bucketGasCase{
-	{row: "T  typical: bucket of the organization, active key signs and pays"},
-	{row: "H  heaviest of x s3 mb: identity in the space, 32-char label and name, 2 copies, its second bucket", heavy: true},
-	{row: "G  H inside MsgExec of a delegated key, grant of ID-74 with a subject, feegrant", heavy: true, delegated: true},
+	{row: "T  typical: bucket of acme-corp, active key signs and pays"},
+	{row: "H  heaviest identity (30-char organization, owned, encryption keys), 32-char name, 2 copies, 2nd bucket", heavy: true},
+	{row: "G  H inside MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant", heavy: true, delegated: true},
 }
 
 // bucketGasLimits are the limits of the rows, from the heaviest measured gas of each (gasLimitOf). A row without
 // a limit fails the test, so a new row needs its limit.
 var bucketGasLimits = map[string]uint64{
-	"T  typical: bucket of the organization, active key signs and pays":                                  160_000,
-	"H  heaviest of x s3 mb: identity in the space, 32-char label and name, 2 copies, its second bucket": 170_000,
-	"G  H inside MsgExec of a delegated key, grant of ID-74 with a subject, feegrant":                    230_000,
+	"T  typical: bucket of acme-corp, active key signs and pays":                                                     160_000,
+	"H  heaviest identity (30-char organization, owned, encryption keys), 32-char name, 2 copies, 2nd bucket":        170_000,
+	"G  H inside MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant": 250_000,
 }
 
 // bucketGasName is a typical name of a bucket of `x s3 mb`.
 const bucketGasName = "docs"
 
-// bucketRig is an app with acme-corp in the state that the swap left, and the transaction of the row.
+// bucketRig is an app with the organization of the row (acme-corp, or the organization of the heaviest identity) in
+// the state that the swap left, and the transaction of the row.
 type bucketRig struct {
 	c       *spendChain
 	key     cryptotypes.PrivKey // the signer of the transaction
 	granter sdk.AccAddress      // the fee granter, nil when the signer pays
 	msg     sdk.Msg             // the one message of the transaction
+	check   func()              // the checks of the state after the delivery, nil when there are none
 }
 
 func newBucketRig(t *testing.T, tc bucketGasCase) *bucketRig {
 	t.Helper()
 
+	require.True(t, tc.heavy || !tc.delegated, "a delegated row needs the heaviest identity")
+
 	c := newSpendChain(t)
 	ctx := c.ctx()
-	acme := c.acme
+	org, identity := c.acme, c.acme.id
+	owned := heaviestIdentity{}
+
+	if tc.heavy {
+		owned = newHeaviestIdentity(c)
+		org, identity = owned.org, owned.id
+	}
 
 	params, err := c.app.Keepers.Aura.Xs3.Params(ctx)
 	require.NoError(t, err)
@@ -86,56 +94,40 @@ func newBucketRig(t *testing.T, tc bucketGasCase) *bucketRig {
 
 	// What the swap left: AKT for two deposits and change, and the minted ACT.
 	deposits := params.BucketDeposit.Amount.MulRaw(2).AddRaw(4_000_000)
-	require.NoError(t, fund(ctx, c.app, acme.hosted, sdk.NewCoins(sdk.NewCoin(sdkutil.DenomUakt, deposits), sdk.NewInt64Coin(sdkutil.DenomUact, 25_000_000))))
-	require.NoError(t, fund(ctx, c.app, acme.addr, uact(1_000)))
+	require.NoError(t, fund(ctx, c.app, org.hosted, sdk.NewCoins(sdk.NewCoin(sdkutil.DenomUakt, deposits), sdk.NewInt64Coin(sdkutil.DenomUact, 25_000_000))))
+	require.NoError(t, fund(ctx, c.app, org.addr, uact(1_000)))
 
 	bucket := func(identity uint64, name string, copies uint32) *xs3v1.MsgCreateBucket {
 		return &xs3v1.MsgCreateBucket{
-			Signer: acme.hosted.String(), IdentityId: identity, Name: name, Custody: identityv1.Custody_CUSTODY_PLATFORM,
+			Signer: org.hosted.String(), IdentityId: identity, Name: name, Custody: identityv1.Custody_CUSTODY_PLATFORM,
 			XRequireTee: &xs3v1.MsgCreateBucket_RequireTee{RequireTee: true}, MinCopies: copies,
 		}
 	}
 
-	measured := bucket(acme.id, bucketGasName, 1)
-	identity := acme.id
+	measured := bucket(identity, bucketGasName, 1)
 
 	if tc.heavy {
-		create := &identityv1.MsgCreateOwnedIdentity{Signer: acme.addr.String(), Label: strings.Repeat("s", names.MaxLabelLength)}
-		created, err := c.app.MsgServiceRouter().Handler(create)(ctx, create)
-		require.NoError(t, err)
-
-		var owned identityv1.MsgCreateOwnedIdentityResponse
-		require.NoError(t, c.app.AppCodec().Unmarshal(created.MsgResponses[0].Value, &owned))
-
-		identity = owned.IdentityId
-		c.mustHandle(hostingExec(t, acme, bucket(identity, bucketGasName, 1)))
+		c.mustHandle(hostingExec(t, org, bucket(identity, bucketGasName, 1)))
 		measured = bucket(identity, strings.Repeat("a", names.MaxLabelLength), 2)
 	}
 
-	r := &bucketRig{c: c, key: acme.key, msg: hostingExec(t, acme, measured)}
+	r := &bucketRig{c: c, key: org.key, msg: hostingExec(t, org, measured)}
 
 	if tc.delegated {
-		delegated := newKey("delegated")
-		grantee := sdk.AccAddress(delegated.PubKey().Address())
-		require.NoError(t, fund(ctx, c.app, grantee, uact(1)))
+		d := c.delegateHosting(owned)
+		r.key, r.granter, r.msg = d.key, d.granter, d.exec(r.msg)
 
-		types := slices.Sorted(slices.Values(apptypes.HostingMsgTypeURLs()))
-		subject := &budgetv1.Subject{Kind: budgetv1.SubjectKind_SUBJECT_KIND_IDENTITY, Id: identity}
-		require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(ctx, grantee, acme.addr, &identityv1.HostingExecAuthorization{MsgTypeUrls: types, BudgetSubject: subject}, nil))
-
-		allowance, err := feegrant.NewAllowedMsgAllowance(&feegrant.BasicAllowance{SpendLimit: uact(1_000)}, []string{sdk.MsgTypeURL(&authz.MsgExec{})})
-		require.NoError(t, err)
-		require.NoError(t, c.app.Keepers.Cosmos.FeeGrant.GrantAllowance(ctx, acme.addr, grantee, allowance))
-
-		exec := authz.NewMsgExec(grantee, []sdk.Msg{r.msg})
-		r.key, r.granter, r.msg = delegated, acme.addr, &exec
+		// The deposit of a bucket is in AKT and stays in the funds of the organization: nothing is charged.
+		r.check = func() { require.EqualValues(t, d.primed, c.used(d.budget), "nothing is charged to the budget") }
 	}
 
-	// The signer signed the swap: its public key is on its account, and its sequence is 1.
+	// The active key of the organization signed the swap, which goes only directly (BU-30): its public key is on
+	// its account, and its sequence is 1. In row G the delegated key may sign for the first time, so its account
+	// has no public key yet and the ante handler writes it, the heavier case.
 	accounts := c.app.Keepers.Cosmos.Acct
-	account := accounts.GetAccount(ctx, sdk.AccAddress(r.key.PubKey().Address()))
+	account := accounts.GetAccount(ctx, org.addr)
 	require.NotNil(t, account)
-	require.NoError(t, account.SetPubKey(r.key.PubKey()))
+	require.NoError(t, account.SetPubKey(org.key.PubKey()))
 	require.NoError(t, account.SetSequence(1))
 	accounts.SetAccount(ctx, account)
 
@@ -201,7 +193,7 @@ func (r *bucketRig) simulatedAndDelivered(t *testing.T) (simulated, delivered ui
 func TestBucketCreateGas_Table(t *testing.T) {
 	var table strings.Builder
 
-	fmt.Fprintf(&table, "\n%-100s %9s %9s %9s %9s\n", "case", "simulated", "delivered", "message", "limit")
+	fmt.Fprintf(&table, "\n%-110s %9s %9s %9s %9s\n", "case", "simulated", "delivered", "message", "limit")
 
 	type result struct{ simulated, delivered uint64 }
 
@@ -212,8 +204,12 @@ func TestBucketCreateGas_Table(t *testing.T) {
 		msg := r.messageGas(t)
 		simulated, delivered := r.simulatedAndDelivered(t)
 
+		if r.check != nil {
+			r.check()
+		}
+
 		results[tc.row] = result{simulated, delivered}
-		fmt.Fprintf(&table, "%-100s %9d %9d %9d %9d\n", tc.row, simulated, delivered, msg, gasLimitOf(max(simulated, delivered)))
+		fmt.Fprintf(&table, "%-110s %9d %9d %9d %9d\n", tc.row, simulated, delivered, msg, gasLimitOf(max(simulated, delivered)))
 	}
 
 	t.Log(table.String())

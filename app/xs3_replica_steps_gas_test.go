@@ -6,9 +6,12 @@ import (
 	"testing"
 
 	sdkmath "cosmossdk.io/math"
+	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mirrorboards-aura/aura-chain-sdk/go/aura/names"
 	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
@@ -24,16 +27,28 @@ import (
 
 // The gas of the replica steps of `x s3 mb` that follow the creation of the bucket (XS-8, XS-9, XS-12, XS-59,
 // ID-74): the deployments of the replicas, their leases, the closing of a deployment whose chosen provider did
-// not bid, the
-// declaration of the replicas and the setting of the primary. They run after earlier transactions of the same
-// command, so x cannot simulate them at plan time and assumes a gas per step; the test gives that assumption its
-// measurements. As in the test of the bucket (bucket_create_gas_test.go) each row runs on a fresh app, in the
-// state that the earlier steps left, which is made with the handlers of the messages: the transaction is
-// simulated as x simulates and delivered signed in the block after an empty one. Every inner message is in one
-// MsgHostingExec of
-// acme-corp signed by its active key, which pays the fee; only the setting of the primary is a plain
-// transaction of the manager of the bucket. A row fails when its gas reaches its limit, the heaviest measured
-// gas times 1.5 rounded up to full 10 000 (gasLimitOf).
+// not bid, the declaration of the replicas and the setting of the primary. They run after earlier transactions
+// of the same command, so x cannot simulate them at plan time and assumes a gas per step; the test gives that
+// assumption its measurements. As in the test of the bucket (bucket_create_gas_test.go) each row runs on a fresh
+// app, in the state that the earlier steps left, which is made with the handlers of the messages: the
+// transaction is simulated as x simulates and delivered signed in the block after an empty one. The bucket is
+// the heaviest that `x s3 mb` can ask for (newHeaviestIdentity): of an owned identity with its own active key,
+// the manager, and a label of 32 characters, in the space of an organization with a name of 30 characters, the
+// longest for which the address of a bucket with a name of 32 characters fits; both identities have an
+// encryption key. The bucket has custody platform, require_tee and min_copies 1 (min_copies and that the bucket
+// is the first of its identity do not change the gas of these handlers). The deployments have the dseq of x at a
+// height of two years of blocks. Every step is measured directly and inside MsgExec of the acting key. Directly,
+// the inner messages are in one MsgHostingExec of the organization signed by its active key, which pays the
+// fee; only the setting of the primary is a plain MsgUpdateBucket of the manager, which signs it itself. Inside
+// MsgExec, steps 1 to 4 are sent by a delegated key with a HostingExecAuthorization of the organization whose
+// budget subject is a service of the owned identity, attached to the deepest budget of the heaviest budget path
+// whose counters have been charged before (delegateHosting), and the fee from a feegrant of the active key; step
+// 5 is sent by a delegated key with a GenericAuthorization from the manager and the fee from a feegrant of the
+// manager (XS-41). The groups are priced at the maximum of x (replicaMaxPrice) and the bids carry the resources
+// offer that aura-provider sends. Block heights, balances and account numbers are those of a fresh test chain;
+// on a running network these fields are a few bytes longer, a few thousand gas on the heaviest rows (under 1 %),
+// which the margin of 1.5 covers. A row fails when its gas reaches its limit, the heaviest measured gas times 1.5
+// rounded up to full 10 000 (gasLimitOf).
 
 // The attributes of XS-12: the capability of a provider and the class of the volume of a replica.
 const (
@@ -71,6 +86,15 @@ type replicaGasCase struct {
 	// bid, which the lease closes (server.go, "close losing bids"), for the closing of a deployment all of
 	// its bids, which the closing of the group closes (OnGroupClosed).
 	others replicaBids
+	// For the primary: voting has the replicas VOTING, as after the votes of their providers, otherwise they
+	// are LEARNING, as right after their declarations; granted sends MsgUpdateBucket inside MsgExec of a
+	// delegated key with a GenericAuthorization of the manager and the fee from its allowance, as `x grant
+	// create` grants them (X-30), otherwise the manager signs and pays.
+	voting, granted bool
+	// delegated is for steps 1 to 4: MsgHostingExec goes inside MsgExec of a delegated key with a
+	// HostingExecAuthorization and a feegrant (hostingDelegation) instead of the active key of the organization
+	// signing it.
+	delegated bool
 }
 
 // replicaBids is how many other bids the order has: none, one, or as many as the chain accepts.
@@ -88,7 +112,7 @@ func (tc replicaGasCase) row() string {
 		stepCreateLeases:      "2 MsgCreateLease",
 		stepCloseDeployment:   "3 MsgCloseDeployment",
 		stepDeclareReplicas:   "4 MsgDeclareReplica",
-		stepSetPrimary:        "5 MsgUpdateBucket primary, VOTING replicas on the bucket",
+		stepSetPrimary:        "5 MsgUpdateBucket primary",
 	}
 
 	row := fmt.Sprintf("%s, n=%d", names[tc.step], tc.n)
@@ -100,7 +124,22 @@ func (tc replicaGasCase) row() string {
 		row += ", " + sizeLabel(tc.size) + ", losing bids " + map[replicaBids]string{bidsNone: "0", bidsOne: "1", bidsMax: "max"}[tc.others]
 	case stepCloseDeployment:
 		row += ", " + sizeLabel(tc.size) + ", open bids " + map[replicaBids]string{bidsNone: "0", bidsOne: "1", bidsMax: "max"}[tc.others]
-	case stepDeclareReplicas, stepSetPrimary:
+	case stepDeclareReplicas:
+	case stepSetPrimary:
+		state, signer := "LEARNING", "manager signs"
+		if tc.voting {
+			state = "VOTING"
+		}
+
+		if tc.granted {
+			signer = "MsgExec of a delegated key, GenericAuthorization, feegrant"
+		}
+
+		row += ", " + state + " replicas, " + signer
+	}
+
+	if tc.delegated {
+		row += ", MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant"
 	}
 
 	return row
@@ -118,12 +157,16 @@ func replicaGasCases() []replicaGasCase {
 	const typical = 10 * replicaGiB
 
 	sizes := []uint64{typical, 32 * replicaTiB}
-	cases := make([]replicaGasCase, 0, 24)
+	cases := make([]replicaGasCase, 0, 41)
 
 	for _, size := range sizes {
 		for _, n := range []int{1, 2, 8} {
 			cases = append(cases, replicaGasCase{step: stepCreateDeployments, n: n, size: size})
 		}
+	}
+
+	for _, n := range []int{1, 2, 8} {
+		cases = append(cases, replicaGasCase{step: stepCreateDeployments, n: n, size: 32 * replicaTiB, delegated: true})
 	}
 
 	for _, size := range sizes {
@@ -132,18 +175,30 @@ func replicaGasCases() []replicaGasCase {
 		}
 	}
 
+	cases = append(cases, replicaGasCase{step: stepCreateLeases, n: 1, size: 32 * replicaTiB, others: bidsMax, delegated: true})
+
 	for _, size := range sizes {
 		for _, others := range []replicaBids{bidsNone, bidsOne, bidsMax} {
 			cases = append(cases, replicaGasCase{step: stepCloseDeployment, n: 1, size: size, others: others})
 		}
 	}
 
+	cases = append(cases, replicaGasCase{step: stepCloseDeployment, n: 1, size: 32 * replicaTiB, others: bidsMax, delegated: true})
+
 	for _, n := range []int{1, 2, 8} {
 		cases = append(cases, replicaGasCase{step: stepDeclareReplicas, n: n, size: typical})
 	}
 
 	for _, n := range []int{1, 2, 8} {
-		cases = append(cases, replicaGasCase{step: stepSetPrimary, n: n, size: typical})
+		cases = append(cases, replicaGasCase{step: stepDeclareReplicas, n: n, size: typical, delegated: true})
+	}
+
+	for _, granted := range []bool{false, true} {
+		for _, voting := range []bool{false, true} {
+			for _, n := range []int{1, 2, 8} {
+				cases = append(cases, replicaGasCase{step: stepSetPrimary, n: n, size: typical, voting: voting, granted: granted})
+			}
+		}
 	}
 
 	return cases
@@ -152,48 +207,72 @@ func replicaGasCases() []replicaGasCase {
 // replicaGasLimits are the limits of the rows, from the heaviest measured gas of each (gasLimitOf). A row without
 // a limit fails the test, so a new row needs its limit.
 var replicaGasLimits = map[string]uint64{
-	"1 MsgCreateDeployment, n=1, 10 GiB":                            260_000,
-	"1 MsgCreateDeployment, n=2, 10 GiB":                            430_000,
-	"1 MsgCreateDeployment, n=8, 10 GiB":                            1_400_000,
-	"1 MsgCreateDeployment, n=1, 32 TiB":                            270_000,
-	"1 MsgCreateDeployment, n=2, 32 TiB":                            430_000,
-	"1 MsgCreateDeployment, n=8, 32 TiB":                            1_400_000,
-	"2 MsgCreateLease, n=1, 10 GiB, losing bids 0":                  320_000,
-	"2 MsgCreateLease, n=1, 10 GiB, losing bids 1":                  430_000,
-	"2 MsgCreateLease, n=1, 10 GiB, losing bids max":                2_360_000,
-	"2 MsgCreateLease, n=1, 32 TiB, losing bids 0":                  330_000,
-	"2 MsgCreateLease, n=1, 32 TiB, losing bids 1":                  430_000,
-	"2 MsgCreateLease, n=1, 32 TiB, losing bids max":                2_360_000,
-	"3 MsgCloseDeployment, n=1, 10 GiB, open bids 0":                250_000,
-	"3 MsgCloseDeployment, n=1, 10 GiB, open bids 1":                360_000,
-	"3 MsgCloseDeployment, n=1, 10 GiB, open bids max":              2_430_000,
-	"3 MsgCloseDeployment, n=1, 32 TiB, open bids 0":                250_000,
-	"3 MsgCloseDeployment, n=1, 32 TiB, open bids 1":                360_000,
-	"3 MsgCloseDeployment, n=1, 32 TiB, open bids max":              2_430_000,
-	"4 MsgDeclareReplica, n=1":                                      180_000,
-	"4 MsgDeclareReplica, n=2":                                      280_000,
-	"4 MsgDeclareReplica, n=8":                                      870_000,
-	"5 MsgUpdateBucket primary, VOTING replicas on the bucket, n=1": 120_000,
-	"5 MsgUpdateBucket primary, VOTING replicas on the bucket, n=2": 120_000,
-	"5 MsgUpdateBucket primary, VOTING replicas on the bucket, n=8": 120_000,
+	"1 MsgCreateDeployment, n=1, 10 GiB": 270_000,
+	"1 MsgCreateDeployment, n=2, 10 GiB": 430_000,
+	"1 MsgCreateDeployment, n=8, 10 GiB": 1_420_000,
+	"1 MsgCreateDeployment, n=1, 32 TiB": 270_000,
+	"1 MsgCreateDeployment, n=2, 32 TiB": 430_000,
+	"1 MsgCreateDeployment, n=8, 32 TiB": 1_420_000,
+	"1 MsgCreateDeployment, n=1, 32 TiB, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 400_000,
+	"1 MsgCreateDeployment, n=2, 32 TiB, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 590_000,
+	"1 MsgCreateDeployment, n=8, 32 TiB, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 1_730_000,
+	"2 MsgCreateLease, n=1, 10 GiB, losing bids 0":   330_000,
+	"2 MsgCreateLease, n=1, 10 GiB, losing bids 1":   450_000,
+	"2 MsgCreateLease, n=1, 10 GiB, losing bids max": 2_500_000,
+	"2 MsgCreateLease, n=1, 32 TiB, losing bids 0":   330_000,
+	"2 MsgCreateLease, n=1, 32 TiB, losing bids 1":   450_000,
+	"2 MsgCreateLease, n=1, 32 TiB, losing bids max": 2_500_000,
+	"2 MsgCreateLease, n=1, 32 TiB, losing bids max, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 2_560_000,
+	"3 MsgCloseDeployment, n=1, 10 GiB, open bids 0":   250_000,
+	"3 MsgCloseDeployment, n=1, 10 GiB, open bids 1":   370_000,
+	"3 MsgCloseDeployment, n=1, 10 GiB, open bids max": 2_570_000,
+	"3 MsgCloseDeployment, n=1, 32 TiB, open bids 0":   250_000,
+	"3 MsgCloseDeployment, n=1, 32 TiB, open bids 1":   370_000,
+	"3 MsgCloseDeployment, n=1, 32 TiB, open bids max": 2_570_000,
+	"3 MsgCloseDeployment, n=1, 32 TiB, open bids max, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 2_630_000,
+	"4 MsgDeclareReplica, n=1": 190_000,
+	"4 MsgDeclareReplica, n=2": 300_000,
+	"4 MsgDeclareReplica, n=8": 950_000,
+	"4 MsgDeclareReplica, n=1, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 250_000,
+	"4 MsgDeclareReplica, n=2, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 380_000,
+	"4 MsgDeclareReplica, n=8, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 1_180_000,
+	"5 MsgUpdateBucket primary, n=1, LEARNING replicas, manager signs":                                               120_000,
+	"5 MsgUpdateBucket primary, n=2, LEARNING replicas, manager signs":                                               120_000,
+	"5 MsgUpdateBucket primary, n=8, LEARNING replicas, manager signs":                                               130_000,
+	"5 MsgUpdateBucket primary, n=1, VOTING replicas, manager signs":                                                 130_000,
+	"5 MsgUpdateBucket primary, n=2, VOTING replicas, manager signs":                                                 130_000,
+	"5 MsgUpdateBucket primary, n=8, VOTING replicas, manager signs":                                                 140_000,
+	"5 MsgUpdateBucket primary, n=1, LEARNING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":  150_000,
+	"5 MsgUpdateBucket primary, n=2, LEARNING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":  150_000,
+	"5 MsgUpdateBucket primary, n=8, LEARNING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":  150_000,
+	"5 MsgUpdateBucket primary, n=1, VOTING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":    150_000,
+	"5 MsgUpdateBucket primary, n=2, VOTING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":    150_000,
+	"5 MsgUpdateBucket primary, n=8, VOTING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":    160_000,
 }
 
-// replicaWorld is the state around a row: the app with acme-corp, its bucket and the n providers.
+// replicaWorld is the state around a row: the app with the organization of the heaviest identity, its owned
+// identity, the bucket of that identity and the n providers.
 type replicaWorld struct {
 	t         *testing.T
 	c         *spendChain
 	size      uint64
+	identity  heaviestIdentity
 	bucket    uint64
 	providers []sdk.AccAddress
-	dseq      uint64
+	places    uint64 // the deployments made so far
 }
+
+// replicaHeight is the latest block height that x reads when it makes the dseq of a deployment: two years of
+// blocks of 6 s, so the dseq takes the length it has on a network that runs.
+const replicaHeight = 2 * 365 * 24 * 3600 / 6
 
 func newReplicaWorld(t *testing.T, size uint64, providers int) *replicaWorld {
 	t.Helper()
 
 	c := newSpendChain(t)
 	ctx := c.ctx()
-	acme := c.acme
+	h := newHeaviestIdentity(c)
+	org := h.org
 
 	params, err := c.app.Keepers.Aura.Xs3.Params(ctx)
 	require.NoError(t, err)
@@ -201,16 +280,16 @@ func newReplicaWorld(t *testing.T, size uint64, providers int) *replicaWorld {
 
 	// The hosting account holds AKT for the deposit of the bucket and plenty of ACT for the deposits of the
 	// deployments and the reserves of the replicas; the signer pays its fee (x pays it in AKT; the gas is the same).
-	require.NoError(t, fund(ctx, c.app, acme.hosted, sdk.NewCoins(
-		sdk.NewCoin(sdkutil.DenomUakt, params.BucketDeposit.Amount.AddRaw(4_000_000)), sdk.NewInt64Coin(sdkutil.DenomUact, 200_000_000))))
-	require.NoError(t, fund(ctx, c.app, acme.addr, uact(1_000)))
+	require.NoError(t, fund(ctx, c.app, org.hosted, sdk.NewCoins(
+		sdk.NewCoin(sdkutil.DenomUakt, params.BucketDeposit.Amount.AddRaw(4_000_000)), sdk.NewInt64Coin(sdkutil.DenomUact, replicaFunds))))
+	require.NoError(t, fund(ctx, c.app, org.addr, uact(1_000)))
 
-	w := &replicaWorld{t: t, c: c, size: size, dseq: 100}
+	w := &replicaWorld{t: t, c: c, size: size, identity: h}
 
-	// The bucket of the typical row of the bucket test.
+	// The bucket of the owned identity with a name of the longest length, as in the heaviest row of the bucket test.
 	create := &xs3v1.MsgCreateBucket{
-		Signer: acme.hosted.String(), IdentityId: acme.id, Name: bucketGasName, Custody: identityv1.Custody_CUSTODY_PLATFORM,
-		XRequireTee: &xs3v1.MsgCreateBucket_RequireTee{RequireTee: true}, MinCopies: 1,
+		Signer: org.hosted.String(), IdentityId: h.id, Name: strings.Repeat("a", names.MaxLabelLength),
+		Custody: identityv1.Custody_CUSTODY_PLATFORM, XRequireTee: &xs3v1.MsgCreateBucket_RequireTee{RequireTee: true}, MinCopies: 1,
 	}
 	res, err := c.app.MsgServiceRouter().Handler(create)(ctx, create)
 	require.NoError(t, err)
@@ -245,11 +324,15 @@ func (w *replicaWorld) addProviders(n int) {
 	}
 }
 
-// nextID returns the id of a new deployment of the hosting account.
+// nextID returns the id of a new deployment of the hosting account, with the dseq that x makes (x-router-s3,
+// replica.rs): the height in the high 56 bits and the place of the deployment in the low 8.
 func (w *replicaWorld) nextID() dv1.DeploymentID {
-	w.dseq++
+	require.Less(w.t, w.places, uint64(1<<8))
 
-	return dv1.DeploymentID{Owner: w.c.acme.hosted.String(), DSeq: w.dseq}
+	id := dv1.DeploymentID{Owner: w.identity.org.hosted.String(), DSeq: replicaHeight<<8 | w.places}
+	w.places++
+
+	return id
 }
 
 // createDeployment is MsgCreateDeployment of the group of a replica of XS-12 with the deposit of the params.
@@ -278,7 +361,7 @@ func (w *replicaWorld) createDeployment(id dv1.DeploymentID) *dvbeta.MsgCreateDe
 				}},
 			},
 			Count: 1,
-			Price: sdk.NewDecCoin(xs3v1.ReplicaDenom, sdkmath.NewInt(replicaGasPrice)),
+			Price: sdk.NewDecCoin(xs3v1.ReplicaDenom, sdkmath.NewInt(replicaMaxPrice)),
 		}},
 	}
 
@@ -291,11 +374,16 @@ func (w *replicaWorld) createDeployment(id dv1.DeploymentID) *dvbeta.MsgCreateDe
 	return msg
 }
 
-// replicaGasPrice is the price of a lease of a replica, in uact per block.
-const replicaGasPrice = 10
+// replicaFunds is the ACT of the hosting account, in uact: the reserve of a replica at the maximum price is the
+// price of 432 000 blocks (4.32e12 uact), and a row declares up to 8 replicas.
+const replicaFunds = 100_000_000_000_000
+
+// replicaMaxPrice is the price of the group of a replica, in uact per block: the maximum of x (`MOST_PER_BLOCK`,
+// x-router-s3, price.rs), above which the chain refuses a group.
+const replicaMaxPrice = 10_000_000
 
 func (w *replicaWorld) exec(msgs ...sdk.Msg) *identityv1.MsgHostingExec {
-	return hostingExec(w.t, w.c.acme, msgs...)
+	return hostingExec(w.t, w.identity.org, msgs...)
 }
 
 // deployments creates n deployments through MsgHostingExec and returns their ids.
@@ -315,8 +403,8 @@ func (w *replicaWorld) deployments(n int) []dv1.DeploymentID {
 	return ids
 }
 
-// bid is MsgCreateBid of the provider i on the deployment id, with the deposit of the params of x/market and
-// the reclamation window of XS-9.
+// bid is MsgCreateBid of the provider i on the deployment id, at the price of the order, with the resources offer
+// of the order as aura-provider sends it, the deposit of the params of x/market and the reclamation window of XS-9.
 func (w *replicaWorld) bid(i int, id dv1.DeploymentID) *mvbeta.MsgCreateBid {
 	w.t.Helper()
 
@@ -334,7 +422,8 @@ func (w *replicaWorld) bid(i int, id dv1.DeploymentID) *mvbeta.MsgCreateBid {
 
 	window := xs3v1.MinReclamationWindow
 	msg := mvbeta.NewMsgCreateBid(bidID, order.Price(),
-		deposit.Deposit{Amount: sdk.NewCoin(xs3v1.ReplicaDenom, min), Sources: deposit.Sources{deposit.SourceBalance}}, nil)
+		deposit.Deposit{Amount: sdk.NewCoin(xs3v1.ReplicaDenom, min), Sources: deposit.Sources{deposit.SourceBalance}},
+		mvbeta.ResourceOfferFromRU(order.Spec.Resources))
 	msg.ReclamationWindow = &window
 
 	return msg
@@ -433,7 +522,7 @@ func leaseOf(bid mv1.BidID) xs3v1.LeaseID {
 
 // declare is MsgDeclareReplica in the mode SYNC of the hosting account, which takes the reserve in ACT.
 func (w *replicaWorld) declare(lease xs3v1.LeaseID) *xs3v1.MsgDeclareReplica {
-	return &xs3v1.MsgDeclareReplica{Signer: w.c.acme.hosted.String(), BucketId: w.bucket, Lease: lease, Mode: xs3v1.ReplicaMode_REPLICA_MODE_SYNC}
+	return &xs3v1.MsgDeclareReplica{Signer: w.identity.org.hosted.String(), BucketId: w.bucket, Lease: lease, Mode: xs3v1.ReplicaMode_REPLICA_MODE_SYNC}
 }
 
 func (w *replicaWorld) declareAll(leases []xs3v1.LeaseID) *identityv1.MsgHostingExec {
@@ -472,6 +561,18 @@ func (w *replicaWorld) bidDeposit() int64 {
 	return params.BidMinDeposits.AmountOf(xs3v1.ReplicaDenom).Int64()
 }
 
+// grantee is the acting key of the manager of the bucket (actingKey) with a GenericAuthorization of the type of
+// msg, as `x grant create` grants it (X-30). It returns the key, the granter of the fee and MsgExec of msg.
+func (w *replicaWorld) grantee(msg sdk.Msg) (cryptotypes.PrivKey, sdk.AccAddress, sdk.Msg) {
+	w.t.Helper()
+
+	manager := sdk.AccAddress(w.identity.manager.PubKey().Address())
+	key, addr := w.c.actingKey(manager, authz.NewGenericAuthorization(sdk.MsgTypeURL(msg)))
+	exec := authz.NewMsgExec(addr, []sdk.Msg{msg})
+
+	return key, manager, &exec
+}
+
 // newReplicaStepRig builds the state before the step of the row and the transaction of the step. The checks
 // of the state after the delivery are run by check. bids is the number of bids that one order takes.
 func newReplicaStepRig(t *testing.T, tc replicaGasCase, bids int) (r *bucketRig, check func()) {
@@ -492,7 +593,7 @@ func newReplicaStepRig(t *testing.T, tc replicaGasCase, bids int) (r *bucketRig,
 
 	w := newReplicaWorld(t, tc.size, tc.n+others)
 	c := w.c
-	r = &bucketRig{c: c, key: c.acme.key}
+	r = &bucketRig{c: c, key: w.identity.org.key}
 
 	// bidAll makes the bids of every deployment: the provider k wins the deployment k, when winners is true;
 	// the providers from tc.n on are the others, the same on every order.
@@ -521,6 +622,14 @@ func newReplicaStepRig(t *testing.T, tc replicaGasCase, bids int) (r *bucketRig,
 		}
 	}
 
+	// Steps 1 to 4 sent by the acting key: the delegation exists before the step, as `x grant create` made it
+	// before `x s3 mb`.
+	var delegation hostingDelegation
+
+	if tc.delegated {
+		delegation = c.delegateHosting(w.identity)
+	}
+
 	switch tc.step {
 	case stepCreateDeployments:
 		ids := make([]dv1.DeploymentID, tc.n)
@@ -533,6 +642,19 @@ func newReplicaStepRig(t *testing.T, tc replicaGasCase, bids int) (r *bucketRig,
 
 		r.msg = w.exec(msgs...)
 		check = func() {
+			if tc.delegated {
+				// The hook of BU-30 charged the deposits of the deployments, which fall from the hosting account, to
+				// the whole path of the subject.
+				params, err := c.app.Keepers.Aura.Deployment.GetParams(c.ctx())
+				require.NoError(t, err)
+
+				minDeposit, err := params.MinDepositFor(xs3v1.ReplicaDenom)
+				require.NoError(t, err)
+				charged := delegation.primed + int64(tc.n)*minDeposit.Amount.Int64()
+				require.EqualValues(t, charged, c.used(delegation.budget), "the deposits are charged to the deepest budget")
+				require.EqualValues(t, charged, c.used(1), "and to the root of the path")
+			}
+
 			for _, id := range ids {
 				d, found := c.app.Keepers.Aura.Deployment.GetDeployment(c.ctx(), id)
 				require.True(t, found)
@@ -616,49 +738,94 @@ func newReplicaStepRig(t *testing.T, tc replicaGasCase, bids int) (r *bucketRig,
 		c.mustHandle(w.declareAll(leases))
 		require.Len(t, w.replicas(), tc.n)
 
-		// In the flow of x the providers have voted by now: each confirms its replica at the term 0 (no
-		// certificate), the end blocker of xs3 elects the leader at the term 1, and the bucket is off the leader
-		// queue.
-		for _, lease := range leases {
-			provider, err := sdk.AccAddressFromBech32(lease.Provider)
-			require.NoError(t, err)
-			c.mustHandle(&xs3v1.MsgConfirmReplica{Signer: provider.String(), BucketId: w.bucket, Lease: lease})
+		// The declarations put the bucket on the leader queue, and the end blocker of their block takes it off
+		// without a leader: right after them the replicas are LEARNING and the term is 0. After the votes each
+		// provider has confirmed its replica at the term 0 (no certificate), which puts the bucket on the queue
+		// again, and the end blocker of xs3 has elected the leader at the term 1 and taken the bucket off.
+		require.NoError(t, c.app.Keepers.Aura.Xs3.EndBlock(c.ctx()))
+
+		state, term := xs3v1.ReplicaState_REPLICA_STATE_LEARNING, uint64(0)
+
+		if tc.voting {
+			state, term = xs3v1.ReplicaState_REPLICA_STATE_VOTING, 1
+
+			for _, lease := range leases {
+				provider, err := sdk.AccAddressFromBech32(lease.Provider)
+				require.NoError(t, err)
+				c.mustHandle(&xs3v1.MsgConfirmReplica{Signer: provider.String(), BucketId: w.bucket, Lease: lease})
+			}
+
+			require.NoError(t, c.app.Keepers.Aura.Xs3.EndBlock(c.ctx()))
 		}
 
-		require.NoError(t, c.app.Keepers.Aura.Xs3.EndBlock(c.ctx()))
+		gs, err := c.app.Keepers.Aura.Xs3.ExportGenesis(c.ctx())
+		require.NoError(t, err)
+		require.Empty(t, gs.LeaderQueue, "the end blocker took the bucket off the leader queue")
 
 		bucket, err := c.app.Keepers.Aura.Xs3.Bucket(c.ctx(), w.bucket)
 		require.NoError(t, err)
-		require.EqualValues(t, 1, bucket.Term)
-		require.False(t, bucket.Leader.IsEmpty())
+		require.Equal(t, term, bucket.Term)
+		require.Equal(t, tc.voting, !bucket.Leader.IsEmpty(), "the bucket has a leader exactly when its replicas voted")
 		require.True(t, bucket.Primary.IsEmpty())
 
 		for _, replica := range w.replicas() {
-			require.Equal(t, xs3v1.ReplicaState_REPLICA_STATE_VOTING, replica.State)
+			require.Equal(t, state, replica.State)
 		}
 
-		// The primary may be any replica VOTING in the mode SYNC (XS-75); the manager of the bucket is the active
-		// key of its identity, here the identity of the organization.
-		r.msg = &xs3v1.MsgUpdateBucket{
-			Signer: c.acme.addr.String(), BucketId: w.bucket, Retention: bucket.Retention, MinCopies: bucket.MinCopies,
+		// The primary may be any replica LEARNING or VOTING in the mode SYNC (XS-75); the manager of the bucket is
+		// the active key of its identity, which signs and pays or grants the message to a delegated key.
+		r.key = w.identity.manager
+		update := &xs3v1.MsgUpdateBucket{
+			Signer: sdk.AccAddress(w.identity.manager.PubKey().Address()).String(), BucketId: w.bucket, Retention: bucket.Retention, MinCopies: bucket.MinCopies,
 			AppendOnlyPrefixes: bucket.AppendOnlyPrefixes, Expiry: bucket.Expiry, NotificationPrefixes: bucket.NotificationPrefixes,
 			Primary: leases[0],
 		}
+		r.msg = update
+
+		if tc.granted {
+			r.key, r.granter, r.msg = w.grantee(update)
+		}
+
 		check = func() {
 			after, err := c.app.Keepers.Aura.Xs3.Bucket(c.ctx(), w.bucket)
 			require.NoError(t, err)
 			require.Equal(t, leases[0], after.Primary)
-			require.EqualValues(t, 1, after.Term)
+			require.Equal(t, term, after.Term)
+
+			for _, replica := range w.replicas() {
+				require.Equal(t, state, replica.State)
+			}
 		}
 	}
 
-	// The signer signed the earlier steps: its public key is on its account, and its sequence is 1.
+	if tc.delegated {
+		r.key, r.granter, r.msg = delegation.key, delegation.granter, delegation.exec(r.msg)
+	}
+
+	// In steps 2 to 4 the money of the organization does not fall: a lease takes nothing from the hosting
+	// account, the closing of a deployment returns its deposit there, and the reserve of a replica goes to xs3, a
+	// funds holder. The delivery leaves the used total of the deepest budget where the priming left it.
+	if tc.delegated && tc.step != stepCreateDeployments {
+		used, inner := c.used(delegation.budget), check
+		check = func() {
+			inner()
+			require.EqualValues(t, used, c.used(delegation.budget), "nothing is charged to the budget")
+		}
+	}
+
+	// The keys that have signed before have their public key on the account and the sequence 1: the signer of the
+	// step, which signed earlier steps of mb (in the rows of the acting key, its earlier MsgExec; in step 5 direct
+	// it is the manager); the manager, whose key is on chain since it signed MsgAcceptKey; and the active key of
+	// the organization, which signed the swap and in the rows of the acting key grants it and pays its fee.
 	accounts := c.app.Keepers.Cosmos.Acct
-	account := accounts.GetAccount(c.ctx(), sdk.AccAddress(r.key.PubKey().Address()))
-	require.NotNil(t, account)
-	require.NoError(t, account.SetPubKey(r.key.PubKey()))
-	require.NoError(t, account.SetSequence(1))
-	accounts.SetAccount(c.ctx(), account)
+
+	for _, key := range []cryptotypes.PrivKey{r.key, w.identity.manager, w.identity.org.key} {
+		account := accounts.GetAccount(c.ctx(), sdk.AccAddress(key.PubKey().Address()))
+		require.NotNil(t, account)
+		require.NoError(t, account.SetPubKey(key.PubKey()))
+		require.NoError(t, account.SetSequence(1))
+		accounts.SetAccount(c.ctx(), account)
+	}
 
 	return r, check
 }
@@ -681,7 +848,10 @@ func TestXs3ReplicaStepsGas_Table(t *testing.T) {
 		t.Logf("the test app's block params: max_gas %d, max_bytes %d", params.Block.MaxGas, params.Block.MaxBytes)
 	}
 
-	const width = 90
+	width := 0
+	for _, tc := range replicaGasCases() {
+		width = max(width, len(tc.row()))
+	}
 
 	fmt.Fprintf(&table, "\n%-*s %9s %9s %9s %9s\n", width, "case", "simulated", "delivered", "message", "limit")
 
