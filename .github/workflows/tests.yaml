@@ -7,11 +7,26 @@ defaults:
 
 on:
   workflow_dispatch:
+    inputs:
+      release_mode:
+        description: >-
+          Release run after every test job is green: none (default, releases
+          nothing, also on a tag), snapshot (builds and checks all three
+          releases without publishing, on any ref), or publish (publishes the
+          release whose tag the ref is: v*, relayer/v* or reporter/v*; on any
+          other ref the run fails in job release-ref).
+        type: choice
+        default: none
+        options:
+          - none
+          - snapshot
+          - publish
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # A release started from a tag must not be cancelled by a second dispatch.
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  # A publish has a group of its own per ref, so no other dispatch can cancel
+  # it, and it never cancels itself.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.release_mode == 'publish' && 'publish' || 'check' }}
+  cancel-in-progress: ${{ inputs.release_mode != 'publish' }}
 
 jobs:
   build-bins:
@@ -170,15 +185,47 @@ jobs:
           while read upgrade; do
               ./script/semver.sh validate "$upgrade"
           done <<< $(find "$dir" ! -path "$dir" -maxdepth 1 -type d -exec basename {} \;)
+
+  # Fails a publish dispatched on a ref that is not a release tag, so the run
+  # turns red instead of ending green with every release job skipped. It runs
+  # in every mode and passes the others: a skipped ancestor would skip the
+  # release jobs even when all their other dependencies are green
+  # (actions/runner#2205).
+  release-ref:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require a release tag for publish
+        env:
+          MODE: ${{ inputs.release_mode }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if test "$MODE" = publish; then
+            if test "$REF_TYPE" != tag; then
+              echo "publish needs a release tag, got $REF_TYPE '$REF_NAME'" >&2
+              exit 1
+            fi
+            case "$REF_NAME" in
+              v*|relayer/v*|reporter/v*) ;;
+              *) echo "publish needs a v*, relayer/v* or reporter/v* tag, got '$REF_NAME'" >&2; exit 1 ;;
+            esac
+          fi
+
   # The three release workflows have no trigger of their own: they are
   # reusable (workflow_call) and run only from here, after every job above is
-  # green, each on its own tag shape. A dispatch of this workflow on any other
-  # ref releases nothing. The permissions below are the ceiling for their jobs.
-  # Each passes MCTL_SSH_KEY on by name (no `secrets: inherit`); the release
-  # workflows use it to download the private Go modules and, for the operator
-  # release, to check out the private chain SDK.
+  # green, and only when asked by the release_mode input of this dispatch:
+  #   none      (default) runs none of them, also on a tag;
+  #   snapshot  runs all three on any ref: they build and check everything and
+  #             publish nothing;
+  #   publish   runs the one whose tag shape matches the ref (v*, relayer/v*,
+  #             reporter/v*), and release-ref fails the run on any other ref.
+  # The permissions below are the ceiling for their jobs. Each passes
+  # MCTL_SSH_KEY on by name (no `secrets: inherit`); the release workflows use
+  # it to download the private Go modules and, for the operator release, to
+  # check out the private chain SDK.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ inputs.release_mode == 'snapshot' || (inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v')) }}
     needs:
       - build-bins
       - tests
@@ -189,7 +236,10 @@ jobs:
       - solana-build-conventions
       - sims
       - network-upgrade-names
+      - release-ref
     uses: ./.github/workflows/release.yaml
+    with:
+      mode: ${{ inputs.release_mode }}
     permissions:
       contents: write
       packages: write
@@ -197,7 +247,7 @@ jobs:
       MCTL_SSH_KEY: ${{ secrets.MCTL_SSH_KEY }}
 
   release-operators:
-    if: startsWith(github.ref, 'refs/tags/relayer/v')
+    if: ${{ inputs.release_mode == 'snapshot' || (inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/relayer/v')) }}
     needs:
       - build-bins
       - tests
@@ -208,7 +258,10 @@ jobs:
       - solana-build-conventions
       - sims
       - network-upgrade-names
+      - release-ref
     uses: ./.github/workflows/release-operators.yaml
+    with:
+      mode: ${{ inputs.release_mode }}
     permissions:
       contents: write
       packages: write
@@ -216,7 +269,7 @@ jobs:
       MCTL_SSH_KEY: ${{ secrets.MCTL_SSH_KEY }}
 
   release-reporter:
-    if: startsWith(github.ref, 'refs/tags/reporter/v')
+    if: ${{ inputs.release_mode == 'snapshot' || (inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/reporter/v')) }}
     needs:
       - build-bins
       - tests
@@ -227,7 +280,10 @@ jobs:
       - solana-build-conventions
       - sims
       - network-upgrade-names
+      - release-ref
     uses: ./.github/workflows/release-reporter.yaml
+    with:
+      mode: ${{ inputs.release_mode }}
     permissions:
       contents: write
       packages: write

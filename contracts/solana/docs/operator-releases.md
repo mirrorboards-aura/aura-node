@@ -310,7 +310,7 @@ Merging the PR does not publish images. Tag and release each service separately.
 
 **Reporter.** The `release-reporter` workflow has no trigger of its own: the
 `tests` workflow calls it after every test job is green, when `tests` is
-dispatched on a `reporter/v*` tag. It
+dispatched on a `reporter/v*` tag with `release_mode=publish`. It
 verifies that the tag names a commit on `main` with no published release, runs the
 reporter tests, builds a GoReleaser snapshot and smoke-tests the image, then
 publishes the archives and checksums, the Compose file and examples, and the
@@ -322,7 +322,7 @@ Reporter releases never become node's latest release. Tag the reviewed commit:
 git fetch origin main --tags
 git tag -s reporter/v0.2.0 origin/main -m 'akt-reporter v0.2.0'
 git push origin reporter/v0.2.0
-gh workflow run tests.yaml --ref reporter/v0.2.0
+gh workflow run tests.yaml --ref reporter/v0.2.0 -f release_mode=publish
 ```
 
 Finish local release verification before dispatching the tests: the workflow
@@ -351,17 +351,37 @@ and exercises the extracted package and Docker Compose mounts before publishing.
 git fetch origin main --tags
 git tag -s relayer/v0.1.0 origin/main -m 'akt-relayer v0.1.0'
 git push origin relayer/v0.1.0
-gh workflow run tests.yaml --ref relayer/v0.1.0
+gh workflow run tests.yaml --ref relayer/v0.1.0 -f release_mode=publish
 ```
 
-Pushing the tag starts nothing. The `tests` workflow, dispatched on the tag,
-calls `release-operators` after every test job is green. It verifies that the commit
+Pushing the tag starts nothing. The `tests` workflow, dispatched on the tag
+with `release_mode=publish`, calls `release-operators` after every test job is green. It verifies that the commit
 is on `main`, prepares the [pinned SDK](sdk-integration.md), runs the checks
 above, then publishes the download, Compose files and
 `ghcr.io/mirrorboards-aura/akt-relayer:VERSION` image. The relayer package includes the
-Rust header encoder. No manual workflow inputs are needed. Operator releases
+Rust header encoder. Operator releases
 never become node's latest release. A tag ending in `-rc.1` produces a
 prerelease.
+
+**Release modes.** The `release_mode` input of `tests` decides what a dispatch
+releases; publication is always explicit, also on a tag.
+
+| `release_mode` | Effect |
+| -------------- | ------ |
+| `none` (default) | Runs the tests and releases nothing, on any ref, tag included. |
+| `snapshot` | After the tests, builds and checks all three releases (node `v*`, `relayer/v*`, `reporter/v*`) on any ref, as version `0.0.0-snapshot.g<short sha>`: the node release under a local tag `v0.0.0-snapshot.g<short sha>` that is never pushed; the node and reporter archives and images carry GoReleaser's own `-SNAPSHOT-<sha>` suffix after it. It logs in nowhere, pushes no image and creates no GitHub release. |
+| `publish` | After the tests, publishes the one release whose tag shape matches the ref (`v*`, `relayer/v*` or `reporter/v*`). On any other ref, a branch included, the job `release-ref` fails the run. |
+
+To check a release before tagging, dispatch a snapshot on the branch:
+
+```bash
+gh workflow run tests.yaml --ref main -f release_mode=snapshot
+```
+
+A snapshot of the relayer packages the `relayer` role only. A running `publish`
+is never cancelled: it has a concurrency group of its own. One still waiting in
+a queue can be replaced by a newer dispatch for the same ref, before it has
+published anything.
 
 ### Dependency review
 

@@ -5,10 +5,17 @@ defaults:
   run:
     shell: bash
 
-# Called only by tests.yaml, after every test job is green, on the matching
-# tag. There is deliberately no trigger of its own.
+# Called only by tests.yaml, after every test job is green, when its
+# release_mode input asks for it. There is deliberately no trigger of its own.
+# snapshot builds the release locally and publishes nothing, on any ref;
+# publish needs a v* tag, which tests.yaml checks before calling.
 on:
   workflow_call:
+    inputs:
+      mode:
+        description: "snapshot builds and checks without publishing; publish releases the v* tag the run is on."
+        type: string
+        required: true
     secrets:
       MCTL_SSH_KEY:
         description: SSH key with read access to the private mirrorboards-aura repositories.
@@ -21,8 +28,20 @@ jobs:
       contents: write
       packages: write
     steps:
+      - name: Reject an unsupported mode
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          case "$MODE" in
+            snapshot|publish) ;;
+            *) echo "unsupported release mode: $MODE" >&2; exit 1 ;;
+          esac
+      # The full history gives the changelog its commits and tags, which a
+      # snapshot on a branch needs as much as a publish.
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
       # The goreleaser-cross image (~7 GB) and the cross builds for four platforms do not fit
       # on a stock hosted runner; same settings as build-bins in tests.yaml.
       - name: Free Disk Space (Ubuntu)
@@ -45,17 +64,34 @@ jobs:
         uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      # A publish takes its version from the tag it runs on.
       - name: Set release version into env variable
+        if: inputs.mode == 'publish'
         run: echo "RELEASE_TAG=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
+      # A snapshot names itself with a local tag that is never pushed, so the
+      # changelog and GoReleaser get a semantic version even where no v* tag
+      # is reachable (GoReleaser would otherwise pick a relayer/ or reporter/
+      # tag). The g keeps an all-digit short sha from becoming a numeric
+      # identifier with a leading zero.
+      - name: Name the snapshot
+        if: inputs.mode == 'snapshot'
+        run: |
+          tag="v0.0.0-snapshot.g$(git rev-parse --short=7 HEAD)"
+          git tag "$tag" HEAD
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - name: Login to GHCR
+        if: inputs.mode == 'publish'
         uses: docker/login-action@465a07811f14bebb1938fbed4728c6a1ff8901fc # v2.2.0
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Make and publish
+      # Without the word release in BUILDOPTS, make runs GoReleaser with
+      # --skip=publish,validate --snapshot and clears GITHUB_TOKEN. The Docker
+      # config that holds the GHCR login exists only in publish.
+      - name: Make and ${{ inputs.mode }}
         run: make release
         env:
-          BUILDOPTS: release
-          GORELEASER_MOUNT_CONFIG: true
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILDOPTS: ${{ inputs.mode == 'publish' && 'release' || '' }}
+          GORELEASER_MOUNT_CONFIG: ${{ inputs.mode == 'publish' }}
+          GITHUB_TOKEN: ${{ inputs.mode == 'publish' && secrets.GITHUB_TOKEN || '' }}

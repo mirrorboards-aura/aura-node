@@ -1,9 +1,17 @@
 name: release-operators
 
-# Called only by tests.yaml, after every test job is green, on the matching
-# tag. There is deliberately no trigger of its own.
+# Called only by tests.yaml, after every test job is green, when its
+# release_mode input asks for it. There is deliberately no trigger of its own.
+# snapshot builds and checks the relayer package on any ref and publishes
+# nothing; publish needs a relayer/v* tag, which tests.yaml checks before
+# calling.
 on:
   workflow_call:
+    inputs:
+      mode:
+        description: "snapshot builds and checks the relayer package without publishing; publish releases the relayer/v* tag the run is on."
+        type: string
+        required: true
     secrets:
       MCTL_SSH_KEY:
         description: SSH key with read access to the private mirrorboards-aura repositories.
@@ -25,12 +33,21 @@ jobs:
       packages: write
     env:
       CARGO_BUILD_JOBS: "4"
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ inputs.mode == 'publish' && secrets.GITHUB_TOKEN || '' }}
     steps:
+      - name: Reject an unsupported mode
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          case "$MODE" in
+            snapshot|publish) ;;
+            *) echo "unsupported release mode: $MODE" >&2; exit 1 ;;
+          esac
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Check release identity
+        if: inputs.mode == 'publish'
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -48,6 +65,17 @@ jobs:
             echo "OPERATOR_VERSION=$version"
             echo "OPERATOR_TAG=$TAG"
             echo "PRERELEASE=$prerelease"
+          } >> "$GITHUB_ENV"
+      # A snapshot has no tag. It packages the relayer under a version that
+      # cannot be mistaken for a release and passes the same shape checks.
+      - name: Name the snapshot
+        if: inputs.mode == 'snapshot'
+        run: |
+          {
+            echo "OPERATOR_ROLE=relayer"
+            echo "OPERATOR_VERSION=0.0.0-snapshot.g$(git rev-parse --short=7 HEAD)"
+            echo "OPERATOR_TAG=relayer/v0.0.0-snapshot.g$(git rev-parse --short=7 HEAD)"
+            echo "PRERELEASE=true"
           } >> "$GITHUB_ENV"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -167,6 +195,7 @@ jobs:
           name: akt-${{ env.OPERATOR_ROLE }}-dependency-review
           path: .cache/solana/operator-npm-audit.json
       - name: Create a draft operator release
+        if: inputs.mode == 'publish'
         run: |
           if ! gh release view "$OPERATOR_TAG" >/dev/null 2>&1; then
             gh release create "$OPERATOR_TAG" --verify-tag --draft --latest=false \
@@ -176,11 +205,13 @@ jobs:
           gh release upload "$OPERATOR_TAG" .cache/goreleaser/operators/*.tar.gz .cache/goreleaser/operators/*checksums.txt \
             .cache/goreleaser/operators/*.yaml .cache/goreleaser/operators/*.example .cache/goreleaser/operators/*config.example.json --clobber
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        if: inputs.mode == 'publish'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish this operator image
+        if: inputs.mode == 'publish'
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/akt-$OPERATOR_ROLE:$OPERATOR_VERSION"
           docker tag "akt-$OPERATOR_ROLE:verify" "$image"
@@ -193,4 +224,5 @@ jobs:
             exit 1
           }
       - name: Publish the operator release
+        if: inputs.mode == 'publish'
         run: gh release edit "$OPERATOR_TAG" --draft=false --latest=false --prerelease="$PRERELEASE"
