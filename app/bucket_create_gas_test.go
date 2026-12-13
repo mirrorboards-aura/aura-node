@@ -28,7 +28,7 @@ import (
 // of AKT to ACT in bme. x cannot simulate it before the block of the swap, so its plan assumes the gas; the test
 // gives that assumption its measurement. Each row runs twice on one fresh app: simulated as x simulates (an
 // empty signature and a fee of one unit, BaseApp.Simulate on the committed state, the path of the Simulate
-// query) and delivered signed in the next block (BaseApp.SimDeliver). The state is what the swap left: the
+// query) and delivered signed in the block after an empty one (BaseApp.SimDeliver). The state is what the swap left: the
 // hosting account holds AKT for the deposits of the default params and the minted ACT, and the signer, which
 // signed the swap, has its public key on its account and the sequence 1. The test prints the table and fails
 // when a row reaches its limit, the heaviest measured gas times 1.5 rounded up to full 10 000 (gasLimitOf).
@@ -156,7 +156,7 @@ func (r *bucketRig) messageGas(t *testing.T) uint64 {
 }
 
 // simulatedAndDelivered simulates the transaction as x does on the committed state, then delivers it signed
-// in the next block, and returns both gas values.
+// in the block after the next one, and returns both gas values.
 func (r *bucketRig) simulatedAndDelivered(t *testing.T) (simulated, delivered uint64) {
 	t.Helper()
 
@@ -175,12 +175,21 @@ func (r *bucketRig) simulatedAndDelivered(t *testing.T) (simulated, delivered ui
 	_, err = app.Commit()
 	require.NoError(t, err)
 
+	// One empty block runs the end blockers on the state of the setup, as they have run in reality before x
+	// simulates the transaction at its execution (the leader queue of xs3 is empty then), and its commit is what
+	// the simulation reads.
+	_, err = app.FinalizeBlock(&abci.RequestFinalizeBlock{Height: 2, Time: next})
+	require.NoError(t, err)
+
+	_, err = app.Commit()
+	require.NoError(t, err)
+
 	info, _, err := app.Simulate(bytes)
 	require.NoError(t, err)
 
 	simulated = info.GasUsed
 
-	_, err = app.FinalizeBlock(&abci.RequestFinalizeBlock{Height: 2, Time: next})
+	_, err = app.FinalizeBlock(&abci.RequestFinalizeBlock{Height: 3, Time: next.Add(6 * time.Second)})
 	require.NoError(t, err)
 
 	info, _, err = app.SimDeliver(cfg.TxEncoder(), r.c.buildTx(t, r.key, r.granter, uact(gasFee), true, r.msg))
