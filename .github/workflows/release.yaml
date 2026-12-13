@@ -9,22 +9,38 @@ defaults:
 # tag. There is deliberately no trigger of its own.
 on:
   workflow_call:
+    secrets:
+      MCTL_SSH_KEY:
+        description: SSH key with read access to the private mirrorboards-aura repositories.
+        required: true
 
 jobs:
   publish:
-    runs-on: core-e2e
+    runs-on: ubuntu-latest
     permissions:
       contents: write
       packages: write
     steps:
-      - name: Cleanup build folder
-        run: |
-          sudo rm -rf ./* || true
-          sudo rm -rf ./.??* || true
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # The goreleaser-cross image (~7 GB) and the cross builds for four platforms do not fit
+      # on a stock hosted runner; same settings as build-bins in tests.yaml.
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
+        with:
+          tool-cache: false
+          docker-images: false
+          swap-storage: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
       - name: Setup environment
         uses: ./.github/actions/setup-ubuntu
+      - name: Download private Go modules
+        uses: ./.github/actions/private-modules
+        with:
+          ssh-key: ${{ secrets.MCTL_SSH_KEY }}
       - name: Set up QEMU
         uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
       - name: Set up Docker Buildx
@@ -38,9 +54,7 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Make and publish
-        run: |
-          sudo rm -rf .cache/goreleaser
-          make release
+        run: make release
         env:
           BUILDOPTS: release
           GORELEASER_MOUNT_CONFIG: true

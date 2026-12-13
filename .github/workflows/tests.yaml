@@ -174,8 +174,9 @@ jobs:
   # reusable (workflow_call) and run only from here, after every job above is
   # green, each on its own tag shape. A dispatch of this workflow on any other
   # ref releases nothing. The permissions below are the ceiling for their jobs.
-  # No secret is passed to them yet: none of them fetches the private Go
-  # modules or SDK, so none can build until that is added.
+  # Each passes MCTL_SSH_KEY on by name (no `secrets: inherit`); the release
+  # workflows use it to download the private Go modules and, for the operator
+  # release, to check out the private chain SDK.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs:
@@ -192,6 +193,8 @@ jobs:
     permissions:
       contents: write
       packages: write
+    secrets:
+      MCTL_SSH_KEY: ${{ secrets.MCTL_SSH_KEY }}
 
   release-operators:
     if: startsWith(github.ref, 'refs/tags/relayer/v')
@@ -209,6 +212,8 @@ jobs:
     permissions:
       contents: write
       packages: write
+    secrets:
+      MCTL_SSH_KEY: ${{ secrets.MCTL_SSH_KEY }}
 
   release-reporter:
     if: startsWith(github.ref, 'refs/tags/reporter/v')
@@ -226,3 +231,5 @@ jobs:
     permissions:
       contents: write
       packages: write
+    secrets:
+      MCTL_SSH_KEY: ${{ secrets.MCTL_SSH_KEY }}

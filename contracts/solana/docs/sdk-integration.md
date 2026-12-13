@@ -10,14 +10,18 @@ Canonical queries are `Transfer`, `Transfers`, `Disputes`, `Account`, `State`, `
 
 ## Supply the locked package
 
-Node's `go.mod` selects the SDK release. Build the TypeScript package from that
-release's `go/<version>` tag; do not maintain a separate SDK commit pin. The SDK
-repository contains generated TypeScript source, which its own npm build compiles
-and packages. The services install the result from `.cache/solana/chain-sdk.tgz`;
-`npm ci` verifies it against the committed `package-lock.json`.
+Node's `go.mod` selects the SDK release as a pseudo-version of
+`github.com/mirrorboards-aura/aura-chain-sdk/go`, which has no tag. Build the TypeScript
+package from the commit that pseudo-version names: its full 40-character hash is the
+`Origin.Hash` field of `go mod download -json`. Do not maintain a separate SDK commit pin.
+The `mirrorboards-aura/aura-chain-sdk` repository is private, so the Go module download and
+the clone need read access to it. The repository contains generated TypeScript source, which its own npm
+build compiles and packages. The services install the result from
+`.cache/solana/chain-sdk.tgz`; `npm ci` verifies it against the committed `package-lock.json`.
 
-Operator release CI does this automatically. To prepare the same input locally,
-run from the node repository root with Node 24.22.1:
+Operator release CI does this automatically, with the `MCTL_SSH_KEY` secret that
+`tests.yaml` passes to it. To prepare the same input locally, run from the node repository
+root with Node 24.22.1 and `jq`:
 
 ```bash
 (
@@ -28,7 +32,10 @@ run from the node repository root with Node 24.22.1:
   sdk_dir=$(mktemp -d "$cache/sdk.XXXXXX")
   trap 'rm -rf "$sdk_dir"' EXIT
   version=$(GOWORK=off go list -mod=readonly -m -f '{{.Version}}' github.com/mirrorboards-aura/aura-chain-sdk/go)
-  git clone --depth 1 --branch "go/$version" https://github.com/akash-network/chain-sdk.git "$sdk_dir"
+  commit=$(GOWORK=off go mod download -json "github.com/mirrorboards-aura/aura-chain-sdk/go@$version" | jq -r .Origin.Hash)
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+  git clone git@github.com:mirrorboards-aura/aura-chain-sdk.git "$sdk_dir"
+  git -C "$sdk_dir" checkout --detach "$commit"
   cd "$sdk_dir/ts"
   npm ci
   npm run build

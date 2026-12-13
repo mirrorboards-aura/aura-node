@@ -6,8 +6,13 @@ defaults:
     shell: bash
 
 on:
+  # A manual dispatch reads MCTL_SSH_KEY from the repository secrets; a call from a release passes it.
   workflow_dispatch:
   workflow_call:
+    secrets:
+      MCTL_SSH_KEY:
+        description: SSH key with read access to the private mirrorboards-aura repositories.
+        required: true
 
 permissions:
   contents: read
@@ -26,6 +31,10 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup environment
         uses: ./.github/actions/setup-ubuntu
+      - name: Download private Go modules
+        uses: ./.github/actions/private-modules
+        with:
+          ssh-key: ${{ secrets.MCTL_SSH_KEY }}
       - name: Run performance gates
         run: |
           REPORTER_PERF=1 REPORTER_PERF_OUT="$RUNNER_TEMP/perf" GOWORK=off \

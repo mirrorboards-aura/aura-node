@@ -4,6 +4,10 @@ name: release-operators
 # tag. There is deliberately no trigger of its own.
 on:
   workflow_call:
+    secrets:
+      MCTL_SSH_KEY:
+        description: SSH key with read access to the private mirrorboards-aura repositories.
+        required: true
 
 permissions:
   contents: read
@@ -52,15 +56,24 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: Read node's SDK version
+      - name: Download private Go modules
+        uses: ./.github/actions/private-modules
+        with:
+          ssh-key: ${{ secrets.MCTL_SSH_KEY }}
+      # The SDK version is a pseudo-version without a tag; the module cache that the step above
+      # filled records the full commit it was built from (Origin.Hash).
+      - name: Read node's SDK commit
         id: sdk
         run: |
           version=$(GOWORK=off go list -mod=readonly -m -f '{{.Version}}' github.com/mirrorboards-aura/aura-chain-sdk/go)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          commit=$(GOWORK=off go mod download -json "github.com/mirrorboards-aura/aura-chain-sdk/go@$version" | jq -r .Origin.Hash)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: akash-network/chain-sdk
-          ref: go/${{ steps.sdk.outputs.version }}
+          repository: mirrorboards-aura/aura-chain-sdk
+          ref: ${{ steps.sdk.outputs.commit }}
+          ssh-key: ${{ secrets.MCTL_SSH_KEY }}
           path: .cache/chain-sdk
           persist-credentials: false
       - name: Build the pinned TypeScript SDK
@@ -75,6 +88,18 @@ jobs:
           mkdir -p "$cache"
           archive=$(npm pack --ignore-scripts --silent --pack-destination "$cache")
           mv "$cache/$archive" "$cache/chain-sdk.tgz"
+      # npm ci would stop later with EINTEGRITY; say here what to do.
+      - name: Require the services lockfile to match the pinned SDK
+        working-directory: contracts/solana
+        run: |
+          want=$(jq -r '.packages["node_modules/@mirrorboards-aura/chain-sdk"].integrity' package-lock.json)
+          got="sha512-$(openssl dgst -sha512 -binary "$GITHUB_WORKSPACE/.cache/solana/chain-sdk.tgz" | base64 -w0)"
+          if test "$got" != "$want"; then
+            echo "the SDK built from node's go.mod pin has integrity $got," >&2
+            echo "but contracts/solana/package-lock.json expects $want;" >&2
+            echo "refresh the lockfile as contracts/solana/docs/sdk-integration.md describes" >&2
+            exit 1
+          fi
       - name: Install build tools
         run: |
           sudo apt-get update

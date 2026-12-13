@@ -4,6 +4,10 @@ name: release-reporter
 # tag. There is deliberately no trigger of its own.
 on:
   workflow_call:
+    secrets:
+      MCTL_SSH_KEY:
+        description: SSH key with read access to the private mirrorboards-aura repositories.
+        required: true
 
 permissions:
   contents: read
@@ -44,6 +48,10 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Download private Go modules
+        uses: ./.github/actions/private-modules
+        with:
+          ssh-key: ${{ secrets.MCTL_SSH_KEY }}
       - name: Build kms
         run: |
           src="$RUNNER_TEMP/kms-src"
@@ -116,6 +124,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/reporter-perf.yaml
+    secrets:
+      MCTL_SSH_KEY: ${{ secrets.MCTL_SSH_KEY }}
 
   release:
     needs: [kms-gate, perf-gate]
@@ -153,6 +163,10 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Download private Go modules
+        uses: ./.github/actions/private-modules
+        with:
+          ssh-key: ${{ secrets.MCTL_SSH_KEY }}
       - name: Test the reporter
         run: GOWORK=off go test ./operator/... ./cmd/akt-reporter/...
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0

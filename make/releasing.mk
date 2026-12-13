@@ -11,6 +11,12 @@ GORELEASER_MOD_MOUNT     ?= $(shell cat $(ROOT_DIR)/.github/repo | tr -d '\n')
 
 RELEASE_DOCKER_IMAGE     ?= ghcr.io/mirrorboards-aura/aura-node
 
+# The container reads the Go modules from the host module cache ($(GOPATH)/pkg/mod, mounted below), which
+# `make` expects to be filled already: locally by a normal build, in CI by the private-modules action. The
+# container holds no credential for the private modules. GOPRIVATE keeps their paths away from the module proxy
+# and the checksum database; one missing from the cache fails, because git in the container cannot fetch it.
+GORELEASER_GOPRIVATE     ?= github.com/mirrorboards-aura/*
+
 GORELEASER_GOWORK        := $(GOWORK)
 
 ifneq ($(GOWORK), off)
@@ -79,6 +85,7 @@ goreleaser: wasmvm-libs build-contracts
 		-e GOWORK="$(GORELEASER_GOWORK)" \
 		-e GITHUB_TOKEN="$(GITHUB_TOKEN)" \
 		-e GOPATH=/go \
+		-e GOPRIVATE="$(GORELEASER_GOPRIVATE)" \
 		-v /var/run/docker.sock:/var/run/docker.sock \
 		-v $(GOPATH):/go \
 		-v $(AURA_ROOT):/go/src/$(GORELEASER_MOD_MOUNT) \
