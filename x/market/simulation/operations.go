@@ -108,6 +108,15 @@ func SimulateMsgCreateBid(ks keepers.Keepers) simtypes.Operation {
 				nil, nil
 		}
 
+		params, err := ks.Market.GetParams(ctx)
+		if err != nil {
+			return simtypes.NoOpMsg(mv1.ModuleName, (&mtypes.MsgCreateBid{}).Type(), "unable to read the params"), nil, err
+		}
+
+		if ks.Market.BidCountForOrder(ctx, order.ID) >= params.OrderMaxBids {
+			return simtypes.NoOpMsg(mv1.ModuleName, (&mtypes.MsgCreateBid{}).Type(), "the order has OrderMaxBids bids"), nil, nil
+		}
+
 		depositAmount := minDeposit
 		account := ks.Account.GetAccount(ctx, simAccount.Address)
 		spendable := ks.Bank.SpendableCoins(ctx, account.GetAddress())

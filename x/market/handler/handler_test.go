@@ -1434,3 +1434,36 @@ func (st *testSuite) createProvider(attr attr.Attributes) ptypes.Provider {
 
 	return prov
 }
+
+// An order takes at most OrderMaxBids bids, as the parameter says: the bid after the last is refused.
+// Akash refuses a bid only when the existing bids are more than OrderMaxBids, which lets one bid past
+// the limit, and every bid past it costs the owner of the order the closing of one more losing bid when
+// a lease is created or the deployment is closed.
+func TestCreateBidRefusesTheBidPastOrderMaxBids(t *testing.T) {
+	suite := setupTestSuite(t)
+	mockBank(suite)
+
+	params, err := suite.MarketKeeper().GetParams(suite.Context())
+	require.NoError(t, err)
+	require.Positive(t, params.OrderMaxBids)
+
+	order, gspec := suite.createOrder(testutil.Resources(t, testutil.WithDenom("uact")))
+
+	for range params.OrderMaxBids {
+		suite.bidWithEscrow(order, gspec.Requirements.Attributes)
+	}
+
+	require.Equal(t, params.OrderMaxBids, suite.MarketKeeper().BidCountForOrder(suite.Context(), order.ID))
+
+	provider, err := sdk.AccAddressFromBech32(suite.createProvider(gspec.Requirements.Attributes).Owner)
+	require.NoError(t, err)
+
+	_, err = suite.handler(suite.Context(), &mvbeta.MsgCreateBid{
+		ID:      mv1.MakeBidID(order.ID, provider),
+		Price:   sdk.NewDecCoin(sdkutil.DenomUact, sdkmath.NewInt(1)),
+		Deposit: deposit.Deposit{Amount: mvbeta.DefaultBidMinDepositACT, Sources: deposit.Sources{deposit.SourceBalance}},
+	})
+	require.ErrorIs(t, err, mv1.ErrInvalidBid)
+	require.ErrorContains(t, err, "too many existing bids")
+	require.Equal(t, params.OrderMaxBids, suite.MarketKeeper().BidCountForOrder(suite.Context(), order.ID))
+}

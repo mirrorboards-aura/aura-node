@@ -42,7 +42,12 @@ func (ms msgServer) CreateBid(goCtx context.Context, msg *mvbeta.MsgCreateBid) (
 		return nil, fmt.Errorf("%w: minimum:%v received:%v", mv1.ErrInvalidDeposit, sdk.NewCoin(msg.Deposit.Amount.Denom, minDeposit), msg.Deposit)
 	}
 
-	if ms.keepers.Market.BidCountForOrder(ctx, msg.ID.OrderID()) > params.OrderMaxBids {
+	// An order takes at most OrderMaxBids bids, so the bid is refused when the order has that many already.
+	// This departs from upstream Akash on purpose: upstream refuses only above that number and lets one bid
+	// past the limit, and every bid past it costs the owner the closing of one more losing bid at
+	// MsgCreateLease and at the closing of the deployment, which the owner's plan bounds by OrderMaxBids.
+	// Keep the >= when merging upstream.
+	if ms.keepers.Market.BidCountForOrder(ctx, msg.ID.OrderID()) >= params.OrderMaxBids {
 		return nil, fmt.Errorf("%w: too many existing bids (%v)", mv1.ErrInvalidBid, params.OrderMaxBids)
 	}
 
