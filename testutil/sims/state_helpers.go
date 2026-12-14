@@ -24,6 +24,8 @@ import (
 	simcli "github.com/cosmos/cosmos-sdk/x/simulation/client/cli"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/cosmos/gogoproto/proto"
+
+	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 )
 
 // Simulation parameter constants
@@ -230,6 +232,7 @@ func AppStateRandomizedFn(
 	}
 
 	simManager.GenerateGenesisStates(simState)
+	fundAccountsDepositDenom(cdc, genesisState, accs)
 
 	appState, err := json.Marshal(genesisState)
 	if err != nil {
@@ -237,6 +240,47 @@ func AppStateRandomizedFn(
 	}
 
 	return appState, accs
+}
+
+// depositDenomFunds is what every simulation account holds of xs3v1.DepositDenom.
+const depositDenomFunds = 1_000_000_000_000
+
+// fundAccountsDepositDenom gives every simulation account depositDenomFunds in xs3v1.DepositDenom,
+// next to its bond denomination, and raises bank's supply when it states one. The xs3 deposits are
+// paid in that denomination only (C-3), so without it accounts cannot create buckets or top up a
+// hosting account.
+func fundAccountsDepositDenom(cdc codec.JSONCodec, genesisState map[string]json.RawMessage, accs []simtypes.Account) {
+	raw, ok := genesisState[testutil.BankModuleName]
+	if !ok {
+		return
+	}
+
+	bank := new(banktypes.GenesisState)
+	cdc.MustUnmarshalJSON(raw, bank)
+
+	funds := sdk.NewCoins(sdk.NewInt64Coin(xs3v1.DepositDenom, depositDenomFunds))
+	index := make(map[string]int, len(bank.Balances))
+
+	for i, balance := range bank.Balances {
+		index[balance.Address] = i
+	}
+
+	for _, acc := range accs {
+		address := acc.Address.String()
+		if i, found := index[address]; found {
+			bank.Balances[i].Coins = bank.Balances[i].Coins.Add(funds...)
+			continue
+		}
+
+		index[address] = len(bank.Balances)
+		bank.Balances = append(bank.Balances, banktypes.Balance{Address: address, Coins: funds})
+	}
+
+	if !bank.Supply.Empty() {
+		bank.Supply = bank.Supply.Add(sdk.NewCoins(sdk.NewInt64Coin(xs3v1.DepositDenom, depositDenomFunds*int64(len(accs))))...)
+	}
+
+	genesisState[testutil.BankModuleName] = cdc.MustMarshalJSON(bank)
 }
 
 // AppStateFromGenesisFileFn util function to generate the genesis AppState
