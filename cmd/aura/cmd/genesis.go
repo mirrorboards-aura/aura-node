@@ -8,8 +8,8 @@ import (
 	sdkmath "cosmossdk.io/math"
 	crisistypes "github.com/cosmos/cosmos-sdk/x/crisis/types"
 	minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
-	"github.com/spf13/cobra"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
+	"github.com/spf13/cobra"
 
 	tmtypes "github.com/cometbft/cometbft/types"
 
@@ -119,14 +119,8 @@ func PrepareGenesis(clientCtx client.Context, appState map[string]json.RawMessag
 	bankGenState := banktypes.GetGenesisStateFromAppState(depCdc, appState)
 	bankGenState.DenomMetadata = genesisParams.NativeCoinMetadatas
 	bankGenState.SendEnabled = []banktypes.SendEnabled{
-		{
-			sdkutil.DenomUakt,
-			true,
-		},
-		{
-			sdkutil.DenomUact,
-			false,
-		},
+		{Denom: sdkutil.DenomUakt, Enabled: true},
+		{Denom: sdkutil.DenomUact, Enabled: false},
 	}
 	bankGenStateBz, err := cdc.MarshalJSON(bankGenState)
 	if err != nil {
@@ -216,8 +210,17 @@ type GenesisParams struct {
 	SlashingParams slashingtypes.Params
 }
 
+// BlockMaxGas is the gas a block may hold (K-58 in aura-research chain/index.typ): the least multiple of 10M that
+// is at least 5 times the limit of the heaviest transaction of the gas tables, today the delegated
+// MsgCloseDeployment of 16 deployments with full escrows (22.64M). It also caps the gas limit of one transaction,
+// which the ante refuses above it.
+const BlockMaxGas int64 = 120_000_000
+
 func MainnetGenesisParams() GenesisParams {
 	genParams := GenesisParams{}
+
+	genParams.ConsensusParams = tmtypes.DefaultConsensusParams()
+	genParams.ConsensusParams.Block.MaxGas = BlockMaxGas
 
 	genParams.GenesisTime = time.Date(2021, 6, 18, 17, 0, 0, 0, time.UTC) // Jun 18, 2021 - 17:00 UTC
 
