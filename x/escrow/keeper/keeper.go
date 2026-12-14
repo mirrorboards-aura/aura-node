@@ -30,6 +30,12 @@ import (
 	"github.com/mirrorboards-aura/aura-node/x/escrow/imports"
 )
 
+// MaxDepositEntries is the number of entries of an escrow account that are not the owner's own deposits from its
+// balance (the escrow entries cut, R4): the deposits of third parties and the deposits from grants. A deposit that
+// would add the next one is refused, a deposit that merges into one of them is not. The owner's balance entries
+// are outside the cap, so the owner can always top its account up.
+const MaxDepositEntries = 16
+
 type AccountHook func(sdk.Context, etypes.Account) error
 type PaymentHook func(sdk.Context, etypes.Payment) error
 
@@ -48,6 +54,10 @@ type Keeper interface {
 	PaymentClose(ctx sdk.Context, id escrowid.Payment) error
 	GetAccount(ctx sdk.Context, id escrowid.Account) (etypes.Account, error)
 	GetPayment(ctx sdk.Context, id escrowid.Payment) (etypes.Payment, error)
+	// SetDepositParams gives the keeper the reader of the deployment params, which hold the minimum and the
+	// denominations of a deposit. Every deposit needs them, the owner's too, so until it is set every deposit is
+	// refused.
+	SetDepositParams(imports.DepositParams)
 	AddOnAccountClosedHook(AccountHook) Keeper
 	AddOnPaymentClosedHook(PaymentHook) Keeper
 	WithAccounts(sdk.Context, func(etypes.Account) bool)
@@ -68,6 +78,7 @@ type keeper struct {
 	authzKeeper  imports.AuthzKeeper
 	oracleKeeper imports.OracleKeeper
 	bmeKeeper    imports.BMEKeeper
+	params       imports.DepositParams
 
 	schema collections.Schema
 
@@ -118,6 +129,10 @@ type payment struct {
 	etypes.Payment
 	dirty     bool
 	prevState etypes.State
+}
+
+func (k *keeper) SetDepositParams(params imports.DepositParams) {
+	k.params = params
 }
 
 func (k *keeper) Codec() codec.BinaryCodec {
@@ -198,8 +213,27 @@ func (k *keeper) AuthorizeDeposits(sctx sdk.Context, msg sdk.Msg) ([]etypes.Depo
 		return nil, fmt.Errorf("%w: message [%s] does not implement deposit.HasDeposit or deposit.HasDeposits", module.ErrInvalidDeposit, reflect.TypeOf(msg).String())
 	}
 
+	// The owner of the account: the signer, as at creation, or the owner of the account deposited into.
+	var accFunds []etypes.Balance
+
+	accOwner := owner.String()
+
+	if mt, isDeposit := msg.(*ev1.MsgAccountDeposit); isDeposit {
+		acc, err := k.getAccount(sctx, mt.ID)
+		if err != nil {
+			return nil, err
+		}
+
+		accOwner = acc.State.Owner
+		accFunds = acc.State.Funds
+	}
+
 	// Process each deposit
 	for _, dep := range deposits {
+		if err := k.checkDepositRules(sctx, owner.String(), accOwner, accFunds, dep); err != nil {
+			return nil, err
+		}
+
 		denom := dep.Amount.Denom
 		remainder := sdkmath.NewInt(dep.Amount.Amount.Int64())
 
@@ -344,6 +378,53 @@ func (k *keeper) AuthorizeDeposits(sctx sdk.Context, msg sdk.Msg) ([]etypes.Depo
 	return depositors, nil
 }
 
+// checkDepositRules refuses the deposit of the signer into the account of owner (R2, R3 and R7 of the escrow
+// entries cut: the sources of a third party, the denominations and the minimum). The owner deposits only in the
+// denominations of the deployment params MinDeposits. Anyone else deposits
+// only from the balance, only in a denomination that the account already holds, and at least the minimum of the
+// denomination. Without the reader of the params every such deposit is refused.
+func (k *keeper) checkDepositRules(ctx sdk.Context, signer, owner string, funds []etypes.Balance, dep deposit.Deposit) error {
+	denom := dep.Amount.Denom
+
+	if k.params == nil {
+		return fmt.Errorf("%w: the deposit params are not available", module.ErrInvalidDeposit)
+	}
+
+	params, err := k.params.GetParams(ctx)
+	if err != nil {
+		return fmt.Errorf("%w: the deposit params are not available: %w", module.ErrInvalidDeposit, err)
+	}
+
+	minimum, err := params.MinDepositFor(denom)
+	if err != nil {
+		return fmt.Errorf("%w: %s is not a denomination of MinDeposits, which are the only ones the owner may deposit and the third parties may deposit into", module.ErrInvalidDeposit, denom)
+	}
+
+	if signer == owner {
+		return nil
+	}
+
+	if len(dep.Sources) != 1 || dep.Sources[0] != deposit.SourceBalance {
+		return fmt.Errorf("%w: a third-party deposit comes from the balance alone, not from %v", module.ErrInvalidDeposit, dep.Sources)
+	}
+
+	held := false
+
+	for _, f := range funds {
+		held = held || f.Denom == denom
+	}
+
+	if !held {
+		return fmt.Errorf("%w: the account holds no %s, a third party deposits only in denominations the account holds", module.ErrInvalidDeposit, denom)
+	}
+
+	if dep.Amount.Amount.LT(minimum.Amount) {
+		return fmt.Errorf("%w: third-party deposit below the minimum %s", module.ErrInvalidDeposit, minimum)
+	}
+
+	return nil
+}
+
 func (k *keeper) AccountClose(ctx sdk.Context, id escrowid.Account) error {
 	acc, err := k.getAccount(ctx, id)
 	if err != nil {
@@ -473,8 +554,6 @@ func (k *keeper) fetchDepositsToAccount(ctx sdk.Context, acc *account, deposits 
 		acc.dirty = true
 	}
 
-	processedDeposits := make([]etypes.Depositor, 0, len(deposits))
-
 	for _, d := range deposits {
 		// Now find or create funds entry with the actual denom (after potential BME conversion)
 		var funds *etypes.Balance
@@ -510,7 +589,31 @@ func (k *keeper) fetchDepositsToAccount(ctx sdk.Context, acc *account, deposits 
 			funds.Amount = sdkmath.LegacyZeroDec()
 		}
 
-		processedDeposits = append(processedDeposits, d)
+		// R1, R2, R3, R4: the deposit merges into the entry of its depositor, source and denomination, which keeps
+		// its place and height, or it is appended. Past MaxDepositEntries only the owner's balance entries append.
+		entry := -1
+
+		for i := range acc.State.Deposits {
+			e := &acc.State.Deposits[i]
+			if e.Owner == d.Owner && e.Source == d.Source && e.Balance.Denom == d.Balance.Denom {
+				entry = i
+				break
+			}
+		}
+
+		if entry < 0 && !(d.Owner == acc.State.Owner && d.Source == deposit.SourceBalance) {
+			capped := 0
+
+			for _, e := range acc.State.Deposits {
+				if !(e.Owner == acc.State.Owner && e.Source == deposit.SourceBalance) {
+					capped++
+				}
+			}
+
+			if capped >= MaxDepositEntries {
+				return fmt.Errorf("%w: the account holds %d entries outside the owner's balance (MaxDepositEntries)", module.ErrInvalidDeposit, capped)
+			}
+		}
 
 		depositor, err := k.ac.StringToBytes(d.Owner)
 		if err != nil {
@@ -525,9 +628,13 @@ func (k *keeper) fetchDepositsToAccount(ctx sdk.Context, acc *account, deposits 
 		}
 
 		funds.Amount.AddMut(d.Balance.Amount)
-	}
 
-	acc.State.Deposits = append(acc.State.Deposits, processedDeposits...)
+		if entry >= 0 {
+			acc.State.Deposits[entry].Balance.Amount = acc.State.Deposits[entry].Balance.Amount.Add(d.Balance.Amount)
+		} else {
+			acc.State.Deposits = append(acc.State.Deposits, d)
+		}
+	}
 
 	return nil
 }

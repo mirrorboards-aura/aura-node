@@ -553,12 +553,13 @@ func TestFundedDeployment(t *testing.T) {
 	acc, err = suite.EscrowKeeper().GetAccount(suite.ctx, accID)
 	require.NoError(t, err)
 	require.Equal(t, deployment.ID.Owner, acc.State.Owner)
-	require.Len(t, acc.State.Deposits, 2)
+	// the owner's top-up merges into the entry of the creation (escrow entries cut, R1)
+	require.Len(t, acc.State.Deposits, 1)
 	require.Len(t, acc.State.Funds, 1)
-	require.Equal(t, suite.owner.String(), acc.State.Deposits[1].Owner)
+	require.Equal(t, suite.owner.String(), acc.State.Deposits[0].Owner)
 	// Deposit balance is recorded in converted denom (uact) at 3x rate
-	expectedDepositBalance := sdk.NewDecCoinFromCoin(depositMsg.Deposit.Amount).Amount
-	require.Equal(t, expectedDepositBalance, acc.State.Deposits[1].Balance.Amount)
+	expectedDepositBalance := sdk.NewDecCoinFromCoin(depositMsg.Deposit.Amount).Amount.MulInt64(2)
+	require.Equal(t, expectedDepositBalance, acc.State.Deposits[0].Balance.Amount)
 	require.Equal(t, fundsAmount, acc.State.Funds[0].Amount)
 
 	// deposit additional amount from the grant
@@ -581,11 +582,11 @@ func TestFundedDeployment(t *testing.T) {
 	acc, err = suite.EscrowKeeper().GetAccount(suite.ctx, accID)
 	require.NoError(t, err)
 	require.Equal(t, deployment.ID.Owner, acc.State.Owner)
-	require.Len(t, acc.State.Deposits, 3)
+	require.Len(t, acc.State.Deposits, 2)
 	require.Len(t, acc.State.Funds, 1)
-	require.Equal(t, suite.granter.String(), acc.State.Deposits[2].Owner)
+	require.Equal(t, suite.granter.String(), acc.State.Deposits[1].Owner)
 	// Deposit balance is recorded in converted denom (uact) at 3x rate
-	require.Equal(t, sdk.NewDecCoinFromCoin(depositMsg1.Deposit.Amount).Amount, acc.State.Deposits[2].Balance.Amount)
+	require.Equal(t, sdk.NewDecCoinFromCoin(depositMsg1.Deposit.Amount).Amount, acc.State.Deposits[1].Balance.Amount)
 	require.Equal(t, fundsAmount, acc.State.Funds[0].Amount)
 
 	// depositing additional amount from a random depositor should pass
@@ -615,11 +616,11 @@ func TestFundedDeployment(t *testing.T) {
 	acc, err = suite.EscrowKeeper().GetAccount(suite.ctx, accID)
 	require.NoError(t, err)
 	require.Equal(t, deployment.ID.Owner, acc.State.Owner)
-	require.Len(t, acc.State.Deposits, 4)
+	require.Len(t, acc.State.Deposits, 3)
 	require.Len(t, acc.State.Funds, 1)
-	require.Equal(t, depositMsg2.Signer, acc.State.Deposits[3].Owner)
+	require.Equal(t, depositMsg2.Signer, acc.State.Deposits[2].Owner)
 	// Deposit balance is recorded in converted denom (uact) at 3x rate
-	require.Equal(t, sdk.NewDecCoinFromCoin(depositMsg2.Deposit.Amount).Amount, acc.State.Deposits[3].Balance.Amount)
+	require.Equal(t, sdk.NewDecCoinFromCoin(depositMsg2.Deposit.Amount).Amount, acc.State.Deposits[2].Balance.Amount)
 	require.Equal(t, fundsAmount, acc.State.Funds[0].Amount)
 
 	// make some payment from the escrow account

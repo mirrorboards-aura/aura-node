@@ -11,6 +11,7 @@ import (
 	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
 	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
 	types "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
+	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
 
 	"github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
 )
@@ -23,6 +24,9 @@ func ValidateGenesis(data *types.GenesisState) error {
 	for idx, account := range data.Accounts {
 		if err := account.ValidateBasic(); err != nil {
 			return fmt.Errorf("%w: error with account %s (idx %v)", err, account.ID, idx)
+		}
+		if err := validateEntries(account); err != nil {
+			return fmt.Errorf("%w: account %s (idx %v)", err, account.ID, idx)
 		}
 		if _, found := amap[account.ID]; found {
 			return fmt.Errorf("%w: duplicate account %s (idx %v)", emodule.ErrAccountExists, account.ID, idx)
@@ -58,6 +62,39 @@ func ValidateGenesis(data *types.GenesisState) error {
 		}
 
 		pmap[payment.ID] = payment
+	}
+
+	return nil
+}
+
+// validateEntries checks the entries of an account against the rules of the merge and the cap: no two entries have
+// the same (Owner, Source, Denom), and at most keeper.MaxDepositEntries are capped, that is every entry except the
+// owner's balance entries.
+func validateEntries(account etypes.Account) error {
+	type mergeKey struct {
+		owner  string
+		source deposit.Source
+		denom  string
+	}
+
+	seen := make(map[mergeKey]struct{}, len(account.State.Deposits))
+	capped := 0
+
+	for _, entry := range account.State.Deposits {
+		key := mergeKey{owner: entry.Owner, source: entry.Source, denom: entry.Balance.Denom}
+		if _, found := seen[key]; found {
+			return fmt.Errorf("%w: two entries of %s from %s in %s", emodule.ErrInvalidDeposit, entry.Owner, entry.Source, entry.Balance.Denom)
+		}
+
+		seen[key] = struct{}{}
+
+		if entry.Owner != account.State.Owner || entry.Source != deposit.SourceBalance {
+			capped++
+		}
+	}
+
+	if capped > keeper.MaxDepositEntries {
+		return fmt.Errorf("%w: %d entries outside the owner's balance, at most %d (MaxDepositEntries)", emodule.ErrInvalidDeposit, capped, keeper.MaxDepositEntries)
 	}
 
 	return nil

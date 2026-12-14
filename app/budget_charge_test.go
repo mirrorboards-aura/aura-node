@@ -62,6 +62,10 @@ type spendChain struct {
 	grantee cryptotypes.PrivKey
 	to      sdk.AccAddress
 	queries budgetv1.QueryServer
+	// txGas is the gas limit of the transactions that buildTx makes; gasLimitOfTx when it is 0. A row that needs
+	// more than gasLimitOfTx (the full escrows of the teardown table) sets it: the test app sets no block max_gas
+	// (InitChain sets no consensus params), while a real network takes it from its genesis (K-58).
+	txGas uint64
 }
 
 func newKey(seed string) cryptotypes.PrivKey { return secp256k1.GenPrivKeyFromSecret([]byte(seed)) }

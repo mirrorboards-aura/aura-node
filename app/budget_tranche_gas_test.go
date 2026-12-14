@@ -175,7 +175,12 @@ func (c *spendChain) buildTx(t *testing.T, key cryptotypes.PrivKey, granter sdk.
 
 	builder := cfg.NewTxBuilder()
 	require.NoError(t, builder.SetMsgs(msgs...))
-	builder.SetGasLimit(gasLimitOfTx)
+	limit := uint64(gasLimitOfTx)
+	if c.txGas != 0 {
+		limit = c.txGas
+	}
+
+	builder.SetGasLimit(limit)
 	builder.SetFeeAmount(fee)
 
 	if granter != nil {

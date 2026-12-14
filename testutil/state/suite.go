@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/cosmos/cosmos-sdk/runtime"
-	"github.com/stretchr/testify/mock"
 	epochstypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/epochs/v1beta1"
 	sinktypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/sink/v1"
+	"github.com/stretchr/testify/mock"
 
 	"cosmossdk.io/store"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -226,6 +226,8 @@ func SetupTestSuiteWithKeepers(t testing.TB, keepers Keepers) *TestSuite {
 			authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 		)
 	}
+	keepers.Escrow.SetDepositParams(keepers.Deployment)
+
 	if keepers.Provider == nil {
 		keepers.Provider = pkeeper.NewKeeper(cdc, app.GetKey(ptypes.StoreKey))
 	}

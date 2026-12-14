@@ -14,6 +14,7 @@ import (
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/aura/names"
 	dv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1"
 	dvbeta "github.com/mirrorboards-aura/aura-chain-sdk/go/node/deployment/v1beta4"
+	etypes "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/types/v1"
 	escrowv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
 	identityv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/identity/v1"
 	mv1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/market/v1"
@@ -21,6 +22,8 @@ import (
 	deposit "github.com/mirrorboards-aura/aura-chain-sdk/go/node/types/deposit/v1"
 	xs3v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/xs3/v1"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
+
+	escrowkeeper "github.com/mirrorboards-aura/aura-node/x/escrow/keeper"
 )
 
 // The gas of `x s3 bucket update` and `x s3 rb` (XS-6, XS-10, XS-39, XS-57, XS-59, XS-79, XS-81, XS-84): the change
@@ -50,6 +53,15 @@ import (
 //     the RETAINED replicas are closed too, of as many as one MsgHostingExec carries (MaxHostingMsgs): the 8 that
 //     were active and 8 RETAINED; the leases of all MaxReplicas replicas take two. The hook of xs3 changes nothing,
 //     since every replica is RETAINED.
+//     The escrow of each such deployment holds its own deposit, which the payer (the owner, whose top-up merges into
+//     that entry) has topped up, or, in the rows with full escrows, also an owner entry in uakt and
+//     MaxDepositEntries (16) grant entries, each from its own grant to the owner with one denomination in its limit.
+//     MsgCloseDeployment pays each grant entry back to its granter and gives the limit of the grant back. Those rows
+//     are the heaviest for grants with one denomination in their limits (xs3_bucket_fund_gas_test.go has the slope
+//     rows). An escrow whose owner pays from its balance, as x does through the hosting account, never holds a grant
+//     entry, so its closing is bounded by the rows without full escrows; a deposit with the source grant can meet
+//     grants of any size, chosen by their granters, unsolicited ones included, and that closing has no bound (K-59,
+//     aura-research chain/index.typ).
 //
 // Directly, the manager signs MsgUpdateBucket and MsgDeleteBucket, and the active key of the organization signs
 // MsgHostingExec. Inside MsgExec, a delegated key that signs for the first time holds a GenericAuthorization of the
@@ -77,6 +89,10 @@ type teardownGasCase struct {
 	// every closes the leases of MaxHostingMsgs replicas, the n that were active and RETAINED ones, instead of those
 	// of the n that were active.
 	every bool
+	// full gives the escrow of each closed lease's deployment its own deposit, an owner entry in uakt and
+	// MaxDepositEntries grant entries with one denomination in their limits: the heaviest such escrow, not a bound
+	// (K-59). Only the rows that close leases of MaxHostingMsgs replicas have it.
+	full bool
 	// delegated sends the transaction inside MsgExec of a delegated key with a feegrant.
 	delegated bool
 }
@@ -108,6 +124,10 @@ func (tc teardownGasCase) row() string {
 		row += fmt.Sprintf(", %d RETAINED", xs3v1.MaxReplicas-tc.n)
 	}
 
+	if tc.full {
+		row += fmt.Sprintf(", full escrows (uakt owner entry, %d grant entries)", escrowkeeper.MaxDepositEntries)
+	}
+
 	if tc.delegated {
 		if tc.closing() {
 			row += ", MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant"
@@ -120,7 +140,7 @@ func (tc teardownGasCase) row() string {
 }
 
 func teardownGasCases() []teardownGasCase {
-	cases := make([]teardownGasCase, 0, 34)
+	cases := make([]teardownGasCase, 0, 38)
 
 	for _, delegated := range []bool{false, true} {
 		for _, n := range []int{1, 2, 8} {
@@ -139,6 +159,7 @@ func teardownGasCases() []teardownGasCase {
 			}
 
 			cases = append(cases, teardownGasCase{step: step, n: xs3v1.MaxActiveReplicas, leader: true, every: true, delegated: delegated})
+			cases = append(cases, teardownGasCase{step: step, n: xs3v1.MaxActiveReplicas, leader: true, every: true, full: true, delegated: delegated})
 		}
 	}
 
@@ -148,40 +169,44 @@ func teardownGasCases() []teardownGasCase {
 // teardownGasLimits are the limits of the rows, from the heaviest measured gas of each (gasLimitOf). A row without
 // a limit fails the test, so a new row needs its limit.
 var teardownGasLimits = map[string]uint64{
-	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=1, 31 RETAINED":                                                                                                                         3_370_000,
-	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=2, 30 RETAINED":                                                                                                                         3_370_000,
-	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=8, 24 RETAINED":                                                                                                                         3_360_000,
-	"MsgDeleteBucket, n=1, VOTING replicas, leader, 31 RETAINED":                                                                                                                                    2_660_000,
-	"MsgDeleteBucket, n=2, VOTING replicas, leader, 30 RETAINED":                                                                                                                                    2_700_000,
-	"MsgDeleteBucket, n=8, VOTING replicas, leader, 24 RETAINED":                                                                                                                                    2_940_000,
-	"MsgDeleteBucket, n=1, LEARNING replicas, no leader (term 0)":                                                                                                                                   2_640_000,
-	"MsgDeleteBucket, n=2, LEARNING replicas, no leader (term 0)":                                                                                                                                   2_690_000,
-	"MsgDeleteBucket, n=8, LEARNING replicas, no leader (term 0)":                                                                                                                                   2_950_000,
-	"MsgCloseLease per replica, after the deletion, n=1, 31 RETAINED":                                                                                                                               700_000,
-	"MsgCloseLease per replica, after the deletion, n=2, 30 RETAINED":                                                                                                                               1_320_000,
-	"MsgCloseLease per replica, after the deletion, n=8, 24 RETAINED":                                                                                                                               5_020_000,
-	"MsgCloseLease per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED)":                                                                                                          9_950_000,
-	"MsgCloseDeployment per replica, after the deletion, n=1, 31 RETAINED":                                                                                                                          750_000,
-	"MsgCloseDeployment per replica, after the deletion, n=2, 30 RETAINED":                                                                                                                          1_410_000,
-	"MsgCloseDeployment per replica, after the deletion, n=8, 24 RETAINED":                                                                                                                          5_360_000,
-	"MsgCloseDeployment per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED)":                                                                                                     10_630_000,
-	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=1, 31 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                               3_410_000,
-	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=2, 30 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                               3_410_000,
-	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=8, 24 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                               3_410_000,
-	"MsgDeleteBucket, n=1, VOTING replicas, leader, 31 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                          2_710_000,
-	"MsgDeleteBucket, n=2, VOTING replicas, leader, 30 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                          2_750_000,
-	"MsgDeleteBucket, n=8, VOTING replicas, leader, 24 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                          2_990_000,
-	"MsgDeleteBucket, n=1, LEARNING replicas, no leader (term 0), MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                         2_690_000,
-	"MsgDeleteBucket, n=2, LEARNING replicas, no leader (term 0), MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                         2_730_000,
-	"MsgDeleteBucket, n=8, LEARNING replicas, no leader (term 0), MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                         3_000_000,
-	"MsgCloseLease per replica, after the deletion, n=1, 31 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                           780_000,
-	"MsgCloseLease per replica, after the deletion, n=2, 30 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                           1_430_000,
-	"MsgCloseLease per replica, after the deletion, n=8, 24 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                           5_270_000,
-	"MsgCloseLease per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED), MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":      10_410_000,
-	"MsgCloseDeployment per replica, after the deletion, n=1, 31 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                      820_000,
-	"MsgCloseDeployment per replica, after the deletion, n=2, 30 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                      1_510_000,
-	"MsgCloseDeployment per replica, after the deletion, n=8, 24 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                      5_610_000,
-	"MsgCloseDeployment per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED), MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant": 11_090_000,
+	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=1, 31 RETAINED":                                                                                                                                                                            3_370_000,
+	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=2, 30 RETAINED":                                                                                                                                                                            3_370_000,
+	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=8, 24 RETAINED":                                                                                                                                                                            3_360_000,
+	"MsgDeleteBucket, n=1, VOTING replicas, leader, 31 RETAINED":                                                                                                                                                                                       2_660_000,
+	"MsgDeleteBucket, n=2, VOTING replicas, leader, 30 RETAINED":                                                                                                                                                                                       2_700_000,
+	"MsgDeleteBucket, n=8, VOTING replicas, leader, 24 RETAINED":                                                                                                                                                                                       2_940_000,
+	"MsgDeleteBucket, n=1, LEARNING replicas, no leader (term 0)":                                                                                                                                                                                      2_640_000,
+	"MsgDeleteBucket, n=2, LEARNING replicas, no leader (term 0)":                                                                                                                                                                                      2_690_000,
+	"MsgDeleteBucket, n=8, LEARNING replicas, no leader (term 0)":                                                                                                                                                                                      2_950_000,
+	"MsgCloseLease per replica, after the deletion, n=1, 31 RETAINED":                                                                                                                                                                                  700_000,
+	"MsgCloseLease per replica, after the deletion, n=2, 30 RETAINED":                                                                                                                                                                                  1_320_000,
+	"MsgCloseLease per replica, after the deletion, n=8, 24 RETAINED":                                                                                                                                                                                  5_010_000,
+	"MsgCloseLease per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED)":                                                                                                                                                             9_950_000,
+	"MsgCloseLease per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED), full escrows (uakt owner entry, 16 grant entries)":                                                                                                          11_210_000,
+	"MsgCloseDeployment per replica, after the deletion, n=1, 31 RETAINED":                                                                                                                                                                             750_000,
+	"MsgCloseDeployment per replica, after the deletion, n=2, 30 RETAINED":                                                                                                                                                                             1_410_000,
+	"MsgCloseDeployment per replica, after the deletion, n=8, 24 RETAINED":                                                                                                                                                                             5_350_000,
+	"MsgCloseDeployment per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED)":                                                                                                                                                        10_630_000,
+	"MsgCloseDeployment per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED), full escrows (uakt owner entry, 16 grant entries)":                                                                                                     22_180_000,
+	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=1, 31 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                                                                  3_410_000,
+	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=2, 30 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                                                                  3_410_000,
+	"MsgUpdateBucket largest settings, min_copies 1 to 2, n=8, 24 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                                                                  3_410_000,
+	"MsgDeleteBucket, n=1, VOTING replicas, leader, 31 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                                                                             2_710_000,
+	"MsgDeleteBucket, n=2, VOTING replicas, leader, 30 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                                                                             2_750_000,
+	"MsgDeleteBucket, n=8, VOTING replicas, leader, 24 RETAINED, MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                                                                             2_990_000,
+	"MsgDeleteBucket, n=1, LEARNING replicas, no leader (term 0), MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                                                                            2_690_000,
+	"MsgDeleteBucket, n=2, LEARNING replicas, no leader (term 0), MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                                                                            2_730_000,
+	"MsgDeleteBucket, n=8, LEARNING replicas, no leader (term 0), MsgExec of a delegated key, its first tx, GenericAuthorization, feegrant":                                                                                                            3_000_000,
+	"MsgCloseLease per replica, after the deletion, n=1, 31 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                                                                              780_000,
+	"MsgCloseLease per replica, after the deletion, n=2, 30 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                                                                              1_430_000,
+	"MsgCloseLease per replica, after the deletion, n=8, 24 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                                                                              5_270_000,
+	"MsgCloseLease per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED), MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                                                         10_400_000,
+	"MsgCloseLease per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED), full escrows (uakt owner entry, 16 grant entries), MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":      11_660_000,
+	"MsgCloseDeployment per replica, after the deletion, n=1, 31 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                                                                         820_000,
+	"MsgCloseDeployment per replica, after the deletion, n=2, 30 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                                                                         1_510_000,
+	"MsgCloseDeployment per replica, after the deletion, n=8, 24 RETAINED, MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                                                                         5_610_000,
+	"MsgCloseDeployment per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED), MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant":                                                    11_080_000,
+	"MsgCloseDeployment per replica, after the deletion, n=16 (8 active, 8 of the 24 RETAINED), full escrows (uakt owner entry, 16 grant entries), MsgExec of a delegated key, its first tx, HostingExecAuthorization, heaviest budget path, feegrant": 22_640_000,
 }
 
 // teardownEscrowBlocks is how many blocks at the maximum price a payer has deposited into the escrow of each
@@ -379,6 +404,12 @@ func newTeardownRig(t *testing.T, tc teardownGasCase) (r *bucketRig, check func(
 
 	w := &teardownWorld{replicaWorld: newReplicaWorld(t, 32*replicaTiB, providers)}
 	c := w.c
+
+	// The closing of full escrows takes more gas than the 10 000 000 of the other rows. The test app sets no block
+	// max_gas (InitChain sets no consensus params); a real network takes it from its genesis (K-58).
+	if tc.full {
+		c.txGas = 100_000_000
+	}
 	r = &bucketRig{c: c}
 
 	// The second live bucket of the identity, so that the counters of the identity stay when the measured bucket is
@@ -554,6 +585,41 @@ func newTeardownRig(t *testing.T, tc teardownGasCase) (r *bucketRig, check func(
 			closed = append(append([]teardownLease{}, active...), retained[:identityv1.MaxHostingMsgs-len(active)]...)
 		}
 
+		// The most entries that the cut allows in the escrow of each closed lease's deployment, on top of its own
+		// deposit (the payer of newLease is the owner, so its top-up merges into that entry and takes no capped slot):
+		// an owner entry in uakt, which the hosting account holds, and MaxDepositEntries grant entries, each from a
+		// grant with one denomination in its limit. That is the heaviest closing for such grants; with more
+		// denominations in their limits it has no bound (K-59).
+		var granters []sdk.AccAddress
+
+		ids := make([]dv1.DeploymentID, len(closed))
+		for k, l := range closed {
+			ids[k] = l.id
+		}
+
+		akt := c.balance(hosted, sdkutil.DenomUakt)
+
+		if tc.full {
+			require.NoError(t, fund(c.ctx(), c.app, hosted, sdk.NewCoins(sdk.NewInt64Coin(sdkutil.DenomUakt, int64(len(ids))*fundOwnerAkt))))
+
+			for _, id := range ids {
+				c.mustHandle(&escrowv1.MsgAccountDeposit{
+					Signer: hosted.String(), ID: id.ToEscrowAccountID(),
+					Deposit: deposit.Deposit{Amount: sdk.NewInt64Coin(sdkutil.DenomUakt, fundOwnerAkt), Sources: deposit.Sources{deposit.SourceBalance}},
+				})
+			}
+
+			akt = c.balance(hosted, sdkutil.DenomUakt)
+			granters = w.grantEntries(ids, escrowkeeper.MaxDepositEntries, fundTopUp)
+
+			for _, id := range ids {
+				entries := w.escrow(id).State.Deposits
+				require.Len(t, entries, 2+escrowkeeper.MaxDepositEntries, "the owner's uact and uakt entries and the grant entries")
+				require.Equal(t, sdkutil.DenomUakt, entries[1].Balance.Denom)
+				require.Equal(t, deposit.SourceGrant, entries[len(entries)-1].Source)
+			}
+		}
+
 		msgs := make([]sdk.Msg, len(closed))
 		leases := map[int]int64{} // the leases closed per provider
 
@@ -593,6 +659,11 @@ func newTeardownRig(t *testing.T, tc teardownGasCase) (r *bucketRig, check func(
 				if tc.step == teardownCloseDeployments {
 					require.Equal(t, dv1.DeploymentClosed, d.State)
 
+					if tc.full {
+						require.Equal(t, etypes.StateClosed, w.escrow(l.id).State.State)
+						require.Empty(t, w.escrow(l.id).State.Deposits)
+					}
+
 					continue
 				}
 
@@ -612,6 +683,17 @@ func newTeardownRig(t *testing.T, tc teardownGasCase) (r *bucketRig, check func(
 			after, bidDeposit := w.balances(), w.bidDeposit()
 			for p, count := range leases {
 				require.Greater(t, after[p]-before[p], count*bidDeposit, "provider %d is paid for its %d leases", p, count)
+			}
+
+			// The closing pays every grant entry back to its granter and gives the limit of the grant back, and the
+			// owner entry in uakt to the hosting account.
+			if tc.full && tc.step == teardownCloseDeployments {
+				for k, granter := range granters {
+					require.Equal(t, int64(len(ids))*fundTopUp, c.balance(granter, xs3v1.ReplicaDenom), "granter %d is paid back", k)
+					require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin(xs3v1.ReplicaDenom, int64(len(ids))*fundTopUp)), w.grantLimit(granter), "grant %d", k)
+				}
+
+				require.Equal(t, akt+int64(len(ids))*fundOwnerAkt, c.balance(hosted, sdkutil.DenomUakt))
 			}
 
 			allRetained()
