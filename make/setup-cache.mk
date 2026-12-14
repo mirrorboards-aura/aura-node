@@ -38,6 +38,15 @@ $(GOLANGCI_LINT_VERSION_FILE): $(AURA_DEVCACHE)
 	touch $@
 $(GOLANGCI_LINT): $(GOLANGCI_LINT_VERSION_FILE)
 
+$(CARGO_DENY_VERSION_FILE): $(AURA_DEVCACHE)
+	@echo "installing cargo-deny $(CARGO_DENY_VERSION) ..."
+	rm -f $(CARGO_DENY)
+	cargo install --locked --root $(AURA_DEVCACHE) cargo-deny@$(CARGO_DENY_VERSION)
+	rm -rf "$(dir $@)"
+	mkdir -p "$(dir $@)"
+	touch $@
+$(CARGO_DENY): $(CARGO_DENY_VERSION_FILE)
+
 $(STATIK_VERSION_FILE): $(AURA_DEVCACHE)
 	@echo "Installing statik $(STATIK_VERSION) ..."
 	rm -f $(STATIK)

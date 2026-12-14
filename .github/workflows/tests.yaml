@@ -114,6 +114,15 @@ jobs:
       - run: make deps-tidy
       - run: make lint-go
 
+  lint-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Setup environment
+        uses: ./.github/actions/setup-ubuntu
+      - run: make lint-rust
+
   lint-shell:
     runs-on: ubuntu-latest
     steps:
@@ -232,6 +241,7 @@ jobs:
       - coverage
       - reporter
       - lint-go
+      - lint-rust
       - lint-shell
       - solana-build-conventions
       - sims
@@ -254,6 +264,7 @@ jobs:
       - coverage
       - reporter
       - lint-go
+      - lint-rust
       - lint-shell
       - solana-build-conventions
       - sims
@@ -276,6 +287,7 @@ jobs:
       - coverage
       - reporter
       - lint-go
+      - lint-rust
       - lint-shell
       - solana-build-conventions
       - sims

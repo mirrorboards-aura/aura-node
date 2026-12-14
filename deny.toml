@@ -1,0 +1,29 @@
+# cargo-deny of the CosmWasm contracts: security advisories of the root workspace
+# (contracts/wormhole, pyth, pyth_vaa and pyth_pro, every feature, dev-dependencies included).
+# `make lint-rust` runs `cargo deny --locked check advisories` from the root of the repository.
+# contracts/solana has locks of its own and is not checked here (aura-research chain K-63).
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+# A yanked crate in Cargo.lock fails the check, as a vulnerable one does.
+yanked = "deny"
+ignore = [
+    # K-61. crypto-bigint 0.5 comes through elliptic-curve 0.13: in the wasm through the direct
+    # k256 0.13 of wormhole and pyth_vaa, and off wasm32 (the native tests) also through
+    # cosmwasm-crypto 3.0.4 (k256 and p256 0.13). The contracts only verify signatures over
+    # public data, so no secret reaches the variable-time operations. Drop it when wormhole and
+    # pyth_vaa move to k256 0.14 and cosmwasm-crypto to elliptic-curve 0.14.
+    { id = "RUSTSEC-2026-0387", reason = "K-61: crypto-bigint 0.5 through k256 0.13 of wormhole and pyth_vaa and through cosmwasm-crypto 3.0.4; the contracts only verify signatures over public data" },
+    # K-62. curve25519-dalek 4 comes only through ed25519-zebra of cosmwasm-crypto 3.0.4, which
+    # cosmwasm-std pulls only off wasm32, so it is not in the contract wasm; its AVX-512 backend
+    # is built only on nightly Rust. Drop it when cosmwasm-crypto moves to curve25519-dalek 5.1.0
+    # or later.
+    { id = "RUSTSEC-2026-0620", reason = "K-62: curve25519-dalek 4 only through cosmwasm-crypto off wasm32; its AVX-512 backend needs nightly Rust" },
+    # paste is unmaintained and has no successor release; it comes only through ark-ff 0.5 of
+    # cosmwasm-crypto 3.0.4 (BLS12-381), off wasm32 only. Drop it when cosmwasm-crypto leaves
+    # ark 0.5.
+    { id = "RUSTSEC-2024-0436", reason = "paste comes only through ark-ff 0.5 of cosmwasm-crypto 3.0.4, off wasm32" },
+]

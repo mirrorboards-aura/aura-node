@@ -68,6 +68,7 @@ GIT_CHGLOG_VERSION           ?= v0.15.1
 MOCKERY_VERSION              ?= 3.5.0
 COSMOVISOR_VERSION           ?= v1.7.1
 COSMWASM_OPTIMIZER_VERSION   ?= 0.17.0
+CARGO_DENY_VERSION           ?= 0.19.1
 
 WASMVM_MOD                   := $(shell $(GO) list -m -f '{{ .Path }}' all | grep github.com/CosmWasm/wasmvm)
 WASMVM_VERSION               := $(shell $(GO) list -mod=readonly -m -f '{{ .Version }}' $(WASMVM_MOD))
@@ -84,6 +85,7 @@ GOLANGCI_LINT_VERSION_FILE       := $(AURA_DEVCACHE_VERSIONS)/golangci-lint/$(GO
 STATIK_VERSION_FILE              := $(AURA_DEVCACHE_VERSIONS)/statik/$(STATIK_VERSION)
 COSMOVISOR_VERSION_FILE          := $(AURA_DEVCACHE_VERSIONS)/cosmovisor/$(COSMOVISOR_VERSION)
 COSMOVISOR_DEBUG_VERSION_FILE    := $(AURA_DEVCACHE_VERSIONS)/cosmovisor/debug/$(COSMOVISOR_VERSION)
+CARGO_DENY_VERSION_FILE          := $(AURA_DEVCACHE_VERSIONS)/cargo-deny/$(CARGO_DENY_VERSION)
 
 # ==== Build tools executables ====
 GIT_CHGLOG                       := $(AURA_DEVCACHE_BIN)/git-chglog
@@ -93,6 +95,7 @@ GOLANGCI_LINT                    := $(AURA_DEVCACHE_BIN)/golangci-lint
 STATIK                           := $(AURA_DEVCACHE_BIN)/statik
 COSMOVISOR                       := $(AURA_DEVCACHE_BIN)/cosmovisor
 COSMOVISOR_DEBUG                 := $(AURA_RUN_BIN)/cosmovisor
+CARGO_DENY                       := $(AURA_DEVCACHE_BIN)/cargo-deny
 
 RELEASE_TAG                      ?= $(shell git describe --tags --match 'v[0-9]*' --abbrev=0)
 

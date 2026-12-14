@@ -20,6 +20,12 @@ lint-go: $(GOLANGCI_LINT)
 lint-go-%: $(GOLANGCI_LINT)
 	$(LINT) $*
 
+# The security advisories of the CosmWasm contracts (deny.toml): a vulnerable, unmaintained or
+# yanked crate in Cargo.lock fails, unless deny.toml ignores it with a reason.
+.PHONY: lint-rust
+lint-rust: $(CARGO_DENY)
+	$(CARGO_DENY) --locked check advisories
+
 .PHONY: lint-shell
 lint-shell:
 	docker run --rm \
