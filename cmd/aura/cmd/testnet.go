@@ -15,7 +15,6 @@ import (
 	tmconfig "github.com/cometbft/cometbft/config"
 	tmos "github.com/cometbft/cometbft/libs/os"
 	tmrand "github.com/cometbft/cometbft/libs/rand"
-	"github.com/cometbft/cometbft/types"
 	tmtime "github.com/cometbft/cometbft/types/time"
 	"github.com/spf13/cobra"
 
@@ -174,7 +173,7 @@ func InitTestnet(
 		memo := fmt.Sprintf("%s@%s:26656", nodeIDs[i], ip)
 		genFiles = append(genFiles, nodeConfig.GenesisFile())
 
-		kb, err := keyring.New(sdk.KeyringServiceName(), keyringBackend, nodeDir, inBuf, nil)
+		kb, err := keyring.New(sdk.KeyringServiceName(), keyringBackend, nodeDir, inBuf, clientCtx.Codec)
 		if err != nil {
 			return err
 		}
@@ -299,7 +298,9 @@ func initGenFiles(
 	bankGenState.Balances = genBalances
 	appGenState[banktypes.ModuleName] = clientCtx.Codec.MustMarshalJSON(&bankGenState)
 
-	appGenState, _, err = PrepareGenesis(clientCtx, appGenState, &genutiltypes.AppGenesis{}, genesisParams, chainID)
+	genDoc := genutiltypes.NewAppGenesisWithVersion(chainID, nil)
+
+	appGenState, genDoc, err = PrepareGenesis(clientCtx, appGenState, genDoc, genesisParams, chainID)
 	if err != nil {
 		return err
 	}
@@ -309,13 +310,10 @@ func initGenFiles(
 		return fmt.Errorf("failed to marshal application genesis state: %w", err)
 	}
 
-	genDoc := types.GenesisDoc{
-		ChainID:    chainID,
-		AppState:   appGenStateJSON,
-		Validators: nil,
-	}
+	genDoc.AppState = appGenStateJSON
 
-	// generate empty genesis files for each validator and save
+	// generate genesis files for each validator with the consensus params of PrepareGenesis, and save; collectGenFiles
+	// later replaces the genesis time with one canonical time for every node
 	for i := 0; i < numValidators; i++ {
 		if err := genDoc.SaveAs(genFiles[i]); err != nil {
 			return err
@@ -360,8 +358,11 @@ func collectGenFiles(
 
 		genFile := nodeConfig.GenesisFile()
 
-		// overwrite each validator's genesis file to have a canonical genesis time
-		if err := genutil.ExportGenesisFileWithTime(genFile, chainID, nil, appState, genTime); err != nil {
+		// overwrite each validator's genesis file to have the canonical app state and genesis time, and keep the
+		// consensus params that the file already has; the gentxs carry the validators
+		genDoc.AppState = appState
+		genDoc.GenesisTime = genTime
+		if err := genutil.ExportGenesisFile(genDoc, genFile); err != nil {
 			return err
 		}
 	}
