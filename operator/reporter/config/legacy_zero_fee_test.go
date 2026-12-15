@@ -203,7 +203,7 @@ func TestLegacyZeroPreservesBroadcastBudget(t *testing.T) {
 			}
 			require.NoError(t, err)
 			require.Equal(t, time.Duration(tc.age)*time.Second, got.MaxAge)
-			require.Equal(t, uint64((tc.age+60)*5), got.SlotLead)
+			require.Equal(t, uint64((tc.age+60)*5), got.SlotLead) //nolint:gosec // G115: test ages are small non-negative values
 			require.Equal(t, "0uakt", got.Config.Fees)
 			require.Empty(t, got.Fees)
 			if tc.timeout > 0 {

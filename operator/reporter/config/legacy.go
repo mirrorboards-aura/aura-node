@@ -69,7 +69,7 @@ func parseLegacy(data []byte, network string, broadcast bool) (Config, error) {
 	}
 
 	var input struct {
-		AuraRPC    string `json:"auraRpc"`
+		AuraRPC     string `json:"auraRpc"`
 		SolanaRPC   string `json:"solanaRpc"`
 		ChainID     string `json:"auraChainId"`
 		Reporter    string `json:"reporter"`
@@ -86,7 +86,7 @@ func parseLegacy(data []byte, network string, broadcast bool) (Config, error) {
 		return Config{}, errors.New("legacy string fields must be JSON strings")
 	}
 
-	for _, key := range []string{"auraRpc", "solanaRpc", "auraChainId", "reporter", "solanaGenesisHash", "programId", "mint", "feeAmountUakt", "gasLimit", "keyFile", "lightClientProgram"} {
+	for _, key := range []string{"auraRpc", "solanaRpc", "auraChainId", keyReporter, "solanaGenesisHash", "programId", "mint", "feeAmountUakt", "gasLimit", "keyFile", "lightClientProgram"} {
 		if raw, ok := fields[key]; ok {
 			var value string
 			if json.Unmarshal(raw, &value) != nil || value == "" {
@@ -153,7 +153,7 @@ func parseLegacy(data []byte, network string, broadcast bool) (Config, error) {
 		ProgramID:          input.Program,
 		Mint:               input.Mint,
 		LightClientProgram: input.LightClient,
-		MaxSlotLead:        uint64(lead),
+		MaxSlotLead:        uint64(lead), //nolint:gosec // G115: lead is validated non-negative above
 	}
 
 	c.MaxAge = time.Duration(age) * time.Second
@@ -183,10 +183,10 @@ func legacyInteger(fields map[string]json.RawMessage, key string, max, fallback 
 // Decode keys explicitly: encoding/json's struct decoder accepts case-folded and duplicate keys.
 func legacyFields(data []byte) (map[string]json.RawMessage, error) {
 	required := map[string]bool{
-		"auraRpc":           true,
+		"auraRpc":            true,
 		"solanaRpc":          true,
-		"auraChainId":       true,
-		"reporter":           true,
+		"auraChainId":        true,
+		keyReporter:          true,
 		"solanaGenesisHash":  true,
 		"programId":          true,
 		"mint":               true,

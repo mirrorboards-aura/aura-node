@@ -10,8 +10,8 @@ import (
 	tmjson "github.com/cometbft/cometbft/libs/json"
 	tmtypes "github.com/cometbft/cometbft/types"
 	dbm "github.com/cosmos/cosmos-db"
-	"github.com/spf13/cast"
 	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
+	"github.com/spf13/cast"
 
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -169,7 +169,7 @@ func ExportCmd(appExporter servertypes.AppExporter, defaultNodeHome string) *cob
 				return err
 			}
 
-			out := sdk.MustSortJSON(encoded)
+			out := sdk.MustSortJSON(encoded) //nolint:staticcheck // SA1019: the output stays byte-identical to the existing genesis tooling
 			if outputDocument == "-" {
 				cmd.Println(string(out))
 				_, err = fmt.Fprintln(outFile, string(out))

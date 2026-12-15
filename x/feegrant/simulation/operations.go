@@ -21,8 +21,8 @@ import (
 // Simulation operation weights constants
 // will be removed in the future
 const (
-	OpWeightMsgGrantAllowance        = "op_weight_msg_grant_fee_allowance"
-	OpWeightMsgRevokeAllowance       = "op_weight_msg_grant_revoke_allowance"
+	OpWeightMsgGrantAllowance        = "op_weight_msg_grant_fee_allowance"    //nolint:gosec // G101: simulation operation weight name, no credentials
+	OpWeightMsgRevokeAllowance       = "op_weight_msg_grant_revoke_allowance" //nolint:gosec // G101: simulation operation weight name, no credentials
 	DefaultWeightGrantAllowance  int = 100
 	DefaultWeightRevokeAllowance int = 100
 )

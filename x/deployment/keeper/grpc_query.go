@@ -77,7 +77,7 @@ func (k Querier) Deployments(c context.Context, req *types.QueryDeploymentsReque
 			if stateVal == v1.DeploymentStateInvalid {
 				return nil, status.Error(codes.InvalidArgument, "invalid state value")
 			}
-			states = append(states, byte(stateVal))
+			states = append(states, byte(stateVal)) //nolint:gosec // G115: enum values fit a byte
 		} else {
 			states = append(states, byte(v1.DeploymentActive), byte(v1.DeploymentClosed))
 		}

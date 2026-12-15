@@ -114,7 +114,7 @@ func TestLegacyZeroFeeOfflineBudget(t *testing.T) {
 
 	fixture := t.TempDir()
 	command := filepath.Join(fixture, "signer")
-	require.NoError(t, os.WriteFile(command, []byte("#!/bin/sh\n: > \"$0.started\"\nexit 1\n"), 0o700))
+	require.NoError(t, os.WriteFile(command, []byte("#!/bin/sh\n: > \"$0.started\"\nexit 1\n"), 0o700)) //nolint:gosec // G306: the fixture signer script must be executable
 	marker := command + ".started"
 	for _, budget := range [][2]int{{80, 0}, {81, 0}, {70, 10}, {71, 10}, {1, 79}, {1, 80}, {600, 0}, {600, 120}} {
 		for _, broadcast := range []bool{false, true} {

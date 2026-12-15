@@ -19,7 +19,6 @@ import (
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdksecp "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
-	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	txtypes "github.com/cosmos/cosmos-sdk/types/tx"
 	"github.com/cosmos/cosmos-sdk/types/tx/signing"
@@ -68,7 +67,7 @@ func TestCommandProcess(t *testing.T) {
 	}
 
 	input, err := io.ReadAll(os.Stdin)
-	if err != nil || os.WriteFile(capture, input, 0600) != nil {
+	if err != nil || os.WriteFile(capture, input, 0600) != nil { //nolint:gosec // G703: capture path is set by the test that spawns this helper process
 		os.Exit(92)
 	}
 	var request map[string]string
@@ -129,7 +128,11 @@ func TestCommandProcess(t *testing.T) {
 		response["SignatureBase64"] = response["signatureBase64"]
 		delete(response, "signatureBase64")
 	}
-	output, _ := json.Marshal(response)
+	output, marshalErr := json.Marshal(response)
+	if marshalErr != nil {
+		fmt.Fprintln(os.Stderr, marshalErr)
+		os.Exit(2)
+	}
 	switch mode {
 	case "bad-json":
 		output = []byte("not JSON")
@@ -311,9 +314,10 @@ func TestCommandTimeoutCancelAndMissing(t *testing.T) {
 			require.NoError(t, err)
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
-			if name == "already-canceled" {
+			switch name {
+			case "already-canceled":
 				cancel()
-			} else if name == "cancel" {
+			case "cancel":
 				timer := time.AfterFunc(50*time.Millisecond, cancel)
 				defer timer.Stop()
 			}
@@ -352,7 +356,7 @@ func TestCommandConstructorAndPublicKey(t *testing.T) {
 				Timeout: time.Second,
 			}
 			chain := commandTestChain
-			var pub cryptotypes.PubKey = key.PubKey()
+			pub := key.PubKey()
 			reporter := addr
 			switch name {
 			case "relative":

@@ -77,7 +77,7 @@ func (k Querier) Orders(c context.Context, req *types.QueryOrdersRequest) (*type
 			if stateVal == types.OrderStateInvalid {
 				return nil, status.Error(codes.InvalidArgument, "invalid state value")
 			}
-			states = append(states, byte(stateVal))
+			states = append(states, byte(stateVal)) //nolint:gosec // G115: order state enum values fit a byte
 		} else {
 			states = append(states, byte(types.OrderOpen), byte(types.OrderActive), byte(types.OrderClosed))
 		}
@@ -377,7 +377,7 @@ func (k Querier) Bids(c context.Context, req *types.QueryBidsRequest) (*types.Qu
 			if stateVal == types.BidStateInvalid {
 				return nil, status.Error(codes.InvalidArgument, "invalid state value")
 			}
-			states = append(states, byte(stateVal))
+			states = append(states, byte(stateVal)) //nolint:gosec // G115: bid state enum values fit a byte
 		} else {
 			states = append(states, byte(types.BidOpen), byte(types.BidActive), byte(types.BidLost), byte(types.BidClosed))
 		}
@@ -756,7 +756,7 @@ func (k Querier) Leases(c context.Context, req *types.QueryLeasesRequest) (*type
 			if stateVal == v1.LeaseStateInvalid {
 				return nil, status.Error(codes.InvalidArgument, "invalid state value")
 			}
-			states = append(states, byte(stateVal))
+			states = append(states, byte(stateVal)) //nolint:gosec // G115: lease state enum values fit a byte
 		} else {
 			states = append(states, byte(v1.LeaseActive), byte(v1.LeaseInsufficientFunds), byte(v1.LeaseClosed), byte(v1.LeaseReclaiming))
 		}

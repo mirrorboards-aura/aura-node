@@ -24,9 +24,9 @@ func legacyCLIFile(t *testing.T, endpoint string) string {
 	address, err := bech32.ConvertAndEncode("aura", bytes.Repeat([]byte{7}, 20))
 	require.NoError(t, err)
 	cfg := map[string]any{
-		"auraRpc":          endpoint,
+		"auraRpc":           endpoint,
 		"solanaRpc":         endpoint,
-		"auraChainId":      "r176-test",
+		"auraChainId":       "r176-test",
 		"reporter":          address,
 		"solanaGenesisHash": solana.TokenProgramID.String(),
 		"programId":         solana.TokenProgramID.String(),

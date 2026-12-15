@@ -436,7 +436,7 @@ func TestMarketFullFlowCloseLease(t *testing.T) {
 			On("SendCoinsFromAccountToModule", mock.Anything, owner, emodule.ModuleName, sdk.NewCoins(dmsg.Deposit.Amount)).
 			Return(nil).Once()
 
-		//for _, coin := range coins {
+		// for _, coin := range coins {
 		//	ts.MockBMEForDeposit(owner, coin)
 		//}
 	})

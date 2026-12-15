@@ -68,7 +68,7 @@ type Scan struct {
 	AuditPerScan      int           `mapstructure:"audit-per-scan"`
 	PageSize          int           `mapstructure:"page-size"`
 	Workers           int           `mapstructure:"workers"`
-	AuraConcurrency  int           `mapstructure:"aura-concurrency"`
+	AuraConcurrency   int           `mapstructure:"aura-concurrency"`
 	SolanaConcurrency int           `mapstructure:"solana-concurrency"`
 	BlockConcurrency  int           `mapstructure:"block-concurrency"`
 }
@@ -123,7 +123,7 @@ func Default() Config {
 			AuditPerScan:      100,
 			PageSize:          500,
 			Workers:           16,
-			AuraConcurrency:  32,
+			AuraConcurrency:   32,
 			SolanaConcurrency: 8,
 			BlockConcurrency:  2,
 		},
@@ -145,7 +145,7 @@ func Default() Config {
 var usages = map[string]string{
 	"network":                     "mainnet or testnet; each refuses the other's identities",
 	"broadcast":                   "send transactions; false previews only",
-	"reporter":                    "reporter aura1... address (required)",
+	keyReporter:                   "reporter aura1... address (required)",
 	"chain-id":                    "Aura chain ID (required)",
 	"node":                        "Aura RPC URL: tcp, http or https, no credentials",
 	"grpc-addr":                   "Aura gRPC host:port",
@@ -169,7 +169,7 @@ var usages = map[string]string{
 	"scan.audit-per-scan":         "transfer IDs the terminal audit rechecks per pass, 1 to 10000",
 	"scan.page-size":              "page size for list requests, 1 to 5000",
 	"scan.workers":                "pass workers, 1 to 256",
-	"scan.aura-concurrency":      "concurrent Aura requests, 1 to 256",
+	"scan.aura-concurrency":       "concurrent Aura requests, 1 to 256",
 	"scan.solana-concurrency":     "concurrent Solana requests, 1 to 64",
 	"scan.block-concurrency":      "concurrent Solana block fetches, 1 to 16",
 	"tx.max-gas":                  "gas limit cap for a transaction, 1 to 20000000",
@@ -244,3 +244,5 @@ func AddFlags(fs *pflag.FlagSet) {
 		}
 	})
 }
+
+const keyReporter = "reporter"

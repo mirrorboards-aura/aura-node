@@ -85,7 +85,7 @@ type Options struct {
 // Scanner runs passes and follow-up reviews. Pass must not run concurrently with itself; Review and ReviewRefundHead
 // may run alongside a pass.
 type Scanner struct {
-	aura    *aura.Client
+	aura     *aura.Client
 	observer *observe.Observer
 	events   *events.Writer
 	opts     Options

@@ -67,7 +67,7 @@ func (k Querier) Accounts(c context.Context, req *etypes.QueryAccountsRequest) (
 			return nil, status.Error(codes.InvalidArgument, "invalid state value")
 		}
 
-		states = append(states, byte(stateVal))
+		states = append(states, byte(stateVal)) //nolint:gosec // G115: enum values fit a byte
 	} else {
 		states = append(states, byte(types.StateOpen), byte(types.StateClosed), byte(types.StateOverdrawn))
 	}
@@ -185,7 +185,7 @@ func (k Querier) Payments(c context.Context, req *etypes.QueryPaymentsRequest) (
 			return nil, status.Error(codes.InvalidArgument, "invalid state value")
 		}
 
-		states = append(states, byte(stateVal))
+		states = append(states, byte(stateVal)) //nolint:gosec // G115: enum values fit a byte
 	} else {
 		states = append(states, byte(types.StateOpen), byte(types.StateClosed), byte(types.StateOverdrawn))
 	}

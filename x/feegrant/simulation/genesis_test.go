@@ -22,7 +22,7 @@ import (
 func TestRandomizedGenState(t *testing.T) {
 	encCfg := moduletestutil.MakeTestEncodingConfig(module.AppModuleBasic{})
 	s := rand.NewSource(1)
-	r := rand.New(s)
+	r := rand.New(s) //nolint:gosec // G404: deterministic simulation randomness
 
 	accounts := simtypes.RandomAccounts(r, 3)
 

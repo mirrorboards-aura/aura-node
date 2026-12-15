@@ -599,7 +599,7 @@ func TestHoldRejectsWithdrawAddressInFreezingTx(t *testing.T) {
 		h, w, _, g := newStakingSuite(t)
 
 		expiration := h.now.Add(365 * 24 * time.Hour)
-		var grants []sdk.Msg
+		grants := make([]sdk.Msg, 0, 2)
 		for _, msg := range []sdk.Msg{&htypes.MsgFreeze{}, &distrtypes.MsgSetWithdrawAddress{}} {
 			grant, err := authz.NewMsgGrant(w.addr, g.addr, authz.NewGenericAuthorization(sdk.MsgTypeURL(msg)), &expiration)
 			require.NoError(t, err)

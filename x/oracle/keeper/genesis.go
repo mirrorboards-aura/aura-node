@@ -77,7 +77,8 @@ func (k *keeper) ExportGenesis(ctx sdk.Context) *types.GenesisState {
 		panic(err)
 	}
 
-	err = k.sourceID.Walk(ctx, nil, func(key string, value uint32) (stop bool, err error) {
+	// The walk error has never been checked here; the export keeps ignoring it.
+	_ = k.sourceID.Walk(ctx, nil, func(key string, value uint32) (stop bool, err error) {
 		sourceIDs = append(sourceIDs, &types.GenesisSourceID{
 			Address: key,
 			ID:      value,

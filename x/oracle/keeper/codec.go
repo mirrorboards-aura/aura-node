@@ -39,13 +39,13 @@ func (d priceDataIDCodec) Encode(buffer []byte, key types.PriceDataID) (int, err
 	offset += 4
 
 	data := conv.UnsafeStrToBytes(key.Denom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: denom length is bounded by the denom validation
 	offset++
 
 	offset += copy(buffer[offset:], data)
 
 	data = conv.UnsafeStrToBytes(key.BaseDenom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: denom length is bounded by the denom validation
 	offset++
 
 	offset += copy(buffer[offset:], data)
@@ -142,13 +142,13 @@ func (d dataIDCodec) Encode(buffer []byte, key types.DataID) (int, error) {
 	offset := 0
 
 	data := conv.UnsafeStrToBytes(key.Denom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: denom length is bounded by the denom validation
 	offset++
 
 	offset += copy(buffer[offset:], data)
 
 	data = conv.UnsafeStrToBytes(key.BaseDenom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: the length is bounded by the denom validation
 	offset++
 
 	offset += copy(buffer[offset:], data)
@@ -244,13 +244,13 @@ func (d priceDataRecordIDCodec) Encode(buffer []byte, key types.PriceDataRecordI
 	offset += 4
 
 	data := conv.UnsafeStrToBytes(key.Denom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: the length is bounded by the denom validation
 	offset++
 
 	offset += copy(buffer[offset:], data)
 
 	data = conv.UnsafeStrToBytes(key.BaseDenom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: the length is bounded by the denom validation
 	offset++
 
 	offset += copy(buffer[offset:], data)
@@ -377,13 +377,13 @@ func (d priceDataRecordIDLegacyCodec) Encode(buffer []byte, key types.PriceDataR
 	offset += 4
 
 	data := conv.UnsafeStrToBytes(key.Denom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: the length is bounded by the denom validation
 	offset++
 
 	offset += copy(buffer[offset:], data)
 
 	data = conv.UnsafeStrToBytes(key.BaseDenom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: the length is bounded by the denom validation
 	offset++
 
 	offset += copy(buffer[offset:], data)
@@ -442,7 +442,7 @@ func (d priceDataRecordIDLegacyCodec) Decode(buffer []byte) (int, types.PriceDat
 		return 0, types.PriceDataRecordID{}, err
 	}
 
-	res.Timestamp = time.Unix(0, int64(binary.BigEndian.Uint64(buffer))).UTC()
+	res.Timestamp = time.Unix(0, int64(binary.BigEndian.Uint64(buffer))).UTC() //nolint:gosec // G115: timestamp is stored as the big-endian bits of an int64
 
 	decodedLen += 8
 

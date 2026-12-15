@@ -280,7 +280,7 @@ func TestCreateDeployment(t *testing.T) {
 			On("SendCoinsFromModuleToAccount", mock.Anything, emodule.ModuleName, owner, mock.Anything).
 			Return(nil).Once()
 
-		//bkeeper.
+		// bkeeper.
 		//	On("SendCoinsFromModuleToAccount", mock.Anything, emodule.ModuleName, owner, sdk.Coins{msg.Deposits[0].Amount}).
 		//	Return(nil).Once()
 	})
@@ -331,7 +331,7 @@ func TestUpdateDeploymentExisting(t *testing.T) {
 
 	deployment, groups := suite.createDeployment()
 
-	msgGroupSpecs := make(dvbeta.GroupSpecs, 0)
+	msgGroupSpecs := make(dvbeta.GroupSpecs, 0, len(groups))
 	for _, g := range groups {
 		msgGroupSpecs = append(msgGroupSpecs, g.GroupSpec)
 	}

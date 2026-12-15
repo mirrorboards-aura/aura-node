@@ -788,7 +788,7 @@ func TestPlaintextForLoopback(t *testing.T) {
 }
 
 func TestRedactURL(t *testing.T) {
-	for raw, origin := range map[string]string{
+	for raw, origin := range map[string]string{ //nolint:gosec // G101: test fixture URLs, no credentials
 		"http://127.0.0.1:26657/SECRET?token=SECRET": "http://127.0.0.1:26657",
 		"http://[::1]:26657/SECRET":                  "http://[::1]:26657",
 		// Unparsable, or no host: the raw URL never stays in the text.

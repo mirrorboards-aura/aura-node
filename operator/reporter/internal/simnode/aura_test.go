@@ -49,7 +49,7 @@ import (
 const (
 	auraChain  = "simnode-test-1"
 	auraNodeID = "0123456789abcdef0123456789abcdef01234567"
-	latest      = int64(10)
+	latest     = int64(10)
 	// latestOffset is the latest block's time relative to Start.
 	latestOffset = -2 * time.Second
 	challenge    = 72 * time.Hour

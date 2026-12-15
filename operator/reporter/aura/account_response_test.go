@@ -93,9 +93,10 @@ func TestAccountNumberResponseBoundary(t *testing.T) {
 					}
 				case "base-zero", "base-max", "vesting":
 					valid = true
-					if name == "base-max" {
+					switch name {
+					case "base-max":
 						want = math.MaxUint64
-					} else if name == "vesting" {
+					case "vesting":
 						want = 190
 					}
 
@@ -150,9 +151,10 @@ func TestAccountNumberResponseBoundary(t *testing.T) {
 							result.Codespace = sdkerrors.RootCodespace
 							result.Code = sdkerrors.ErrUnknownRequest.ABCICode()
 							result.Log = queryErr.Error()
-							if name == "not-found" {
+							switch name {
+							case "not-found":
 								result.Code = sdkerrors.ErrKeyNotFound.ABCICode()
-							} else if name == "invalid-request" {
+							case "invalid-request":
 								result.Code = sdkerrors.ErrInvalidRequest.ABCICode()
 							}
 						}

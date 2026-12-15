@@ -60,7 +60,7 @@ func setupBMETest(t *testing.T) *bmeSuite {
 }
 
 // requestBurnMint creates a pending burn/mint record with proper bank mocks.
-func (s *bmeSuite) requestBurnMint(srcAddr, dstAddr sdk.AccAddress, burnCoin sdk.Coin, toDenom string) types.LedgerRecordID {
+func (s *bmeSuite) requestBurnMint(srcAddr, dstAddr sdk.AccAddress, burnCoin sdk.Coin, toDenom string) types.LedgerRecordID { //nolint:unparam // every test burns to uakt, the parameter documents the route
 	s.t.Helper()
 
 	// Mock SendCoinsFromAccountToModule for RequestBurnMint

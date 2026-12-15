@@ -112,7 +112,7 @@ func (suite *SimTestSuite) TestWeightedOperations() {
 	)
 
 	s := rand.NewSource(1)
-	r := rand.New(s)
+	r := rand.New(s) //nolint:gosec // G404: deterministic simulation randomness
 	accs := suite.getTestingAccounts(r, 3)
 
 	expected := []struct {
@@ -150,7 +150,7 @@ func (suite *SimTestSuite) TestSimulateMsgGrantAllowance() {
 	require := suite.Require()
 
 	s := rand.NewSource(1)
-	r := rand.New(s)
+	r := rand.New(s) //nolint:gosec // G404: deterministic simulation randomness
 	accounts := suite.getTestingAccounts(r, 3)
 
 	//  new block
@@ -176,7 +176,7 @@ func (suite *SimTestSuite) TestSimulateMsgRevokeAllowance() {
 	require := suite.Require()
 
 	s := rand.NewSource(1)
-	r := rand.New(s)
+	r := rand.New(s) //nolint:gosec // G404: deterministic simulation randomness
 	accounts := suite.getTestingAccounts(r, 3)
 
 	// begin a new block

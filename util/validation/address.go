@@ -41,7 +41,7 @@ func EncodeWithLengthPrefix(bz []byte) ([]byte, error) {
 		return nil, fmt.Errorf("length-prefixed address too long")
 	}
 
-	return append([]byte{byte(len(bz))}, bz...), nil
+	return append([]byte{byte(len(bz))}, bz...), nil //nolint:gosec // G115: length is checked to be at most 255 above
 }
 
 func MustEncodeWithLengthPrefix(bz []byte) []byte {

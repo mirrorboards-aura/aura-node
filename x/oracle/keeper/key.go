@@ -34,7 +34,7 @@ func BuildPricePrefix(id uint32, denom string, ts time.Time) ([]byte, error) {
 		if denom != "" {
 			data := conv.UnsafeStrToBytes(denom)
 
-			buf.WriteByte(byte(len(data)))
+			buf.WriteByte(byte(len(data))) //nolint:gosec // G115: the length is bounded by the denom validation
 			buf.Write(data)
 
 			if !ts.IsZero() {

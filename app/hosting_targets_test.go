@@ -72,7 +72,7 @@ func (s *hostingSetup) priceOfAKT() {
 	require.NoError(s.t, oracle.SetPriceHealth(s.ctx, id, oraclev1.PriceHealth{Denom: sdkutil.DenomAkt, IsHealthy: true, HasMinSources: true, DeviationOk: true}))
 }
 
-func (s *hostingSetup) depositTo(id escrowid.Account, amount int64) *escrowv1.MsgAccountDeposit {
+func (s *hostingSetup) depositTo(id escrowid.Account, amount int64) *escrowv1.MsgAccountDeposit { //nolint:unparam // every test deposits 10, the parameter documents the amount
 	return &escrowv1.MsgAccountDeposit{
 		Signer: s.hosted.String(), ID: id,
 		Deposit: deposit.Deposit{Amount: sdk.NewInt64Coin(sdkutil.DenomUact, amount), Sources: deposit.Sources{deposit.SourceBalance}},

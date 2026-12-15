@@ -11,7 +11,6 @@ import (
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdksecp "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
-	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
@@ -28,7 +27,7 @@ func TestCommandAccountPublicKeyBoundary(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			key := sdksecp.GenPrivKeyFromSecret([]byte("R196 auth fixture"))
 			addr := sdk.AccAddress(key.PubKey().Address())
-			var pub cryptotypes.PubKey = key.PubKey()
+			pub := key.PubKey()
 			switch name {
 			case "no-pubkey":
 				pub = nil
@@ -79,11 +78,12 @@ func TestCommandAccountPublicKeyBoundary(t *testing.T) {
 					Value:  wire,
 					Height: 42,
 				}
-				if name == "not-found" {
+				switch name {
+				case "not-found":
 					out.Value = nil
 					out.Codespace = sdkerrors.RootCodespace
 					out.Code = sdkerrors.ErrKeyNotFound.ABCICode()
-				} else if name == "height" {
+				case "height":
 					out.Height = 43
 				}
 				return out

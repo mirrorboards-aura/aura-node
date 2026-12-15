@@ -42,9 +42,9 @@ func TestLegacyPreviewScansWithoutCustody(t *testing.T) {
 			t.Setenv("AKT_REPORTER_FROM", "must-not-be-loaded")
 			t.Setenv("AKT_REPORTER_HOME", t.TempDir())
 			input := map[string]any{
-				"auraRpc":          n.CometURL + "?token=SOURCE",
+				"auraRpc":           n.CometURL + "?token=SOURCE",
 				"solanaRpc":         n.SolanaURL + "?token=SECRET",
-				"auraChainId":      simnode.ChainID,
+				"auraChainId":       simnode.ChainID,
 				"reporter":          simnode.Reporter,
 				"solanaGenesisHash": simnode.GenesisHash,
 				"programId":         simnode.ProgramID.String(),

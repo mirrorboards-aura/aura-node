@@ -10,13 +10,13 @@ import (
 	"time"
 
 	"cosmossdk.io/log"
+	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
 	perrors "github.com/pkg/errors"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/pkgerrors"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
-	cflags "github.com/mirrorboards-aura/aura-chain-sdk/go/cli/flags"
 
 	tmcfg "github.com/cometbft/cometbft/config"
 	tmlog "github.com/cometbft/cometbft/libs/log"

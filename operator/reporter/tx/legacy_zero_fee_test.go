@@ -20,9 +20,9 @@ import (
 func TestLegacyFixedFeeTransactionShape(t *testing.T) {
 	s := testSigner(t)
 	input := map[string]any{
-		"auraRpc":          "http://127.0.0.1:1",
+		"auraRpc":           "http://127.0.0.1:1",
 		"solanaRpc":         "http://127.0.0.1:1",
-		"auraChainId":      testChainID,
+		"auraChainId":       testChainID,
 		"reporter":          s.Address().String(),
 		"solanaGenesisHash": solana.TokenProgramID.String(),
 		"programId":         solana.TokenProgramID.String(),

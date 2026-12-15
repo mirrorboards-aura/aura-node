@@ -18,10 +18,6 @@ import (
 	bmemodule "github.com/mirrorboards-aura/aura-node/x/bme"
 )
 
-type kTestSuite struct {
-	*state.TestSuite
-}
-
 func Test_AccountSettlement(t *testing.T) {
 	ssuite := state.SetupTestSuite(t)
 	ctx := ssuite.Context()

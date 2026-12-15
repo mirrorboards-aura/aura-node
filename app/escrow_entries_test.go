@@ -133,7 +133,7 @@ func (r *escrowRig) entries(id dv1.DeploymentID) []etypes.Depositor {
 }
 
 // thirds makes n third parties, from first on, deposit the minimum in uact.
-func (r *escrowRig) thirds(id dv1.DeploymentID, first, n int) {
+func (r *escrowRig) thirds(id dv1.DeploymentID, first, n int) { //nolint:unparam // every test starts at the first entry, the parameter documents the offset
 	r.t.Helper()
 
 	for k := first; k < first+n; k++ {

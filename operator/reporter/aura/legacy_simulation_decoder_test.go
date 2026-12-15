@@ -288,7 +288,7 @@ func TestLegacySimulationAnyValues(t *testing.T) {
 }
 
 func TestLegacySimulationCompleteResult(t *testing.T) {
-	var responses []*codectypes.Any
+	responses := make([]*codectypes.Any, 0, 4)
 	for _, message := range []proto.Message{
 		&sinkv1.MsgReportOutcomeResponse{},
 		&gogotypes.UInt64Value{Value: ^uint64(0)},

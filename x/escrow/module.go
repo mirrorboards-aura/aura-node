@@ -15,9 +15,9 @@ import (
 	"github.com/cosmos/gogoproto/grpc"
 	"github.com/gorilla/mux"
 	"github.com/grpc-ecosystem/grpc-gateway/runtime"
-	"github.com/spf13/cobra"
 	emodule "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/module"
 	v1 "github.com/mirrorboards-aura/aura-chain-sdk/go/node/escrow/v1"
+	"github.com/spf13/cobra"
 
 	"github.com/mirrorboards-aura/aura-node/x/escrow/client/rest"
 	"github.com/mirrorboards-aura/aura-node/x/escrow/handler"

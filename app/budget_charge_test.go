@@ -149,7 +149,7 @@ func (c *spendChain) service(org organization, name string) uint64 {
 
 // budgets makes a root of the total limit root for acme, a child of the share share under it, and attaches
 // service to the child; it returns the identifiers of the root and the child.
-func (c *spendChain) budgets(root int64, share uint32, subject uint64) (rootID, childID uint64) {
+func (c *spendChain) budgets(root int64, share uint32, subject uint64) (rootID, childID uint64) { //nolint:unparam // every test funds the root budget with 1_000, the parameter documents the amount
 	c.t.Helper()
 
 	signer := c.acme.addr.String()
@@ -265,7 +265,7 @@ func (c *spendChain) deliverSigned(keys []cryptotypes.PrivKey, msgs ...sdk.Msg) 
 		numbers[i], sequences[i] = account.GetAccountNumber(), account.GetSequence()
 	}
 
-	tx, err := simtestutil.GenSignedMockTx(rand.New(rand.NewSource(1)), c.app.TxConfig(), msgs, sdk.Coins{}, 5_000_000, "aura-1", numbers, sequences, keys...)
+	tx, err := simtestutil.GenSignedMockTx(rand.New(rand.NewSource(1)), c.app.TxConfig(), msgs, sdk.Coins{}, 5_000_000, "aura-1", numbers, sequences, keys...) //nolint:gosec // G404: deterministic simulation randomness
 	require.NoError(c.t, err)
 
 	_, _, err = c.app.SimDeliver(c.app.TxConfig().TxEncoder(), tx)

@@ -516,7 +516,7 @@ func (c *Client) account(ctx context.Context, addr sdk.AccAddress, height int64)
 		return err
 	}
 	if height > 0 {
-		err = c.pinned(ctx, height, errors.New("Aura account query height mismatch"), query)
+		err = c.pinned(ctx, height, errors.New("Aura account query height mismatch"), query) //nolint:staticcheck // verbatim TS text
 	} else {
 		err = query(ctx)
 	}

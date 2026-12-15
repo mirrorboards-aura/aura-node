@@ -60,7 +60,7 @@ func (q querier) Certificates(c context.Context, req *types.QueryCertificatesReq
 			return nil, status.Error(codes.InvalidArgument, "invalid state value")
 		}
 
-		states = append(states, byte(stateVal))
+		states = append(states, byte(stateVal)) //nolint:gosec // G115: certificate state enum values fit a byte
 	} else {
 		// request does not have pagination set. Start from valid store
 		states = append(states, byte(types.CertificateValid))

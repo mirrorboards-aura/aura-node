@@ -120,7 +120,7 @@ type harness struct {
 	t        *testing.T
 	node     *simnode.Node
 	clock    *clock.Fake
-	aura    *aura.Client
+	aura     *aura.Client
 	out      *output
 	ev       *events.Writer
 	scanner  *scan.Scanner

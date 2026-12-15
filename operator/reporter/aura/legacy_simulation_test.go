@@ -373,9 +373,10 @@ func TestLegacySimulationMalformedEnvelopeAndPrivacy(t *testing.T) {
 					_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":` + string(id) + `}`))
 				default:
 					result := `{}`
-					if mode == "wrong code" {
+					switch mode {
+					case "wrong code":
 						result = `{"response":{"code":"not-a-code","log":"message index: 0"}}`
-					} else if mode == "wrong log" {
+					case "wrong log":
 						result = `{"response":{"code":24,"codespace":"sink","log":{}}}`
 					}
 					_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":` + string(id) + `,"result":` + result + `}`))

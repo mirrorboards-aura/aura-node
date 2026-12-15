@@ -70,7 +70,7 @@ func newScanCmd() *cobra.Command {
 type reporter struct {
 	cfg         config.Resolved
 	log         *zerolog.Logger
-	aura       *aura.Client
+	aura        *aura.Client
 	signer      signer.Signer
 	broadcaster *tx.Broadcaster
 	events      *events.Writer

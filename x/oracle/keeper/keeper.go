@@ -55,8 +55,7 @@ type keeper struct {
 	tsvc store.TransientStoreService
 	// The address capable of executing an MsgUpdateParams message.
 	// This should be the x/gov module account.
-	authority             string
-	priceWriteAuthorities []string
+	authority string
 
 	schema  collections.Schema
 	tschema collections.Schema
@@ -288,9 +287,10 @@ func (k *keeper) GetAggregatedPrice(ctx sdk.Context, denom string) (sdkmath.Lega
 	// Normalize denom: convert micro denoms to base denoms for oracle lookups
 	// Oracle stores prices for base denoms (akt, usdc, etc.) not micro denoms
 	normalizedDenom := denom
-	if denom == sdkutil.DenomUakt {
+	switch denom {
+	case sdkutil.DenomUakt:
 		normalizedDenom = sdkutil.DenomAkt
-	} else if denom == sdkutil.DenomUact {
+	case sdkutil.DenomUact:
 		normalizedDenom = sdkutil.DenomAct
 	}
 
@@ -618,7 +618,7 @@ func (k *keeper) calculateAggregatedPricesFromHistory(
 	aggregated.MinPrice = minPrice
 	aggregated.MaxPrice = maxPrice
 	aggregated.Timestamp = now
-	aggregated.NumSources = uint32(len(latestPrices))
+	aggregated.NumSources = uint32(len(latestPrices)) //nolint:gosec // G115: source count is far below the uint32 range
 	aggregated.DeviationBps = deviationBps
 
 	return aggregated, nil
@@ -677,7 +677,7 @@ func (k *keeper) getAggregatedPrice(ctx sdk.Context, denom string) (types.Aggreg
 func (k *keeper) setPriceHealth(ctx sdk.Context, params types.Params, dataIDs []types.PriceDataRecordID, aggregatedPrice types.AggregatedPrice) types.PriceHealth {
 	health := types.PriceHealth{
 		Denom:               aggregatedPrice.Denom,
-		TotalSources:        uint32(len(dataIDs)),
+		TotalSources:        uint32(len(dataIDs)), //nolint:gosec // G115: source count is far below the uint32 range
 		TotalHealthySources: aggregatedPrice.NumSources,
 	}
 

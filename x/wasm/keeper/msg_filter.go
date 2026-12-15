@@ -116,7 +116,7 @@ func (k *keeper) FilterMessage(sctx sdk.Context, contractAddr sdk.AccAddress, ms
 
 	// ALLOW specific Any messages from authorized contracts
 	if msg.Any != nil {
-		return k.filterAnyMessage(sctx, contractAddr, msg.Any)
+		return k.filterAnyMessage(msg.Any)
 	}
 
 	// ALLOW Wasm messages (contract-to-contract calls)
@@ -166,7 +166,7 @@ func (k *keeper) filterBankMessage(sctx sdk.Context, msg *wasmvmtypes.BankMsg) e
 
 // filterAnyMessage applies restrictions to Any (protobuf) messages
 // Only MsgAddPriceEntry from authorized oracle sources is allowed
-func (k *keeper) filterAnyMessage(sctx sdk.Context, contractAddr sdk.AccAddress, msg *wasmvmtypes.AnyMsg) error {
+func (k *keeper) filterAnyMessage(msg *wasmvmtypes.AnyMsg) error {
 	// Only allow MsgAddPriceEntry from oracle module
 	if msg.TypeURL != "/aura.oracle.v2.MsgAddPriceEntry" {
 		return errorsmod.Wrapf(

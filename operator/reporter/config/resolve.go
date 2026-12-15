@@ -232,7 +232,7 @@ func Resolve(c Config) (Resolved, error) {
 
 func (r *rules) reporter(out *Resolved) {
 	if out.Config.Reporter == "" {
-		r.add("reporter", "is required")
+		r.add(keyReporter, "is required")
 
 		return
 	}
@@ -248,7 +248,7 @@ func (r *rules) reporter(out *Resolved) {
 	}
 
 	if err != nil {
-		r.add("reporter", "invalid reporter address: must be a canonical lowercase aura1... address of 20 bytes")
+		r.add(keyReporter, "invalid reporter address: must be a canonical lowercase aura1... address of 20 bytes")
 
 		return
 	}

@@ -96,7 +96,7 @@ func Test_Create_badgroups(t *testing.T) {
 	require.Error(t, err)
 
 	// no deployment events if not created
-	//assert.Empty(t, ctx.EventManager().Events())
+	// assert.Empty(t, ctx.EventManager().Events())
 }
 
 func Test_UpdateDeployment(t *testing.T) {

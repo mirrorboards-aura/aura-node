@@ -183,7 +183,7 @@ func (s *commandSigner) run(ctx context.Context, input []byte) ([]byte, error) {
 	defer cancel()
 
 	output := &commandOutput{cancel: cancel}
-	cmd := exec.CommandContext(ctx, s.opts.Command, s.opts.Args...)
+	cmd := exec.CommandContext(ctx, s.opts.Command, s.opts.Args...) //nolint:gosec // G204: the signer command is operator configuration by design
 	cmd.Stdin = bytes.NewReader(input)
 	cmd.Stdout = output
 	cmd.Stderr = os.Stderr

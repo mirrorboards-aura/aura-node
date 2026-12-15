@@ -26,12 +26,12 @@ func (d ledgerRecordIDCodec) ToPrefix(key types.LedgerRecordID) ([]byte, error) 
 
 	if key.Denom != "" {
 		data := conv.UnsafeStrToBytes(key.Denom)
-		buffer.WriteByte(byte(len(data)))
+		buffer.WriteByte(byte(len(data))) //nolint:gosec // G115: denom length is bounded by the denom validation
 		buffer.Write(data)
 
 		if key.ToDenom != "" {
 			data = conv.UnsafeStrToBytes(key.ToDenom)
-			buffer.WriteByte(byte(len(data)))
+			buffer.WriteByte(byte(len(data))) //nolint:gosec // G115: denom length is bounded by the denom validation
 			buffer.Write(data)
 
 			if key.Source != "" {
@@ -69,12 +69,12 @@ func (d ledgerRecordIDCodec) Encode(buffer []byte, key types.LedgerRecordID) (in
 	offset := 0
 
 	data := conv.UnsafeStrToBytes(key.Denom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: the length is bounded by the denom validation
 	offset++
 	offset += copy(buffer[offset:], data)
 
 	data = conv.UnsafeStrToBytes(key.ToDenom)
-	buffer[offset] = byte(len(data))
+	buffer[offset] = byte(len(data)) //nolint:gosec // G115: the length is bounded by the denom validation
 	offset++
 	offset += copy(buffer[offset:], data)
 
@@ -157,7 +157,7 @@ func (d ledgerRecordIDCodec) Decode(buffer []byte) (int, types.LedgerRecordID, e
 		return 0, types.LedgerRecordID{}, err
 	}
 
-	res.Height = int64(binary.BigEndian.Uint64(buffer))
+	res.Height = int64(binary.BigEndian.Uint64(buffer)) //nolint:gosec // G115: height is stored as the big-endian bits of an int64
 	buffer = buffer[8:]
 
 	// decode sequence
@@ -166,7 +166,7 @@ func (d ledgerRecordIDCodec) Decode(buffer []byte) (int, types.LedgerRecordID, e
 		return 0, types.LedgerRecordID{}, err
 	}
 
-	res.Sequence = int64(binary.BigEndian.Uint64(buffer))
+	res.Sequence = int64(binary.BigEndian.Uint64(buffer)) //nolint:gosec // G115: sequence is stored as the big-endian bits of an int64
 	buffer = buffer[8:]
 
 	return len(originBuffer) - len(buffer), res, nil

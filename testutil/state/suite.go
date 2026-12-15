@@ -143,10 +143,7 @@ func SetupTestSuiteWithKeepers(t testing.TB, keepers Keepers) *TestSuite {
 		// Mock GetModuleAddress to return deterministic addresses for module accounts
 		akeeper.
 			On("GetModuleAddress", mock.Anything).
-			Return(func(moduleName string) sdk.AccAddress {
-				// Generate deterministic module addresses based on module name
-				return authtypes.NewModuleAddress(moduleName)
-			})
+			Return(authtypes.NewModuleAddress)
 
 		keepers.Account = akeeper
 	}

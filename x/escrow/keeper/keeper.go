@@ -582,7 +582,6 @@ func (k *keeper) fetchDepositsToAccount(ctx sdk.Context, acc *account, deposits 
 
 		if transferred == nil {
 			acc.State.Transferred = append(acc.State.Transferred, sdk.NewDecCoin(d.Balance.Denom, sdkmath.ZeroInt()))
-			transferred = &acc.State.Transferred[len(acc.State.Transferred)-1]
 		}
 
 		if funds.Amount.IsNegative() {
@@ -601,11 +600,11 @@ func (k *keeper) fetchDepositsToAccount(ctx sdk.Context, acc *account, deposits 
 			}
 		}
 
-		if entry < 0 && !(d.Owner == acc.State.Owner && d.Source == deposit.SourceBalance) {
+		if entry < 0 && (d.Owner != acc.State.Owner || d.Source != deposit.SourceBalance) {
 			capped := 0
 
 			for _, e := range acc.State.Deposits {
-				if !(e.Owner == acc.State.Owner && e.Source == deposit.SourceBalance) {
+				if e.Owner != acc.State.Owner || e.Source != deposit.SourceBalance {
 					capped++
 				}
 			}

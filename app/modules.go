@@ -64,10 +64,10 @@ import (
 func appModules(
 	app *AuraApp,
 	encodingConfig sdkutil.EncodingConfig,
-) []module.AppModule {
+) []module.AppModule { //nolint:staticcheck // SA1019: the module manager still takes module.AppModule
 	cdc := encodingConfig.Codec
 
-	return []module.AppModule{
+	return []module.AppModule{ //nolint:staticcheck // SA1019: the module manager still takes module.AppModule
 		genutil.NewAppModule(
 			app.Keepers.Cosmos.Acct,
 			app.Keepers.Cosmos.Staking,

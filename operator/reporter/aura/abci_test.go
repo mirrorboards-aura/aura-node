@@ -142,7 +142,7 @@ func TestABCIGeneratedQueries(t *testing.T) {
 				{Version: 7},
 			},
 		},
-		pathTransfer:                     &sinkv1.QueryTransferResponse{},
+		pathTransfer:                    &sinkv1.QueryTransferResponse{},
 		"/aura.sink.v1.Query/Transfers": &sinkv1.QueryTransfersResponse{Pagination: pageResult},
 		"/aura.sink.v1.Query/Disputes":  &sinkv1.QueryDisputesResponse{Pagination: pageResult},
 	}

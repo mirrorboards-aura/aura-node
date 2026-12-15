@@ -69,8 +69,8 @@ func NewConfigFromFlags() simulation.Config {
 		BlockSize:          FlagBlockSizeValue,
 		Lean:               FlagLeanValue,
 		Commit:             FlagCommitValue,
-		OnOperation:        FlagOnOperationValue,
-		AllInvariants:      FlagAllInvariantsValue,
+		OnOperation:        FlagOnOperationValue,   //nolint:staticcheck // SA1019: the field is deprecated but still part of the simulation config
+		AllInvariants:      FlagAllInvariantsValue, //nolint:staticcheck // SA1019: the field is deprecated but still part of the simulation config
 		DBBackend:          "goleveldb",
 	}
 }

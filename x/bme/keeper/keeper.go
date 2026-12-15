@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"math"
-	"time"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/collections/corecompat"
@@ -22,10 +21,6 @@ import (
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
 
 	bmeimports "github.com/mirrorboards-aura/aura-node/x/bme/imports"
-)
-
-const (
-	secondsPerDay = (24 * time.Hour) / time.Second
 )
 
 type Keeper interface {
@@ -820,8 +815,8 @@ func (k *keeper) calculateCR(sctx sdk.Context) (sdkmath.LegacyDec, error) {
 func (k *keeper) RequestBurnMint(ctx context.Context, srcAddr sdk.AccAddress, dstAddr sdk.AccAddress, burnCoin sdk.Coin, toDenom string) (bmetypes.LedgerRecordID, error) {
 	sctx := sdk.UnwrapSDKContext(ctx)
 
-	if !((burnCoin.Denom == sdkutil.DenomUakt) && (toDenom == sdkutil.DenomUact)) &&
-		!((burnCoin.Denom == sdkutil.DenomUact) && (toDenom == sdkutil.DenomUakt)) {
+	if (burnCoin.Denom != sdkutil.DenomUakt || toDenom != sdkutil.DenomUact) &&
+		(burnCoin.Denom != sdkutil.DenomUact || toDenom != sdkutil.DenomUakt) {
 		return bmetypes.LedgerRecordID{}, bmetypes.ErrInvalidDenom.Wrapf("invalid swap route %s -> %s", burnCoin.Denom, toDenom)
 	}
 
@@ -844,7 +839,7 @@ func (k *keeper) RequestBurnMint(ctx context.Context, srcAddr sdk.AccAddress, ds
 	if status.Status >= bmetypes.MintStatusHaltCR {
 		// ACT refunds to AKT are not allowed only when a circuit breaker is tripped due to CR
 		if (status.Status > bmetypes.MintStatusHaltCR) ||
-			!((burnCoin.Denom == sdkutil.DenomUact) && (toDenom == sdkutil.DenomUakt)) {
+			(burnCoin.Denom != sdkutil.DenomUact || toDenom != sdkutil.DenomUakt) {
 			return bmetypes.LedgerRecordID{}, bmetypes.ErrCircuitBreakerActive
 		}
 	}
@@ -992,7 +987,7 @@ func calculateBlocksDiff(params bmetypes.Params, cr int64) int64 {
 
 	// The number of steps CR has dropped below warn threshold.
 	// Each step = 10 BPS = 0.001 in the stored format (10000 = 1.0).
-	steps := uint64((warnThreshold - cr) / 10)
+	steps := uint64((warnThreshold - cr) / 10) //nolint:gosec // G115: warnThreshold is greater than cr here, so the difference is positive
 
 	if steps == 0 {
 		return params.MinEpochBlocks

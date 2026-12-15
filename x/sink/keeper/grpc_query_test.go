@@ -86,9 +86,9 @@ func testQueryTransfersCursorOrderAndFilters(t *testing.T, length int) {
 		case history:
 			states, marker = []byte{0}, []byte{2}
 		case filter.Owner == "":
-			states, marker = []byte{byte(filter.Status)}, nil
+			states, marker = []byte{byte(filter.Status)}, nil //nolint:gosec // G115: status enum values fit a byte
 		case filter.Status != types.StatusInvalid:
-			states = []byte{byte(filter.Status)}
+			states = []byte{byte(filter.Status)} //nolint:gosec // G115: status enum values fit a byte
 		}
 
 		type step struct {
@@ -222,7 +222,7 @@ func TestQueryTransfersRejectsForgedCursors(t *testing.T) {
 	}
 
 	// EncodePaginationKey refuses empty states, so build that envelope by hand.
-	data := append([]byte{0, 1, 1, byte(len(record))}, record...)
+	data := append([]byte{0, 1, 1, byte(len(record))}, record...) //nolint:gosec // G115: the fixture record is far shorter than 256 bytes
 	noStates := append(binary.BigEndian.AppendUint32(nil, crc32.ChecksumIEEE(data)), data...)
 
 	for name, key := range map[string][]byte{

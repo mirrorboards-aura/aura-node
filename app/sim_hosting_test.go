@@ -79,7 +79,7 @@ func init() {
 
 // hostingReport returns the counters as a line of text.
 func hostingReport() string {
-	var refused []string
+	refused := make([]string, 0, len(hostingRefusedOK))
 
 	total := int64(0)
 
@@ -338,7 +338,7 @@ func (h hostingSim) subject(r *rand.Rand, ctx sdk.Context, org hostingOrg) (*bud
 	case 1:
 		return &budgetv1.Subject{Kind: budgetv1.SubjectKind_SUBJECT_KIND_IDENTITY, Id: org.id}, nil
 	case 2:
-		return &budgetv1.Subject{Kind: budgetv1.SubjectKind_SUBJECT_KIND_IDENTITY, Id: 1 + uint64(r.Intn(8))}, nil
+		return &budgetv1.Subject{Kind: budgetv1.SubjectKind_SUBJECT_KIND_IDENTITY, Id: 1 + uint64(r.Intn(8))}, nil //nolint:gosec // G115: Intn(8) is below 8, the conversion cannot overflow
 	}
 
 	gs, err := h.app.Keepers.Aura.Service.ExportGenesis(ctx)

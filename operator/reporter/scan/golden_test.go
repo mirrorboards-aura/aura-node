@@ -35,7 +35,7 @@ const goldenDir = "../testdata/goldens"
 const (
 	goldenTimeout      = 15 * time.Second
 	goldenWorkers      = 16
-	goldenAuraReads   = 32
+	goldenAuraReads    = 32
 	goldenSolanaReads  = 8
 	goldenBlockReads   = 2
 	goldenPageSize     = 500

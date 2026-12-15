@@ -245,7 +245,7 @@ func (h *testSuite) deliverBytes(t *testing.T, bz []byte) *abci.ExecTxResult {
 	return h.commitBlock(t, h.now.Add(time.Second), bz)[0]
 }
 
-func (h *testSuite) deliver(t *testing.T, memo string, msgs ...sdk.Msg) *abci.ExecTxResult {
+func (h *testSuite) deliver(t *testing.T, memo string, msgs ...sdk.Msg) *abci.ExecTxResult { //nolint:unparam // no test sends a memo yet, the parameter keeps the helper complete
 	t.Helper()
 	return h.deliverBytes(t, h.tx(t, memo, msgs...))
 }
@@ -447,7 +447,7 @@ func TestSinkSignedDepositAndProof(t *testing.T) {
 		require.NoError(t, err)
 		fixture["state_response"] = hex.EncodeToString(stateQuery.Value)
 		fixture["transfer_response"] = hex.EncodeToString(transferReply)
-		var signers []map[string]any
+		signers := make([]map[string]any, 0, 3)
 		for _, key := range h.reporters[:3] {
 			addr := sdk.AccAddress(key.PubKey().Address())
 			account := h.a.Keepers.Cosmos.Acct.GetAccount(h.ctx(), addr)

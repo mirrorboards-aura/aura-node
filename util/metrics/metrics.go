@@ -3,8 +3,8 @@ package metrics
 import (
 	"time"
 
-	"github.com/prometheus/client_golang/prometheus"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/util/runner"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 const SuccessLabel = "success"

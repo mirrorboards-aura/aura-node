@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"github.com/cosmos/cosmos-sdk/types/bech32"
-	"github.com/spf13/cobra"
 	"github.com/mirrorboards-aura/aura-chain-sdk/go/sdkutil"
+	"github.com/spf13/cobra"
 )
 
 var flagBech32Prefix = "prefix"

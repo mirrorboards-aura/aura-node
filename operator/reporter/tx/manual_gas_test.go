@@ -25,7 +25,7 @@ type capBuildChain struct {
 	broadcasts [][]byte
 }
 
-func (c *capBuildChain) Latest(context.Context) (*aura.State, error)           { return c.state, nil }
+func (c *capBuildChain) Latest(context.Context) (*aura.State, error)            { return c.state, nil }
 func (c *capBuildChain) Simulate(_ context.Context, raw []byte) (uint64, error) { return c.sim(raw) }
 func (c *capBuildChain) BroadcastSync(_ context.Context, raw []byte) (aura.BroadcastResult, error) {
 	c.broadcasts = append(c.broadcasts, raw)

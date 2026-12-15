@@ -3,6 +3,7 @@ package keeper_test
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -351,7 +352,7 @@ func TestGRPCQueryLedgerRecordsReverse(t *testing.T) {
 		require.Len(t, res2.Records, 2)
 
 		// Paginated results should match full reverse query
-		paginated := append(res1.Records, res2.Records...)
+		paginated := slices.Concat(res1.Records, res2.Records)
 		require.Len(t, paginated, len(allRev.Records))
 		for i := range paginated {
 			require.Equal(t, allRev.Records[i].ID, paginated[i].ID,
@@ -396,7 +397,7 @@ func TestGRPCQueryLedgerRecordsWithFilter(t *testing.T) {
 	suite := setupTest(t)
 	records := seedLedgerRecords(t, suite.ctx, suite.keeper)
 
-	var ids []types.LedgerRecordID
+	ids := make([]types.LedgerRecordID, 0, len(records))
 	for _, r := range records {
 		ids = append(ids, r.id)
 	}

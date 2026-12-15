@@ -18,7 +18,7 @@ type Scenario struct {
 	// client; otherwise it follows the bridge.
 	LightClientPin *solana.PublicKey `json:"lightClientPin,omitempty"`
 	// Aura is absent from a scenario that serves only Solana; the node then serves no CometBFT or gRPC endpoint.
-	Aura  *Aura `json:"aura,omitempty"`
+	Aura   *Aura  `json:"aura,omitempty"`
 	Solana Solana `json:"solana"`
 }
 

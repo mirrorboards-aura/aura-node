@@ -23,9 +23,9 @@ func CustomQuerier(oracleKeeper oraclekeeper.Keeper) func(ctx sdk.Context, reque
 		}
 
 		switch {
-		//case query.OracleParams != nil:
+		// case query.OracleParams != nil:
 		//	return handleOracleParamsQuery(ctx, oracleKeeper)
-		//case query.GuardianSet != nil:
+		// case query.GuardianSet != nil:
 		//	return handleGuardianSetQuery(ctx, oracleKeeper)
 		default:
 			return nil, wasmvmtypes.UnsupportedRequest{Kind: "unknown aura query variant"}
@@ -36,7 +36,7 @@ func CustomQuerier(oracleKeeper oraclekeeper.Keeper) func(ctx sdk.Context, reque
 // handleOracleParamsQuery handles the OracleParams query.
 // It retrieves oracle module parameters and returns them in a format
 // that matches the Rust OracleParamsResponse struct.
-//func handleOracleParamsQuery(ctx sdk.Context, keeper oraclekeeper.Keeper) ([]byte, error) {
+// func handleOracleParamsQuery(ctx sdk.Context, keeper oraclekeeper.Keeper) ([]byte, error) {
 //	params, err := keeper.GetParams(ctx)
 //	if err != nil {
 //		// Don't leak internal error details to contracts for security
@@ -59,7 +59,7 @@ func CustomQuerier(oracleKeeper oraclekeeper.Keeper) func(ctx sdk.Context, reque
 //// handleGuardianSetQuery handles the GuardianSet query.
 //// It retrieves the Wormhole guardian set from oracle params and returns it
 //// in a format that matches the Rust GuardianSetResponse struct.
-//func handleGuardianSetQuery(ctx sdk.Context, keeper oraclekeeper.Keeper) ([]byte, error) {
+// func handleGuardianSetQuery(ctx sdk.Context, keeper oraclekeeper.Keeper) ([]byte, error) {
 //	params, err := keeper.GetParams(ctx)
 //	if err != nil {
 //		return nil, wasmvmtypes.Unknown{}
@@ -108,7 +108,7 @@ func CustomQuerier(oracleKeeper oraclekeeper.Keeper) func(ctx sdk.Context, reque
 //
 //// convertOracleParams converts the proto Params type to the JSON-serializable OracleParams type.
 //// This ensures the JSON output matches what the Rust contract expects.
-//func convertOracleParams(params oracletypes.Params) OracleParams {
+// func convertOracleParams(params oracletypes.Params) OracleParams {
 //	result := OracleParams{
 //		Sources:                 params.Sources,
 //		MinPriceSources:         params.MinPriceSources,

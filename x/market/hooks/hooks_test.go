@@ -29,25 +29,25 @@ type dkeeper struct {
 }
 
 func (k dkeeper) GetDeployment(_ sdk.Context, id dv1.DeploymentID) (dv1.Deployment, bool) {
-	k.recorder.calls = append(k.recorder.calls, "GetDeployment")
+	k.calls = append(k.calls, "GetDeployment")
 
 	return k.deployment, k.deployment.ID == id
 }
 
 func (k dkeeper) GetGroups(sdk.Context, dv1.DeploymentID) (dtypes.Groups, error) {
-	k.recorder.calls = append(k.recorder.calls, "GetGroups")
+	k.calls = append(k.calls, "GetGroups")
 
 	return nil, nil
 }
 
 func (k dkeeper) CloseDeployment(sdk.Context, dv1.Deployment) error {
-	k.recorder.calls = append(k.recorder.calls, "CloseDeployment")
+	k.calls = append(k.calls, "CloseDeployment")
 
 	return nil
 }
 
 func (k dkeeper) OnCloseGroup(sdk.Context, dtypes.Group, dtypes.Group_State) error {
-	k.recorder.calls = append(k.recorder.calls, "OnCloseGroup")
+	k.calls = append(k.calls, "OnCloseGroup")
 
 	return nil
 }
@@ -55,19 +55,19 @@ func (k dkeeper) OnCloseGroup(sdk.Context, dtypes.Group, dtypes.Group_State) err
 type mkeeper struct{ *recorder }
 
 func (k mkeeper) GetOrder(sdk.Context, mv1.OrderID) (mtypes.Order, bool) {
-	k.recorder.calls = append(k.recorder.calls, "GetOrder")
+	k.calls = append(k.calls, "GetOrder")
 
 	return mtypes.Order{}, false
 }
 
 func (k mkeeper) GetBid(sdk.Context, mv1.BidID) (mtypes.Bid, bool) {
-	k.recorder.calls = append(k.recorder.calls, "GetBid")
+	k.calls = append(k.calls, "GetBid")
 
 	return mtypes.Bid{}, false
 }
 
 func (k mkeeper) GetLease(sdk.Context, mv1.LeaseID) (mv1.Lease, bool) {
-	k.recorder.calls = append(k.recorder.calls, "GetLease")
+	k.calls = append(k.calls, "GetLease")
 
 	return mv1.Lease{}, false
 }

@@ -70,7 +70,7 @@ func (w *world) usableProvider(ctx sdk.Context, t target, acc sdk.AccAddress, re
 		have[a.Key] = a.Value
 	}
 
-	return have["capabilities/aura/xs3"] == "true" && have["capabilities/storage/1/class"] == "xs3" && have["capabilities/storage/1/persistent"] == "true"
+	return have["capabilities/aura/xs3"] == keyTrue && have["capabilities/storage/1/class"] == "xs3" && have["capabilities/storage/1/persistent"] == keyTrue
 }
 
 // declareReplica makes a lease that fits XS-8, XS-9 and XS-12 through the messages of the chain: the
@@ -117,9 +117,9 @@ func declareReplica(r *rand.Rand, ctx sdk.Context, w *world) (sdk.Msg, string, e
 			Owner:   provider.String(),
 			HostURI: "https://provider.example:8443",
 			Attributes: attrs.Attributes{
-				{Key: "capabilities/aura/xs3", Value: "true"},
+				{Key: "capabilities/aura/xs3", Value: keyTrue},
 				{Key: "capabilities/storage/1/class", Value: "xs3"},
-				{Key: "capabilities/storage/1/persistent", Value: "true"},
+				{Key: "capabilities/storage/1/persistent", Value: keyTrue},
 			},
 		})
 		if err != nil {
@@ -154,7 +154,7 @@ func declareReplica(r *rand.Rand, ctx sdk.Context, w *world) (sdk.Msg, string, e
 
 	spec := dvbeta.GroupSpec{
 		Name:         "xs3",
-		Requirements: attrs.PlacementRequirements{Attributes: attrs.Attributes{{Key: "capabilities/aura/xs3", Value: "true"}}},
+		Requirements: attrs.PlacementRequirements{Attributes: attrs.Attributes{{Key: "capabilities/aura/xs3", Value: keyTrue}}},
 		Resources: dvbeta.ResourceUnits{{
 			Resources: resources.Resources{
 				ID:     1,
@@ -164,7 +164,7 @@ func declareReplica(r *rand.Rand, ctx sdk.Context, w *world) (sdk.Msg, string, e
 				Storage: resources.Volumes{{
 					Name:       "data",
 					Quantity:   resources.ResourceValue{Val: sdkmath.NewInt(1 << 30)},
-					Attributes: attrs.Attributes{{Key: "class", Value: "xs3"}, {Key: "persistent", Value: "true"}},
+					Attributes: attrs.Attributes{{Key: "class", Value: "xs3"}, {Key: "persistent", Value: keyTrue}},
 				}},
 			},
 			Count: 1,
@@ -223,3 +223,5 @@ func declareReplica(r *rand.Rand, ctx sdk.Context, w *world) (sdk.Msg, string, e
 
 	return declare, "", w.hostingExec(ctx, t, declare)
 }
+
+const keyTrue = "true"

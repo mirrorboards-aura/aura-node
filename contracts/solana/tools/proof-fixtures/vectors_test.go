@@ -25,7 +25,7 @@ import (
 // UPDATE_PROOF_VECTORS=1 regenerates the fixture consumed by Rust and TypeScript.
 func TestNativeBoundaryVectors(t *testing.T) {
 	cdc := codec.NewProtoCodec(sdkutil.NewCodecOptions().NewInterfaceRegistry())
-	var records []map[string]string
+	records := make([]map[string]string, 0, 4)
 	for _, size := range []int{1, 20, 32, 255} {
 		owner := bytes.Repeat([]byte{42}, size)
 		id := types.ID{

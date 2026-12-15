@@ -15,7 +15,7 @@ import (
 )
 
 func TestLogEndpoint(t *testing.T) {
-	for raw, want := range map[string]string{
+	for raw, want := range map[string]string{ //nolint:gosec // G101: test fixture URLs, no credentials
 		"http://127.0.0.1:26657/SECRET?token=SECRET": "http://127.0.0.1:26657",
 		"tcp://localhost:26657":                      "tcp://localhost:26657",
 		"https://user:SECRET@rpc.example.com/SECRET": "https://rpc.example.com",

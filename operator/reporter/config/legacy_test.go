@@ -17,9 +17,9 @@ func legacyJSON(t *testing.T) map[string]any {
 	t.Helper()
 	c := valid(t)
 	return map[string]any{
-		"auraRpc":          "http://127.0.0.1:26657/native%2Frpc?project=r176&n=1",
+		"auraRpc":           "http://127.0.0.1:26657/native%2Frpc?project=r176&n=1",
 		"solanaRpc":         "http://127.0.0.1:8899/solana?project=r176",
-		"auraChainId":      c.ChainID,
+		"auraChainId":       c.ChainID,
 		"reporter":          c.Reporter,
 		"solanaGenesisHash": c.Solana.GenesisHash,
 		"programId":         c.Solana.ProgramID,

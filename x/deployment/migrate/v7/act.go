@@ -85,15 +85,13 @@ func (m Migration) migrateGroups(ctx sdk.Context, did dv1.DeploymentID, fromDeno
 		}
 
 		// Migrate associated market objects for this group
-		if err := m.migrateMarket(ctx, group.ID, fromDenom, toDenom, rate); err != nil {
-			return fmt.Errorf("migrate market objects for group %s: %w", group.ID, err)
-		}
+		m.migrateMarket(ctx, group.ID, fromDenom, toDenom, rate)
 	}
 
 	return nil
 }
 
-func (m Migration) migrateMarket(ctx sdk.Context, gid dv1.GroupID, fromDenom, toDenom string, rate sdkmath.LegacyDec) error {
+func (m Migration) migrateMarket(ctx sdk.Context, gid dv1.GroupID, fromDenom, toDenom string, rate sdkmath.LegacyDec) {
 	// Migrate open and active orders
 	for _, state := range []mvbeta.Order_State{mvbeta.OrderOpen, mvbeta.OrderActive} {
 		m.mk.WithOrdersForGroup(ctx, gid, state, func(order mvbeta.Order) bool {
@@ -121,8 +119,6 @@ func (m Migration) migrateMarket(ctx sdk.Context, gid dv1.GroupID, fromDenom, to
 			return false
 		})
 	}
-
-	return nil
 }
 
 func (m Migration) migrateBids(ctx sdk.Context, oid mv1.OrderID, fromDenom, toDenom string, rate sdkmath.LegacyDec) {
@@ -253,14 +249,12 @@ func (m Migration) migrateEscrow(
 			dstBalance.Amount.AddMut(d.Balance.Amount)
 
 			if d.Source == deposit.SourceGrant {
-				grant, exist := grants[d.Owner]
-				if !exist {
-					grant = &migrationGrant{
+				if _, exist := grants[d.Owner]; !exist {
+					grants[d.Owner] = &migrationGrant{
 						grantee:  acc.State.Owner,
 						srcGrant: srcBalance,
 						dstGrant: dstBalance,
 					}
-					grants[d.Owner] = grant
 				}
 
 			}
@@ -311,8 +305,8 @@ func (m Migration) migrateEscrow(
 		}
 	}
 
-	sCoin, srcCoin := srcCoin.TruncateDecimal()
-	dCoin, dstCoin := dstCoin.TruncateDecimal()
+	sCoin, _ := srcCoin.TruncateDecimal()
+	dCoin, _ := dstCoin.TruncateDecimal()
 
 	return sCoin, dCoin, grants, nil
 }

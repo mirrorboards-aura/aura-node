@@ -64,7 +64,7 @@ func readRawKey(path string) ([]byte, error) {
 	}
 
 	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !ok || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || stat.Uid != uint32(os.Geteuid()) {
+	if !ok || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || stat.Uid != uint32(os.Geteuid()) { //nolint:gosec // G115: Geteuid is never negative
 		return nil, errors.New("signing key must be a caller-owned owner-only regular file")
 	}
 

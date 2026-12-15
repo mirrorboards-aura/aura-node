@@ -126,71 +126,6 @@ func GroupStateToPrefix(state v1beta.Group_State) []byte {
 	return idx
 }
 
-func buildDeploymentPrefix(state v1.Deployment_State) []byte {
-	idx := DeploymentStateToPrefix(state)
-
-	res := make([]byte, 0, len(DeploymentPrefix)+len(idx))
-	res = append(res, DeploymentPrefix...)
-	res = append(res, idx...)
-
-	return res
-}
-
-// nolint: unused
-func buildGroupPrefix(state v1beta.Group_State) []byte {
-	idx := GroupStateToPrefix(state)
-
-	res := make([]byte, 0, len(GroupPrefix)+len(idx))
-	res = append(res, GroupPrefix...)
-	res = append(res, idx...)
-
-	return res
-}
-
-func filterToPrefix(prefix []byte, owner string, dseq uint64, gseq uint32) ([]byte, error) {
-	buf := bytes.NewBuffer(prefix)
-
-	if len(owner) == 0 {
-		return buf.Bytes(), nil
-	}
-
-	ownerAddr, err := sdk.AccAddressFromBech32(owner)
-	if err != nil {
-		return nil, err
-	}
-
-	lenPrefixedOwner, err := address.LengthPrefix(ownerAddr)
-	if err != nil {
-		return nil, err
-	}
-
-	if _, err := buf.Write(lenPrefixedOwner); err != nil {
-		return nil, err
-	}
-
-	if dseq == 0 {
-		return buf.Bytes(), nil
-	}
-
-	if err := binary.Write(buf, binary.BigEndian, dseq); err != nil {
-		return nil, err
-	}
-
-	if gseq == 0 {
-		return buf.Bytes(), nil
-	}
-
-	if err := binary.Write(buf, binary.BigEndian, gseq); err != nil {
-		return nil, err
-	}
-
-	return buf.Bytes(), nil
-}
-
-func deploymentPrefixFromFilter(f v1beta.DeploymentFilters) ([]byte, error) {
-	return filterToPrefix(buildDeploymentPrefix(v1.Deployment_State(v1.Deployment_State_value[f.State])), f.Owner, f.DSeq, 0)
-}
-
 func DeploymentKeyLegacy(id v1.DeploymentID) []byte {
 	buf := bytes.NewBuffer(v1.DeploymentPrefix())
 	buf.Write(address.MustLengthPrefix(sdkutil.MustAccAddressFromBech32(id.Owner)))
@@ -223,9 +158,4 @@ func GroupsKeyLegacy(id v1.DeploymentID) []byte {
 		panic(err)
 	}
 	return buf.Bytes()
-}
-
-// nolint: unused
-func deploymentPrefixFromFilterLegacy(f v1beta.DeploymentFilters) ([]byte, error) {
-	return filterToPrefix(v1.DeploymentPrefix(), f.Owner, f.DSeq, 0)
 }

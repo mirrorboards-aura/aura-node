@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/spf13/cobra/doc"
 	root "github.com/mirrorboards-aura/aura-node/cmd/aura/cmd"
+	"github.com/spf13/cobra/doc"
 )
 
 func main() {

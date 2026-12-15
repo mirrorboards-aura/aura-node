@@ -224,7 +224,7 @@ const teardownFunds = 200_000_000_000_000
 // give other prefixes of the same lengths.
 func heaviestSettings(fill byte) (xs3v1.Retention, []string, []xs3v1.ExpiryRule, []string) {
 	prefix := func(list, place, length int) string {
-		return string([]byte{byte('a' + list), byte('a' + place)}) + strings.Repeat(string(fill), length-3) + "/"
+		return string([]byte{byte('a' + list), byte('a' + place)}) + strings.Repeat(string(fill), length-3) + "/" //nolint:gosec // G115: list and place are small indices
 	}
 
 	appendOnly := make([]string, xs3v1.MaxPrefixes)

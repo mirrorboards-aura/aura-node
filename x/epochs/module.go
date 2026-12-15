@@ -66,6 +66,7 @@ func (am AppModule) IsAppModule() {}
 func (am AppModule) IsOnePerModuleType() {}
 
 // Name returns the epochs module's name.
+//
 // Deprecated: kept for legacy reasons.
 func (AppModuleBasic) Name() string {
 	return types.ModuleName

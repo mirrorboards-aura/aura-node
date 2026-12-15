@@ -105,7 +105,7 @@ func startInProcess(cfg Config, val *Validator) error {
 	}
 
 	ctx := context.Background()
-	ctx, val.cancelFn = context.WithCancel(ctx)
+	ctx, val.cancelFn = context.WithCancel(ctx) //nolint:gosec // G118: cancel function is stored in val.cancelFn and called on cleanup
 	val.errGroup, ctx = errgroup.WithContext(ctx)
 
 	grpcCfg := val.AppConfig.GRPC

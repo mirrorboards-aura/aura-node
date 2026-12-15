@@ -117,7 +117,7 @@ func (k Keeper) CreateOrUpdateProviderAttributes(ctx sdk.Context, id types.Provi
 			kv[entry.Key] = entry.Value
 		}
 
-		attr = attrv1.Attributes{}
+		attr = make(attrv1.Attributes, 0, len(kv))
 
 		for ky, val := range kv {
 			attr = append(attr, attrv1.Attribute{

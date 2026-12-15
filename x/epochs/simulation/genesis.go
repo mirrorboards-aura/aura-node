@@ -17,7 +17,7 @@ func GenDuration(r *rand.Rand) time.Duration {
 func RandomizedEpochs(r *rand.Rand) []types.EpochInfo {
 	// Gen max 10 epoch
 	n := r.Intn(11)
-	var epochs []types.EpochInfo
+	epochs := make([]types.EpochInfo, 0, n)
 	for i := range n {
 		identifier := "identifier-" + strconv.Itoa(i)
 		duration := GenDuration(r)
