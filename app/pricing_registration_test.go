@@ -125,12 +125,12 @@ func TestPricingKeeperIsRegisteredAsAServiceHolder(t *testing.T) {
 // TestXaiKeeperValidatesTheMetersOfTheXaiKinds checks that the app registers the xai keeper as the
 // meter validator of xai-public and xai-confidential (PR-8): a price list is accepted only for a model
 // of the registry, with per 1 000 000 and, at a confidential gateway, an open model; a service of a
-// kind with no module is refused (PR-5).
+// kind with no validator is refused (PR-5).
 func TestXaiKeeperValidatesTheMetersOfTheXaiKinds(t *testing.T) {
 	c := newPricingChain(t)
 	public := c.service("gateway", servicev1.KindXaiPublic)
 	confidential := c.service("private", servicev1.KindXaiConfidential)
-	xmcp := c.service("tools", servicev1.KindXmcp)
+	server := c.service("web", servicev1.KindXserver)
 
 	const (
 		open = "qwen/qwen3-32b@fp8"
@@ -162,13 +162,39 @@ func TestXaiKeeperValidatesTheMetersOfTheXaiKinds(t *testing.T) {
 	requireReason(set(public, "xai/"+open+"/input", 1000), xaiv1.ReasonPerNotMillion)
 	requireReason(set(public, "xai/"+open+"/total", 1_000_000), xaiv1.ReasonMeterMalformed)
 
-	requireReason(set(xmcp, "xmcp/calls", 1), pricingv1.ReasonKindWithoutValidator)
+	requireReason(set(server, "xserver/calls", 1), pricingv1.ReasonKindWithoutValidator)
 
 	list, err := c.app.Keepers.Aura.Pricing.PriceList(c.ctx, public)
 	require.NoError(t, err)
 	require.Equal(t, "xai/"+api+"/image_output", list.Items[0].Meter)
 	require.NoError(t, c.app.Keepers.Aura.Pricing.CheckInvariants(c.ctx))
 	require.NoError(t, c.app.Keepers.Aura.Xai.CheckInvariants(c.ctx))
+}
+
+// TestPricingKeeperValidatesTheMetersOfTheXmcpKind checks that the app registers the validator of the
+// kind xmcp in the pricing module itself (PR-8): a price list holds meters xmcp/<tool> at per 1, and
+// any other meter or per is refused with its reason, after the shape of the list.
+func TestPricingKeeperValidatesTheMetersOfTheXmcpKind(t *testing.T) {
+	c := newPricingChain(t)
+	tools := c.service("tools", servicev1.KindXmcp)
+
+	set := func(meter string, per uint64) error {
+		return c.send(&pricingv1.MsgSetPriceList{Signer: c.seller.String(), ServiceId: tools, Items: []pricingv1.PriceItem{xaiItem(meter, per)}})
+	}
+	requireReason := func(err error, reason string) {
+		t.Helper()
+		require.ErrorIs(t, err, pricingv1.ErrInvalidPriceList)
+		require.True(t, strings.HasPrefix(err.Error(), reason+": "), "%q does not start with %q", err.Error(), reason)
+	}
+
+	require.NoError(t, set("xmcp/search", 1))
+	require.NoError(t, set("xmcp/"+strings.Repeat("a", 128), 1))
+	requireReason(set("xmcp/", 1), pricingv1.ReasonMeterMalformed)
+	requireReason(set("xmcp/"+strings.Repeat("a", 129), 1), pricingv1.ReasonMeterMalformed)
+	requireReason(set("xobs/read", 1), pricingv1.ReasonMeterMalformed)
+	requireReason(set("xmcp/search", 2), pricingv1.ReasonPerMismatch)
+	requireReason(set("xmcp/Search", 1), pricingv1.ReasonMeterShape)
+	require.NoError(t, c.app.Keepers.Aura.Pricing.CheckInvariants(c.ctx))
 }
 
 // TestXaiKindsAreThoseOfTheServiceModule checks that the strings of the kinds the xai types know are
