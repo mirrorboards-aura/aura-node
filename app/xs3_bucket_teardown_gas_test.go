@@ -219,12 +219,12 @@ const teardownFunds = 200_000_000_000_000
 
 // heaviestSettings are the largest settings a bucket takes (ValidateSettings): the largest retention, and
 // MaxPrefixes append-only prefixes, expiry rules of the most days and notification prefixes, each prefix of
-// MaxPrefixLength bytes ending with a slash. A prefix begins with the letter of its list and the letter of its
+// the most bytes of its list (MaxPrefixLength, MaxNotificationPrefixLength) ending with a slash. A prefix begins with the letter of its list and the letter of its
 // place, so no expiry prefix overlaps an append-only prefix; fill makes the rest, so two calls with other fills
 // give other prefixes of the same lengths.
 func heaviestSettings(fill byte) (xs3v1.Retention, []string, []xs3v1.ExpiryRule, []string) {
-	prefix := func(list, place int) string {
-		return string([]byte{byte('a' + list), byte('a' + place)}) + strings.Repeat(string(fill), xs3v1.MaxPrefixLength-3) + "/"
+	prefix := func(list, place, length int) string {
+		return string([]byte{byte('a' + list), byte('a' + place)}) + strings.Repeat(string(fill), length-3) + "/"
 	}
 
 	appendOnly := make([]string, xs3v1.MaxPrefixes)
@@ -232,9 +232,9 @@ func heaviestSettings(fill byte) (xs3v1.Retention, []string, []xs3v1.ExpiryRule,
 	notification := make([]string, xs3v1.MaxPrefixes)
 
 	for i := range xs3v1.MaxPrefixes {
-		appendOnly[i] = prefix(0, i)
-		expiry[i] = xs3v1.ExpiryRule{Prefix: prefix(1, i), Days: xs3v1.MaxExpiryDays}
-		notification[i] = prefix(2, i)
+		appendOnly[i] = prefix(0, i, xs3v1.MaxPrefixLength)
+		expiry[i] = xs3v1.ExpiryRule{Prefix: prefix(1, i, xs3v1.MaxPrefixLength), Days: xs3v1.MaxExpiryDays}
+		notification[i] = prefix(2, i, xs3v1.MaxNotificationPrefixLength)
 	}
 
 	retention := xs3v1.Retention{NoncurrentVersions: xs3v1.MaxNoncurrentVersions, NoncurrentDays: xs3v1.MaxNoncurrentDays}
