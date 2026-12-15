@@ -203,6 +203,7 @@ func TestXaiKindsAreThoseOfTheServiceModule(t *testing.T) {
 	require.Equal(t, servicev1.KindXaiPublic, xaiv1.KindPublic)
 	require.Equal(t, servicev1.KindXaiConfidential, xaiv1.KindConfidential)
 	require.Equal(t, servicev1.KindXobs, pricingv1.KindXobs)
+	require.Equal(t, servicev1.KindXmcp, pricingv1.KindXmcp)
 }
 
 // TestXjobsKeeperValidatesTheMetersOfTheXjobsKinds checks that the app registers the xjobs keeper as

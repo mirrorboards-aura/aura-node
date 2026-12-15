@@ -571,9 +571,9 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Identity.AddTransferGuard(app.Keepers.Aura.Xs3)
 	app.Keepers.Aura.Identity.AddTransferHook(app.Keepers.Aura.Xs3)
 	app.Keepers.Aura.Identity.AddFundsHolder(app.Keepers.Aura.Xs3)
-	// Pricing is a holder of services (PR-7, SV-52) and has the validator of the kind xobs itself; the
-	// xai module validates the meters of the two XAI kinds and the xjobs module those of the two XJobs
-	// kinds (PR-8).
+	// Pricing is a holder of services (PR-7, SV-52) and has the validators of the kinds xobs and xmcp
+	// itself; the xai module validates the meters of the two XAI kinds and the xjobs module those of the
+	// two XJobs kinds (PR-8).
 	app.Keepers.Aura.Pricing = newPricingKeeper(app, cdc, authority.String())
 	app.Keepers.Aura.Service.AddServiceHolder(app.Keepers.Aura.Pricing)
 	app.Keepers.Aura.Xai = newXaiKeeper(app, cdc, authority.String())
