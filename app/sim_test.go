@@ -157,7 +157,7 @@ func TestFullAppSimulation(t *testing.T) {
 	}()
 
 	appOpts := viper.New()
-	appOpts.Set("home", aura.DefaultHome)
+	appOpts.Set("home", t.TempDir()) // ensure a unique folder, never the user's home
 
 	r := rand.New(rand.NewSource(config.Seed)) // nolint: gosec
 	genTime := sdksim.RandTimestamp(r)
