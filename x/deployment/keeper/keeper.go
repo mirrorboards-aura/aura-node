@@ -1,13 +1,11 @@
 package keeper
 
 import (
-	"context"
 	"errors"
 	"fmt"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/collections/indexes"
-	sdkmath "cosmossdk.io/math"
 	storetypes "cosmossdk.io/store/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/runtime"
@@ -26,7 +24,6 @@ type IKeeper interface {
 	GetDeployment(ctx sdk.Context, id v1.DeploymentID) (v1.Deployment, bool)
 	GetGroup(ctx sdk.Context, id v1.GroupID) (types.Group, bool)
 	GetGroups(ctx sdk.Context, id v1.DeploymentID) (types.Groups, error)
-	SaveGroup(ctx sdk.Context, group types.Group) error
 	Create(ctx sdk.Context, deployment v1.Deployment, groups []types.Group) error
 	UpdateDeployment(ctx sdk.Context, deployment v1.Deployment) error
 	CloseDeployment(ctx sdk.Context, deployment v1.Deployment) error
@@ -41,8 +38,6 @@ type IKeeper interface {
 	SetParams(ctx sdk.Context, params types.Params) error
 	GetAuthority() string
 	NewQuerier() Querier
-
-	EndBlocker(context.Context) error
 }
 
 // Keeper of the deployment store
@@ -59,11 +54,10 @@ type Keeper struct {
 	// This should be the x/gov module account.
 	authority string
 
-	schema                 collections.Schema
-	deployments            *collections.IndexedMap[keys.DeploymentPrimaryKey, v1.Deployment, DeploymentIndexes]
-	groups                 *collections.IndexedMap[keys.GroupPrimaryKey, types.Group, GroupIndexes]
-	pendingDenomMigrations collections.Map[keys.DeploymentPrimaryKey, sdkmath.Int]
-	Params                 collections.Item[types.Params]
+	schema      collections.Schema
+	deployments *collections.IndexedMap[keys.DeploymentPrimaryKey, v1.Deployment, DeploymentIndexes]
+	groups      *collections.IndexedMap[keys.GroupPrimaryKey, types.Group, GroupIndexes]
+	Params      collections.Item[types.Params]
 }
 
 // NewKeeper creates and returns an instance for deployment keeper
@@ -85,7 +79,6 @@ func NewKeeper(
 
 	deployments := collections.NewIndexedMap(sb, collections.NewPrefix(keys.DeploymentPrefix), "deployments", keys.DeploymentPrimaryKeyCodec, codec.CollValue[v1.Deployment](cdc), deploymentIndexes)
 	groups := collections.NewIndexedMap(sb, collections.NewPrefix(keys.GroupPrefix), "groups", keys.GroupPrimaryKeyCodec, codec.CollValue[types.Group](cdc), groupIndexes)
-	pendingDenomMigrations := collections.NewMap(sb, collections.NewPrefix(keys.PendingDenomMigrationPrefix), "pending_denom_migrations", keys.DeploymentPrimaryKeyCodec, sdk.IntValue)
 	params := collections.NewItem(sb, keys.ParamsKey, "params", codec.CollValue[types.Params](cdc))
 
 	schema, err := sb.Build()
@@ -94,19 +87,18 @@ func NewKeeper(
 	}
 
 	return &Keeper{
-		skey:                   skey,
-		cdc:                    cdc,
-		ekeeper:                ekeeper,
-		oracleKeeper:           oracleKeeper,
-		marketKeeper:           marketKeeper,
-		authzKeeper:            authzKeeper,
-		bankKeeper:             bankKeeper,
-		authority:              authority,
-		schema:                 schema,
-		deployments:            deployments,
-		groups:                 groups,
-		pendingDenomMigrations: pendingDenomMigrations,
-		Params:                 params,
+		skey:         skey,
+		cdc:          cdc,
+		ekeeper:      ekeeper,
+		oracleKeeper: oracleKeeper,
+		marketKeeper: marketKeeper,
+		authzKeeper:  authzKeeper,
+		bankKeeper:   bankKeeper,
+		authority:    authority,
+		schema:       schema,
+		deployments:  deployments,
+		groups:       groups,
+		Params:       params,
 	}
 }
 
@@ -454,10 +446,4 @@ func (k Keeper) OnLeaseClosed(ctx sdk.Context, id v1.GroupID) (types.Group, erro
 		return types.Group{}, v1.ErrGroupNotFound
 	}
 	return group, nil
-}
-
-// SaveGroup persists a group to the store. Used during denom migration.
-func (k Keeper) SaveGroup(ctx sdk.Context, group types.Group) error {
-	pk := keys.GroupIDToKey(group.ID)
-	return k.groups.Set(ctx, pk, group)
 }

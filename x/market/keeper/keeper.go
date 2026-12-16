@@ -37,7 +37,6 @@ type IKeeper interface {
 	GetOrder(ctx sdk.Context, id mv1.OrderID) (types.Order, bool)
 	GetBid(ctx sdk.Context, id mv1.BidID) (types.Bid, bool)
 	GetLease(ctx sdk.Context, id mv1.LeaseID) (mv1.Lease, bool)
-	LeaseForOrder(ctx sdk.Context, bs types.Bid_State, oid mv1.OrderID) (mv1.Lease, bool)
 	WithOrders(ctx sdk.Context, fn func(types.Order) bool)
 	WithBids(ctx sdk.Context, fn func(types.Bid) bool)
 	WithBidsForOrder(ctx sdk.Context, id mv1.OrderID, state types.Bid_State, fn func(types.Bid) bool)
@@ -47,8 +46,6 @@ type IKeeper interface {
 	GetParams(ctx sdk.Context) (types.Params, error)
 	SetParams(ctx sdk.Context, params types.Params) error
 	GetAuthority() string
-	SaveOrder(ctx sdk.Context, order types.Order) error
-	SaveBid(ctx sdk.Context, bid types.Bid) error
 	SaveLease(ctx sdk.Context, lease mv1.Lease) error
 }
 
@@ -480,19 +477,6 @@ func (k Keeper) GetLease(ctx sdk.Context, id mv1.LeaseID) (mv1.Lease, bool) {
 	return lease, true
 }
 
-// LeaseForOrder returns lease for order with given ID and lease found status
-func (k Keeper) LeaseForOrder(ctx sdk.Context, bs types.Bid_State, oid mv1.OrderID) (mv1.Lease, bool) {
-	var value mv1.Lease
-	var found bool
-
-	k.WithBidsForOrder(ctx, oid, bs, func(item types.Bid) bool {
-		value, found = k.GetLease(ctx, mv1.LeaseID(item.ID))
-		return true
-	})
-
-	return value, found
-}
-
 // WithOrders iterates all orders in market
 func (k Keeper) WithOrders(ctx sdk.Context, fn func(types.Order) bool) {
 	err := k.orders.Walk(ctx, nil, func(_ keys.OrderPrimaryKey, order types.Order) (bool, error) {
@@ -596,17 +580,7 @@ func (k Keeper) updateBid(ctx sdk.Context, bid types.Bid, _ types.Bid_State) {
 	}
 }
 
-// SaveOrder persists an order to the store. Used during denom migration.
-func (k Keeper) SaveOrder(ctx sdk.Context, order types.Order) error {
-	return k.orders.Set(ctx, keys.OrderIDToKey(order.ID), order)
-}
-
-// SaveBid persists a bid to the store. Used during denom migration.
-func (k Keeper) SaveBid(ctx sdk.Context, bid types.Bid) error {
-	return k.bids.Set(ctx, keys.BidIDToKey(bid.ID), bid)
-}
-
-// SaveLease persists a lease to the store. Used during denom migration.
+// SaveLease persists a lease to the store.
 func (k Keeper) SaveLease(ctx sdk.Context, lease mv1.Lease) error {
 	return k.leases.Set(ctx, keys.LeaseIDToKey(lease.ID), lease)
 }

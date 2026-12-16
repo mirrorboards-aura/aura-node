@@ -44,7 +44,7 @@ type testSuite struct {
 	ctx            sdk.Context
 	mkeeper        mkeeper.IKeeper
 	dkeeper        keeper.IKeeper
-	authzKeeper    dimports.AuthzKeeper
+	authzKeeper    ehandler.AuthzKeeper
 	bankKeeper     dimports.BankKeeper
 	owner          sdk.AccAddress
 	granter        sdk.AccAddress

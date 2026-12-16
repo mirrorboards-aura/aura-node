@@ -213,7 +213,7 @@ func TestXs3PaymentHook(t *testing.T) {
 	id := mv1.LeaseID{Owner: lease.Owner, DSeq: lease.Dseq, GSeq: lease.Gseq, OSeq: lease.Oseq, Provider: lease.Provider, BSeq: lease.Bseq}
 	escrow := c.app.Keepers.Aura.Escrow
 
-	require.NoError(t, escrow.SaveAccountRaw(c.ctx, etypes.Account{
+	require.NoError(t, escrow.SaveAccount(c.ctx, etypes.Account{
 		ID: dv1.DeploymentID{Owner: lease.Owner, DSeq: lease.Dseq}.ToEscrowAccountID(),
 		State: etypes.AccountState{
 			Owner:       lease.Owner,
@@ -223,7 +223,7 @@ func TestXs3PaymentHook(t *testing.T) {
 			Funds:       []etypes.Balance{{Denom: "uact", Amount: sdkmath.LegacyNewDec(1000)}},
 		},
 	}))
-	require.NoError(t, escrow.SavePaymentRaw(c.ctx, etypes.Payment{
+	require.NoError(t, escrow.SavePayment(c.ctx, etypes.Payment{
 		ID: id.ToEscrowPaymentID(),
 		State: etypes.PaymentState{
 			Owner:     lease.Provider,

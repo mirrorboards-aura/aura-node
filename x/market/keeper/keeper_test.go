@@ -158,27 +158,6 @@ func Test_WithLeases(t *testing.T) {
 	assert.Equal(t, 1, count)
 }
 
-func Test_LeaseForOrder(t *testing.T) {
-	ctx, keeper, suite := setupKeeper(t)
-	id := createLease(t, suite)
-
-	// extra leases
-	createLease(t, suite)
-	createLease(t, suite)
-
-	result, ok := keeper.LeaseForOrder(ctx, mvbeta.BidActive, id.OrderID())
-	assert.True(t, ok)
-
-	assert.Equal(t, id, result.ID)
-
-	// no match
-	{
-		bid, _ := createBid(t, suite)
-		_, ok := keeper.LeaseForOrder(ctx, mvbeta.BidActive, bid.ID.OrderID())
-		assert.False(t, ok)
-	}
-}
-
 func Test_OnOrderMatched(t *testing.T) {
 	ctx, keeper, suite := setupKeeper(t)
 	id := createLease(t, suite)

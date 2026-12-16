@@ -65,7 +65,6 @@ import (
 	aura "github.com/mirrorboards-aura/aura-node/app"
 	"github.com/mirrorboards-aura/aura-node/app/sim"
 	simtestutil "github.com/mirrorboards-aura/aura-node/testutil/sims"
-	dkeys "github.com/mirrorboards-aura/aura-node/x/deployment/keeper/keys"
 )
 
 // AppChainID hardcoded chainID for simulation
@@ -368,9 +367,7 @@ func TestAppImportExport(t *testing.T) {
 			dtypes.StoreKey,
 			appA,
 			appB,
-			[][]byte{
-				dkeys.PendingDenomMigrationPrefix,
-			},
+			[][]byte{},
 		},
 		{
 			mtypes.StoreKey,

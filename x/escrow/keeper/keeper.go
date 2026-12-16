@@ -64,9 +64,6 @@ type Keeper interface {
 	WithPayments(sdk.Context, func(etypes.Payment) bool)
 	SaveAccount(sdk.Context, etypes.Account) error
 	SavePayment(sdk.Context, etypes.Payment) error
-	SaveAccountRaw(sdk.Context, etypes.Account) error
-	SavePaymentRaw(sdk.Context, etypes.Payment) error
-	GetAccountPayments(ctx sdk.Context, id escrowid.Account, states []etypes.State) []etypes.Payment
 	NewQuerier() Querier
 }
 
@@ -1046,37 +1043,6 @@ func (k *keeper) SavePayment(ctx sdk.Context, obj etypes.Payment) error {
 		Payment:   obj,
 		prevState: obj.State.State,
 	})
-}
-
-// SaveAccountRaw writes an account to the store without triggering hooks or
-// returning funds. Used during denom migration where we need to update account
-// data in-place without side effects.
-func (k *keeper) SaveAccountRaw(ctx sdk.Context, obj etypes.Account) error {
-	store := ctx.KVStore(k.skey)
-	key := BuildAccountsKey(obj.State.State, &obj.ID)
-	store.Set(key, k.cdc.MustMarshal(&obj.State))
-	return nil
-}
-
-// SavePaymentRaw writes a payment to the store without triggering hooks.
-// Used during denom migration where we need to update payment data in-place
-// without side effects.
-func (k *keeper) SavePaymentRaw(ctx sdk.Context, obj etypes.Payment) error {
-	store := ctx.KVStore(k.skey)
-	key := BuildPaymentsKey(obj.State.State, &obj.ID)
-	store.Set(key, k.cdc.MustMarshal(&obj.State))
-	return nil
-}
-
-// GetAccountPayments returns payments for a specific escrow account filtered
-// by the given states. Public wrapper around accountPayments.
-func (k *keeper) GetAccountPayments(ctx sdk.Context, id escrowid.Account, states []etypes.State) []etypes.Payment {
-	internal := k.accountPayments(ctx, id, states)
-	result := make([]etypes.Payment, len(internal))
-	for i, p := range internal {
-		result[i] = p.Payment
-	}
-	return result
 }
 
 func (k *keeper) WithAccounts(ctx sdk.Context, fn func(etypes.Account) bool) {
