@@ -26,5 +26,5 @@ Without it, make will fail with errors about `AURA_DIRENV_SET` or `AURA_ROOT` no
 
 ## Notes
 
-- If direnv fails, check that required system tools are installed: `make`, `unzip`, `wget`, `curl`, `npm`, `jq`, `readlink`, `pv`, `lz4`.
+- If direnv fails, check that required system tools are installed: `make`, `wget`, `curl`, `npm`, `jq`.
 - On macOS, Homebrew `make` (v4+) must be on PATH: `export PATH="$(brew --prefix)/opt/make/libexec/gnubin:$PATH"`.

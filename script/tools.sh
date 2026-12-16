@@ -10,15 +10,12 @@ gomod="$SCRIPT_DIR/../go.mod"
 macos_deps=(
 	"bash"
 	"direnv"
-	"pv"
-	"lz4"
 )
 
 debian_deps=(
 	"make"
 	"build-essential"
 	"direnv"
-	"unzip"
 	"wget"
 	"curl"
 	"npm"
