@@ -105,6 +105,7 @@ include make/cosmwasm.mk
 include make/releasing.mk
 include make/mod.mk
 include make/lint.mk
+include make/check.mk
 include make/test-integration.mk
 include make/test-simulation.mk
 include make/tools.mk
