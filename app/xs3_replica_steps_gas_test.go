@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -73,6 +74,8 @@ const (
 	stepCloseDeployment
 	stepDeclareReplicas
 	stepSetPrimary
+	stepSuspendReplica
+	stepReplaceReplica
 )
 
 // replicaGasCase is one row of the table.
@@ -91,10 +94,14 @@ type replicaGasCase struct {
 	// delegated key with a GenericAuthorization of the manager and the fee from its allowance, as `x grant
 	// create` grants them (X-30), otherwise the manager signs and pays.
 	voting, granted bool
-	// delegated is for steps 1 to 4: MsgHostingExec goes inside MsgExec of a delegated key with a
+	// delegated is for steps 1 to 4 and 7: MsgHostingExec goes inside MsgExec of a delegated key with a
 	// HostingExecAuthorization and a feegrant (hostingDelegation) instead of the active key of the organization
 	// signing it.
 	delegated bool
+	// For step 6 granted is as for step 5: the manager signs MsgSuspendReplica or a delegated key sends it
+	// inside MsgExec with a GenericAuthorization of the manager. The n replicas of steps 6 and 7 are the
+	// active ones of a bucket with a leader that holds as many RETAINED replicas as the chain allows (see
+	// churnWorld): step 6 suspends the leader, step 7 declares a replica that replaces the last active one.
 }
 
 // replicaBids is how many other bids the order has: none, one, or as many as the chain accepts.
@@ -113,6 +120,8 @@ func (tc replicaGasCase) row() string {
 		stepCloseDeployment:   "3 MsgCloseDeployment",
 		stepDeclareReplicas:   "4 MsgDeclareReplica",
 		stepSetPrimary:        "5 MsgUpdateBucket primary",
+		stepSuspendReplica:    "6 MsgSuspendReplica",
+		stepReplaceReplica:    "7 MsgDeclareReplica replaces",
 	}
 
 	row := fmt.Sprintf("%s, n=%d", names[tc.step], tc.n)
@@ -136,6 +145,15 @@ func (tc replicaGasCase) row() string {
 		}
 
 		row += ", " + state + " replicas, " + signer
+	case stepSuspendReplica:
+		signer := "manager signs"
+		if tc.granted {
+			signer = "MsgExec of a delegated key, GenericAuthorization, feegrant"
+		}
+
+		row += fmt.Sprintf(", VOTING replicas, leader, %d RETAINED, %s", xs3v1.MaxReplicas-tc.n, signer)
+	case stepReplaceReplica:
+		row += fmt.Sprintf(", %d active, %d RETAINED", tc.n, xs3v1.MaxReplicas-1-tc.n)
 	}
 
 	if tc.delegated {
@@ -157,7 +175,7 @@ func replicaGasCases() []replicaGasCase {
 	const typical = 10 * replicaGiB
 
 	sizes := []uint64{typical, 32 * replicaTiB}
-	cases := make([]replicaGasCase, 0, 41)
+	cases := make([]replicaGasCase, 0, 53)
 
 	for _, size := range sizes {
 		for _, n := range []int{1, 2, 8} {
@@ -201,6 +219,19 @@ func replicaGasCases() []replicaGasCase {
 		}
 	}
 
+	for _, granted := range []bool{false, true} {
+		for _, n := range []int{1, 2, 8} {
+			cases = append(cases, replicaGasCase{step: stepSuspendReplica, n: n, size: 32 * replicaTiB, granted: granted})
+		}
+	}
+
+	// A bucket with n active replicas takes a replacement while the active ones are fewer than MaxActiveReplicas.
+	for _, delegated := range []bool{false, true} {
+		for _, n := range []int{1, 2, xs3v1.MaxActiveReplicas - 1} {
+			cases = append(cases, replicaGasCase{step: stepReplaceReplica, n: n, size: 32 * replicaTiB, delegated: delegated})
+		}
+	}
+
 	return cases
 }
 
@@ -233,21 +264,33 @@ var replicaGasLimits = map[string]uint64{
 	"4 MsgDeclareReplica, n=1": 190_000,
 	"4 MsgDeclareReplica, n=2": 300_000,
 	"4 MsgDeclareReplica, n=8": 950_000,
-	"4 MsgDeclareReplica, n=1, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 250_000,
-	"4 MsgDeclareReplica, n=2, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 380_000,
-	"4 MsgDeclareReplica, n=8, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 1_180_000,
-	"5 MsgUpdateBucket primary, n=1, LEARNING replicas, manager signs":                                               120_000,
-	"5 MsgUpdateBucket primary, n=2, LEARNING replicas, manager signs":                                               120_000,
-	"5 MsgUpdateBucket primary, n=8, LEARNING replicas, manager signs":                                               130_000,
-	"5 MsgUpdateBucket primary, n=1, VOTING replicas, manager signs":                                                 130_000,
-	"5 MsgUpdateBucket primary, n=2, VOTING replicas, manager signs":                                                 130_000,
-	"5 MsgUpdateBucket primary, n=8, VOTING replicas, manager signs":                                                 140_000,
-	"5 MsgUpdateBucket primary, n=1, LEARNING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":  150_000,
-	"5 MsgUpdateBucket primary, n=2, LEARNING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":  150_000,
-	"5 MsgUpdateBucket primary, n=8, LEARNING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":  150_000,
-	"5 MsgUpdateBucket primary, n=1, VOTING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":    150_000,
-	"5 MsgUpdateBucket primary, n=2, VOTING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":    150_000,
-	"5 MsgUpdateBucket primary, n=8, VOTING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":    160_000,
+	"4 MsgDeclareReplica, n=1, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant":                                 250_000,
+	"4 MsgDeclareReplica, n=2, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant":                                 380_000,
+	"4 MsgDeclareReplica, n=8, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant":                                 1_180_000,
+	"5 MsgUpdateBucket primary, n=1, LEARNING replicas, manager signs":                                                                               120_000,
+	"5 MsgUpdateBucket primary, n=2, LEARNING replicas, manager signs":                                                                               120_000,
+	"5 MsgUpdateBucket primary, n=8, LEARNING replicas, manager signs":                                                                               130_000,
+	"5 MsgUpdateBucket primary, n=1, VOTING replicas, manager signs":                                                                                 130_000,
+	"5 MsgUpdateBucket primary, n=2, VOTING replicas, manager signs":                                                                                 130_000,
+	"5 MsgUpdateBucket primary, n=8, VOTING replicas, manager signs":                                                                                 140_000,
+	"5 MsgUpdateBucket primary, n=1, LEARNING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":                                  150_000,
+	"5 MsgUpdateBucket primary, n=2, LEARNING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":                                  150_000,
+	"5 MsgUpdateBucket primary, n=8, LEARNING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":                                  150_000,
+	"5 MsgUpdateBucket primary, n=1, VOTING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":                                    150_000,
+	"5 MsgUpdateBucket primary, n=2, VOTING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":                                    150_000,
+	"5 MsgUpdateBucket primary, n=8, VOTING replicas, MsgExec of a delegated key, GenericAuthorization, feegrant":                                    160_000,
+	"6 MsgSuspendReplica, n=1, VOTING replicas, leader, 31 RETAINED, manager signs":                                                                  2_650_000,
+	"6 MsgSuspendReplica, n=2, VOTING replicas, leader, 30 RETAINED, manager signs":                                                                  2_650_000,
+	"6 MsgSuspendReplica, n=8, VOTING replicas, leader, 24 RETAINED, manager signs":                                                                  2_640_000,
+	"6 MsgSuspendReplica, n=1, VOTING replicas, leader, 31 RETAINED, MsgExec of a delegated key, GenericAuthorization, feegrant":                     2_670_000,
+	"6 MsgSuspendReplica, n=2, VOTING replicas, leader, 30 RETAINED, MsgExec of a delegated key, GenericAuthorization, feegrant":                     2_670_000,
+	"6 MsgSuspendReplica, n=8, VOTING replicas, leader, 24 RETAINED, MsgExec of a delegated key, GenericAuthorization, feegrant":                     2_670_000,
+	"7 MsgDeclareReplica replaces, n=1, 1 active, 30 RETAINED":                                                                                       2_700_000,
+	"7 MsgDeclareReplica replaces, n=2, 2 active, 29 RETAINED":                                                                                       2_700_000,
+	"7 MsgDeclareReplica replaces, n=7, 7 active, 24 RETAINED":                                                                                       2_700_000,
+	"7 MsgDeclareReplica replaces, n=1, 1 active, 30 RETAINED, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 2_760_000,
+	"7 MsgDeclareReplica replaces, n=2, 2 active, 29 RETAINED, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 2_760_000,
+	"7 MsgDeclareReplica replaces, n=7, 7 active, 24 RETAINED, MsgExec of a delegated key, HostingExecAuthorization, heaviest budget path, feegrant": 2_760_000,
 }
 
 // replicaWorld is the state around a row: the app with the organization of the heaviest identity, its owned
@@ -578,6 +621,10 @@ func (w *replicaWorld) grantee(msg sdk.Msg) (cryptotypes.PrivKey, sdk.AccAddress
 func newReplicaStepRig(t *testing.T, tc replicaGasCase, bids int) (r *bucketRig, check func()) {
 	t.Helper()
 
+	if tc.step == stepSuspendReplica || tc.step == stepReplaceReplica {
+		return newReplicaChurnRig(t, tc)
+	}
+
 	others := 0
 
 	switch tc.others {
@@ -817,15 +864,133 @@ func newReplicaStepRig(t *testing.T, tc replicaGasCase, bids int) (r *bucketRig,
 	// step, which signed earlier steps of mb (in the rows of the acting key, its earlier MsgExec; in step 5 direct
 	// it is the manager); the manager, whose key is on chain since it signed MsgAcceptKey; and the active key of
 	// the organization, which signed the swap and in the rows of the acting key grants it and pays its fee.
+	signedBefore(t, c, r.key, w.identity.manager, w.identity.org.key)
+
+	return r, check
+}
+
+// signedBefore gives the keys the public key on their accounts and the sequence 1, as keys that have signed before.
+func signedBefore(t *testing.T, c *spendChain, keys ...cryptotypes.PrivKey) {
+	t.Helper()
+
 	accounts := c.app.Keepers.Cosmos.Acct
 
-	for _, key := range []cryptotypes.PrivKey{r.key, w.identity.manager, w.identity.org.key} {
+	for _, key := range keys {
 		account := accounts.GetAccount(c.ctx(), sdk.AccAddress(key.PubKey().Address()))
 		require.NotNil(t, account)
 		require.NoError(t, account.SetPubKey(key.PubKey()))
 		require.NoError(t, account.SetSequence(1))
 		accounts.SetAccount(c.ctx(), account)
 	}
+}
+
+// newReplicaChurnRig builds the state before step 6 or 7 and its transaction: a bucket of the heaviest identity
+// with a leader, the largest settings and its first replica as the primary, whose n active replicas are VOTING
+// and that holds as many RETAINED replicas as fit beside them, all of which every message reads (loadView); for
+// step 7 one place stays free for the replacement. The replicas are those of the teardown rows
+// (teardownWorld.replicas).
+func newReplicaChurnRig(t *testing.T, tc replicaGasCase) (r *bucketRig, check func()) {
+	t.Helper()
+
+	replace := tc.step == stepReplaceReplica
+
+	// The providers of the n active replicas, of the chain of RETAINED ones and, for step 7, of the replacement.
+	providers, spare := tc.n+1, 0
+	if replace {
+		providers, spare = tc.n+2, 1
+	}
+
+	w := &teardownWorld{replicaWorld: newReplicaWorld(t, tc.size, providers), spare: spare}
+	c := w.c
+	r = &bucketRig{c: c, key: w.identity.org.key}
+
+	require.NoError(t, fund(c.ctx(), c.app, w.identity.org.hosted, sdk.NewCoins(sdk.NewInt64Coin(xs3v1.ReplicaDenom, teardownFunds))))
+
+	var delegation hostingDelegation
+
+	if tc.delegated {
+		delegation = c.delegateHosting(w.identity)
+	}
+
+	active, retained := w.replicas(tc.n, true)
+	require.Len(t, active, tc.n)
+
+	manager := w.identity.managerAddr().String()
+	retention, appendOnly, expiry, notification := heaviestSettings('x')
+	c.mustHandle(&xs3v1.MsgUpdateBucket{
+		Signer: manager, BucketId: w.bucket, Retention: retention, MinCopies: 1,
+		AppendOnlyPrefixes: appendOnly, Expiry: expiry, NotificationPrefixes: notification, Primary: active[0].lease,
+	})
+	require.NoError(t, c.app.Keepers.Aura.Xs3.EndBlock(c.ctx()))
+
+	bucket, err := c.app.Keepers.Aura.Xs3.Bucket(c.ctx(), w.bucket)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, bucket.Term)
+	require.Equal(t, active[0].lease, bucket.Leader, "the first replica leads")
+	require.Equal(t, active[0].lease, bucket.Primary)
+
+	before := w.replicaWorld.replicas()
+	require.Len(t, before, len(active)+len(retained))
+
+	for _, replica := range before {
+		want := xs3v1.ReplicaState_REPLICA_STATE_RETAINED
+		if slices.ContainsFunc(active, func(l teardownLease) bool { return l.lease == replica.Lease }) {
+			want = xs3v1.ReplicaState_REPLICA_STATE_VOTING
+		}
+
+		require.Equal(t, want, replica.State)
+	}
+
+	if replace {
+		require.Len(t, before, xs3v1.MaxReplicas-1, "one place is free")
+
+		// The replacement is a new lease of its own provider that replaces the last active replica.
+		l := w.newLease(tc.n + 1)
+		replaced := active[tc.n-1].lease
+		msg := w.replicaWorld.declare(l.lease)
+		msg.Replaces = replaced
+		r.msg = w.exec(msg)
+		check = func() {
+			after := w.replicaWorld.replicas()
+			require.Len(t, after, xs3v1.MaxReplicas)
+
+			i := slices.IndexFunc(after, func(replica xs3v1.Replica) bool { return replica.Lease == l.lease })
+			require.GreaterOrEqual(t, i, 0)
+			require.Equal(t, xs3v1.ReplicaState_REPLICA_STATE_LEARNING, after[i].State)
+			require.Equal(t, replaced, after[i].Replaces)
+			require.NoError(t, c.app.Keepers.Aura.Xs3.CheckInvariants(c.ctx()))
+		}
+	} else {
+		require.Len(t, before, xs3v1.MaxReplicas)
+
+		// The manager suspends the leader, the replica that every other replica waits for.
+		suspend := &xs3v1.MsgSuspendReplica{Signer: manager, BucketId: w.bucket, Lease: active[0].lease}
+		r.key, r.msg = w.identity.manager, suspend
+
+		if tc.granted {
+			r.key, r.granter, r.msg = w.grantee(suspend)
+		}
+
+		check = func() {
+			after := w.replicaWorld.replicas()
+			require.Len(t, after, xs3v1.MaxReplicas)
+
+			i := slices.IndexFunc(after, func(replica xs3v1.Replica) bool { return replica.Lease == active[0].lease })
+			require.GreaterOrEqual(t, i, 0)
+			require.Equal(t, xs3v1.ReplicaState_REPLICA_STATE_LEARNING, after[i].State)
+			require.NoError(t, c.app.Keepers.Aura.Xs3.CheckInvariants(c.ctx()))
+
+			after2, err := c.app.Keepers.Aura.Xs3.Bucket(c.ctx(), w.bucket)
+			require.NoError(t, err)
+			require.Equal(t, tc.n == 1, after2.ReadOnlySince != nil, "the last leading replica going makes the bucket read-only")
+		}
+	}
+
+	if tc.delegated {
+		r.key, r.granter, r.msg = delegation.key, delegation.granter, delegation.exec(r.msg)
+	}
+
+	signedBefore(t, c, r.key, w.identity.manager, w.identity.org.key)
 
 	return r, check
 }

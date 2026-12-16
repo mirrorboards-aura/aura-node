@@ -255,6 +255,9 @@ type teardownWorld struct {
 	*replicaWorld
 	delegation xs3v1.ProviderDelegation // of the provider of the leader, for the certificates of the leader
 	server     cryptotypes.PrivKey      // the server key it delegates
+	// spare is how many places of MaxReplicas stay free beside the replicas of a bucket with a leader (the rows of
+	// the replacement keep one); 0 fills the bucket.
+	spare int
 }
 
 // newLease makes the deployment of a replica, the bid of the provider p on it alone and the lease, and tops up the
@@ -370,7 +373,7 @@ func (w *teardownWorld) replicas(n int, leader bool) (active, retained []teardow
 
 	previous := xs3v1.LeaseID{}
 
-	for range xs3v1.MaxReplicas - n {
+	for range xs3v1.MaxReplicas - n - w.spare {
 		l := w.newLease(n)
 		w.declare(l, previous)
 		w.confirm(l)
