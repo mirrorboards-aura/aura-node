@@ -20,7 +20,8 @@ import (
 // refuses a taken_over_at later than genesis_time. The test commits a whole control-key takeover in a block at
 // a sub-second time, exports the state with the exporter that `aura export` calls, and imports it with the
 // genesis_time the command writes, with the same time rounded down to the second, and with the genesis_time of
-// the original chain.
+// the original chain. The SDK helpers that derive the genesis_time of an export are unexported, so the test
+// sets it by hand to the header time of block 2, the time that the command writes.
 func TestExport_GenesisTimeOfTheLastBlockImportsATakeoverOfThatBlock(t *testing.T) {
 	const name = "acme-corp"
 
@@ -130,11 +131,13 @@ func TestExport_GenesisTimeOfTheLastBlockImportsATakeoverOfThatBlock(t *testing.
 	// instants, so a genesis_time that is truncated to the second (12:00:00Z) or the old one is not enough.
 	t.Run("genesis_time rounded down to the second is refused", func(t *testing.T) {
 		_, err := importAt(takeover.Truncate(time.Second))
+		require.ErrorContains(t, err, "taken_over_at")
 		require.ErrorContains(t, err, "later than the block time")
 	})
 
 	t.Run("the original genesis_time is refused", func(t *testing.T) {
 		_, err := importAt(originalGenesisTime)
+		require.ErrorContains(t, err, "taken_over_at")
 		require.ErrorContains(t, err, "later than the block time")
 	})
 }
