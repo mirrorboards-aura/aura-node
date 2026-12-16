@@ -293,23 +293,31 @@ func (w *teardownWorld) declare(l teardownLease, replaces xs3v1.LeaseID) {
 func (w *teardownWorld) delegate(leader int) {
 	w.t.Helper()
 
-	provider := newKey(fmt.Sprintf("replica-provider-%d", leader))
-	require.Equal(w.t, w.providers[leader], sdk.AccAddress(provider.PubKey().Address()))
-
 	w.server = newKey("leader-server")
+	w.delegation = w.delegationOf(leader, w.server)
+}
+
+// delegationOf is the delegation of the provider p to the server key server, valid from an hour before the block
+// to a day after it (XS-62).
+func (w *teardownWorld) delegationOf(p int, server cryptotypes.PrivKey) xs3v1.ProviderDelegation {
+	w.t.Helper()
+
+	provider := newKey(fmt.Sprintf("replica-provider-%d", p))
+	require.Equal(w.t, w.providers[p], sdk.AccAddress(provider.PubKey().Address()))
+
 	now := w.c.ctx().BlockTime()
 	content := xs3v1.ProviderDelegationContent{
-		ChainId: w.c.ctx().ChainID(), Provider: w.providers[leader].String(), ServerKey: w.server.PubKey().Bytes(),
+		ChainId: w.c.ctx().ChainID(), Provider: w.providers[p].String(), ServerKey: server.PubKey().Bytes(),
 		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(24 * time.Hour),
 	}
 
 	input, err := xs3v1.ProviderDelegationSigningInput(&content)
 	require.NoError(w.t, err)
 
-	signature, err := provider.Sign(xs3v1.ADR036SignBytes(w.providers[leader].String(), input))
+	signature, err := provider.Sign(xs3v1.ADR036SignBytes(w.providers[p].String(), input))
 	require.NoError(w.t, err)
 
-	w.delegation = xs3v1.ProviderDelegation{Content: content, ProviderPubKey: provider.PubKey().Bytes(), Signature: signature}
+	return xs3v1.ProviderDelegation{Content: content, ProviderPubKey: provider.PubKey().Bytes(), Signature: signature}
 }
 
 // confirm makes the provider of l confirm its replica under the certificate of the leader (XS-11).
