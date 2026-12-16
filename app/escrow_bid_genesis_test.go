@@ -22,7 +22,7 @@ import (
 // The escrow account of a bid, once closed, is exported with the escrow genesis. InitGenesis saves
 // it through the same path that calls the hooks of closed accounts, and panics when a hook fails.
 func TestEscrowGenesis_ClosedAccountOfBidImports(t *testing.T) {
-	source := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	source := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 	ctx := source.NewContext(false)
 
 	provider := sdk.AccAddress([]byte{9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9})
@@ -43,7 +43,7 @@ func TestEscrowGenesis_ClosedAccountOfBidImports(t *testing.T) {
 
 	var restored *aura.AuraApp
 	require.NotPanics(t, func() {
-		restored = aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(func(cdc codec.Codec) aura.GenesisState {
+		restored = aura.Setup(t, aura.WithGenesis(func(cdc codec.Codec) aura.GenesisState {
 			state := aura.GenesisStateWithValSet(cdc)
 			state[emodule.ModuleName] = cdc.MustMarshalJSON(exported)
 
@@ -72,7 +72,7 @@ func TestEscrowGenesis_HandBuiltClosedAccountOfBidImports(t *testing.T) {
 
 	var restored *aura.AuraApp
 	require.NotPanics(t, func() {
-		restored = aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(func(cdc codec.Codec) aura.GenesisState {
+		restored = aura.Setup(t, aura.WithGenesis(func(cdc codec.Codec) aura.GenesisState {
 			state := aura.GenesisStateWithValSet(cdc)
 			state[emodule.ModuleName] = cdc.MustMarshalJSON(genesis)
 

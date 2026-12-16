@@ -73,7 +73,7 @@ func newKey(seed string) cryptotypes.PrivKey { return secp256k1.GenPrivKeyFromSe
 func newSpendChain(t *testing.T) *spendChain {
 	t.Helper()
 
-	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	app := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 
 	_, err := app.FinalizeBlock(&abci.RequestFinalizeBlock{Height: 1, Time: time.Unix(1_800_000_000, 0).UTC()})
 	require.NoError(t, err)

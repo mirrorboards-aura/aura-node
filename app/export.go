@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand"
 	"slices"
+	"testing"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
@@ -296,11 +297,12 @@ func (app *AuraApp) prepForZeroHeightGenesis(ctx sdk.Context, jailAllowedAddrs [
 	}
 }
 
-// Setup initializes a new AuraApp. A Nop logger is set in AuraApp.
-func Setup(opts ...SetupAppOption) *AuraApp {
+// Setup initializes a new AuraApp for a test. A Nop logger is set in AuraApp.
+// The home directory is a temporary directory of the test, so Setup never
+// touches the real home of the user.
+func Setup(t testing.TB, opts ...SetupAppOption) *AuraApp {
 	cfg := &setupAppOptions{
 		encCfg:  sdkutil.MakeEncodingConfig(),
-		home:    DefaultHome,
 		checkTx: false,
 		chainID: "aura-1",
 	}
@@ -315,7 +317,7 @@ func Setup(opts ...SetupAppOption) *AuraApp {
 
 	appOpts := viper.New()
 
-	appOpts.Set("home", cfg.home)
+	appOpts.Set("home", t.TempDir())
 
 	r := rand.New(rand.NewSource(0)) // nolint: gosec
 	genTime := simulation.RandTimestamp(r)

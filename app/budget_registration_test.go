@@ -19,7 +19,7 @@ import (
 // "Stan"): the import of budget reads the organizations and settlement_denom, so it comes after identity,
 // service and pricing.
 func TestBudgetModuleIsImportedAfterIdentityServiceAndPricing(t *testing.T) {
-	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	app := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 
 	order := app.MM.OrderInitGenesis
 	budget := slices.Index(order, budgetv1.ModuleName)
@@ -36,7 +36,7 @@ func TestBudgetModuleIsImportedAfterIdentityServiceAndPricing(t *testing.T) {
 // 15 messages of the module and the Query service answers: the module is registered with the Msg and
 // Query services (BU-37).
 func TestBudgetMessagesAndQueriesAreRegistered(t *testing.T) {
-	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	app := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 
 	for _, msg := range []sdk.Msg{
 		&budgetv1.MsgSetBudget{}, &budgetv1.MsgCreateBudget{}, &budgetv1.MsgNarrowBudget{}, &budgetv1.MsgFreezeBudget{},

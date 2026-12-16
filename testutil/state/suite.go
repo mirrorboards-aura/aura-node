@@ -2,8 +2,6 @@ package state
 
 import (
 	"context"
-	"fmt"
-	"os"
 	"testing"
 	"time"
 
@@ -75,15 +73,6 @@ func SetupTestSuite(t testing.TB) *TestSuite {
 }
 
 func SetupTestSuiteWithKeepers(t testing.TB, keepers Keepers) *TestSuite {
-	dir, err := os.MkdirTemp("", "aurad-test-home")
-	if err != nil {
-		panic(fmt.Sprintf("failed creating temporary directory: %v", err))
-	}
-
-	t.Cleanup(func() {
-		_ = os.RemoveAll(dir)
-	})
-
 	if keepers.Bank == nil {
 		bkeeper := &emocks.BankKeeper{}
 		// do not set bank mock during suite setup, each test must set them manually
@@ -149,8 +138,8 @@ func SetupTestSuiteWithKeepers(t testing.TB, keepers Keepers) *TestSuite {
 	}
 
 	app := app.Setup(
+		t,
 		app.WithCheckTx(false),
-		app.WithHome(dir),
 		app.WithGenesis(app.GenesisStateWithValSet),
 	)
 

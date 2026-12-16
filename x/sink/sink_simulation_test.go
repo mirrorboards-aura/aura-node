@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"io"
 	"math/rand"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -44,13 +42,7 @@ const simulationChainID = "aura-sim"
 
 func newSinkSimulationApp(t *testing.T) *app.AuraApp {
 	t.Helper()
-	root := filepath.Join("..", "..", ".cache", "sink-review-corrections", "simulation")
-	require.NoError(t, os.MkdirAll(root, 0o700))
-	home, err := os.MkdirTemp(root, "app-")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, os.RemoveAll(home)) })
-
-	a := app.Setup(app.WithHome(home), app.WithCheckTx(true), app.WithChainID(simulationChainID))
+	a := app.Setup(t, app.WithCheckTx(true), app.WithChainID(simulationChainID))
 	t.Cleanup(func() { require.NoError(t, a.Close()) })
 
 	return a

@@ -35,7 +35,7 @@ type pricingChain struct {
 func newPricingChain(t *testing.T) *pricingChain {
 	t.Helper()
 
-	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	app := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 	c := &pricingChain{
 		t:      t,
 		app:    app,

@@ -23,7 +23,7 @@ import (
 // (ErrServiceHeld) until its secrets are deleted, the secret messages are routed, and the default
 // genesis holds the default params.
 func TestSecretKeeperIsRegisteredAsAHolderOfServices(t *testing.T) {
-	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	app := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 	ctx := app.NewContext(false).WithBlockHeader(cmtproto.Header{ChainID: "aura-1", Height: 1, Time: time.Unix(1_800_000_000, 0).UTC()})
 
 	owner := sdk.AccAddress(bytes.Repeat([]byte{1}, 20))
@@ -79,7 +79,7 @@ func TestSecretKeeperIsRegisteredAsAHolderOfServices(t *testing.T) {
 // TestSecretModuleIsInTheGenesisAfterService checks that the secret genesis is imported after the
 // identity and service genesis, since every secret names a service (SE-11).
 func TestSecretModuleIsInTheGenesisAfterService(t *testing.T) {
-	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	app := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 	order := app.MM.OrderInitGenesis
 
 	index := func(name string) int {
@@ -131,7 +131,7 @@ func secretViaAuthz() map[string]sdk.Msg {
 // message router of the app: a grantee of the identity that manages the service sets the secret
 // through MsgExec, and a grantee of another identity gets ErrNotAllowed for the same service.
 func TestSecretSetThroughAuthzFollowsTheServiceController(t *testing.T) {
-	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	app := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 	ctx := app.NewContext(false).WithBlockHeader(cmtproto.Header{ChainID: "aura-1", Height: 1, Time: time.Unix(1_800_000_000, 0).UTC()})
 
 	owner := sdk.AccAddress(bytes.Repeat([]byte{1}, 20))

@@ -21,7 +21,7 @@ func TestSetupDoesNotTouchHome(t *testing.T) {
 	aura.DefaultHome = home
 	t.Cleanup(func() { aura.DefaultHome = saved })
 
-	aura.Setup(aura.WithGenesis(aura.GenesisStateWithValSet))
+	aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 
 	entries, err := os.ReadDir(home)
 	require.NoError(t, err)

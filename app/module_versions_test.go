@@ -46,7 +46,7 @@ func (c *recordingConfigurator) RegisterMigration(name string, from uint64, hand
 // migration for it, neither through RegisterServices nor through the registry
 // that app/upgrades.go reads.
 func TestAuraModulesHaveNoMigrations(t *testing.T) {
-	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	app := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 
 	own := make(map[string]bool)
 	for name, mod := range app.MM.Modules {

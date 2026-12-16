@@ -20,7 +20,7 @@ import (
 // SV-50), and the deposits of its services count as its funds in the minimum conditions of the
 // WHOLE takeover (ID-81, SV-50).
 func TestServiceKeeperIsRegisteredInTheTransferRoles(t *testing.T) {
-	app := aura.Setup(aura.WithHome(t.TempDir()), aura.WithGenesis(aura.GenesisStateWithValSet))
+	app := aura.Setup(t, aura.WithGenesis(aura.GenesisStateWithValSet))
 	ctx := app.NewContext(false).WithBlockHeader(cmtproto.Header{ChainID: "aura-1", Height: 1, Time: time.Unix(1_800_000_000, 0).UTC()})
 
 	address := func(n byte) sdk.AccAddress {

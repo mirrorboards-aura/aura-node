@@ -10,20 +10,12 @@ type SetupGenesisFn func(cdc codec.Codec) GenesisState
 
 type setupAppOptions struct {
 	encCfg    sdkutil.EncodingConfig
-	home      string
 	chainID   string
 	checkTx   bool
 	genesisFn SetupGenesisFn
 }
 
 type SetupAppOption func(*setupAppOptions)
-
-// WithHome sets home dir for app
-func WithHome(val string) SetupAppOption {
-	return func(t *setupAppOptions) {
-		t.home = val
-	}
-}
 
 // WithChainID sets home dir for app
 func WithChainID(val string) SetupAppOption {

@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -156,13 +154,7 @@ func TestSinkFullAppGenesisBankRestoration(t *testing.T) {
 	exported, err := h.a.ExportAppStateAndValidators(false, nil, nil)
 	require.NoError(t, err)
 	require.Greater(t, exported.Height, h.height)
-	root := filepath.Join("..", "..", ".cache", "sink-review-corrections", "app-homes")
-	require.NoError(t, os.MkdirAll(root, 0o700))
-	home, err := os.MkdirTemp(root, "sink-genesis-")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, os.RemoveAll(home)) })
-
-	restored := app.Setup(app.WithHome(home), app.WithCheckTx(true))
+	restored := app.Setup(t, app.WithCheckTx(true))
 	t.Cleanup(func() { require.NoError(t, restored.Close()) })
 	_, err = restored.InitChain(&abci.RequestInitChain{
 		ChainId:       "aura-1",
