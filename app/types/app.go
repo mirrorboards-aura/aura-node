@@ -562,11 +562,14 @@ func (app *App) InitNormalKeepers(
 	app.Keepers.Aura.Identity.AddTransferGuard(app.Keepers.Aura.Service)
 	app.Keepers.Aura.Identity.AddFundsHolder(app.Keepers.Aura.Service)
 	app.registerHostingAccount(cdc, bApp.MsgServiceRouter())
+	// The policy keeper resolves the bucket_ref of each BUCKET target through the xs3 keeper (PL-24), so xs3 is
+	// built first; the holder, guard and hook registrations below keep their order, which the identity
+	// keeper walks.
+	app.Keepers.Aura.Xs3 = newXs3Keeper(app, cdc, authority.String())
 	app.Keepers.Aura.Policy = newPolicyKeeper(app, cdc)
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Policy)
 	app.Keepers.Aura.Secret = newSecretKeeper(app, cdc, authority.String())
 	app.Keepers.Aura.Service.AddServiceHolder(app.Keepers.Aura.Secret)
-	app.Keepers.Aura.Xs3 = newXs3Keeper(app, cdc, authority.String())
 	app.Keepers.Aura.Identity.AddHolder(app.Keepers.Aura.Xs3)
 	app.Keepers.Aura.Identity.AddTransferGuard(app.Keepers.Aura.Xs3)
 	app.Keepers.Aura.Identity.AddTransferHook(app.Keepers.Aura.Xs3)
