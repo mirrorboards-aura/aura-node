@@ -16,7 +16,7 @@ import (
 
 // TestInitTestnetGenesis runs the testnet initialization for two validators and checks the genesis files it leaves:
 // they must read back as an AppGenesis, agree on chain id and time, keep the consensus params of
-// TestnetGenesisParams (K-58: max gas of a block) and carry the gentxs of the validators.
+// DefaultGenesisParams (K-58: max gas of a block) and carry the gentxs of the validators.
 func TestInitTestnetGenesis(t *testing.T) {
 	const (
 		chainID       = "aura-testnet-k60"
@@ -39,7 +39,7 @@ func TestInitTestnetGenesis(t *testing.T) {
 	require.NotPanics(t, func() { err = cmd.Execute(rootCmd, "AURA") })
 	require.NoError(t, err)
 
-	want := cmd.TestnetGenesisParams().ConsensusParams
+	want := cmd.DefaultGenesisParams().ConsensusParams
 
 	var first *genutiltypes.AppGenesis
 	for _, node := range []string{"node0", "node1"} {

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/cosmos/cosmos-sdk/client/flags"
+	"github.com/cosmos/cosmos-sdk/codec"
 	"github.com/cosmos/cosmos-sdk/server"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
@@ -24,28 +26,30 @@ import (
 	distributiontypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
 	genutiltypes "github.com/cosmos/cosmos-sdk/x/genutil/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
-	govtypesv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1beta1"
+	govtypesv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
 // PrepareGenesisCmd returns prepare-genesis cobra Command.
-//
-
 func PrepareGenesisCmd(defaultNodeHome string, mbm module.BasicManager) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "prepare-genesis",
-		Short: "Prepare a genesis file with initial setup",
-		Long: `Prepare a genesis file with initial setup.
+		Use:   "prepare-genesis <chain-id>",
+		Short: "Prepare a fresh genesis file with initial setup",
+		Long: `Prepare a fresh genesis file with initial setup.
+It prepares a fresh genesis only, such as one written by genesis init. It refuses a genesis of aura export
+(exported true in the staking genesis): that one is imported as it is. The check is not a full guard: an export
+made without the staking module (--modules-to-export without staking) is not recognized.
 Examples include:
+	- Setting the chain id and the consensus params
 	- Setting module initial params
 	- Setting denom metadata
 Example:
-	aura prepare-genesis mainnet aura-1
+	aura prepare-genesis aura-1
 	- Check input genesis:
 		file is at ~/.aura/config/genesis.json
 `,
-		Args: cobra.ExactArgs(2),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			clientCtx := client.GetClientContextFromCmd(cmd)
 			depCdc := clientCtx.Codec
@@ -60,23 +64,14 @@ Example:
 				return fmt.Errorf("failed to unmarshal genesis state: %w", err)
 			}
 
-			// get genesis params
-			var genesisParams GenesisParams
-			network := args[0]
-			switch network {
-			case "testnet":
-				genesisParams = TestnetGenesisParams()
-			case "mainnet":
-				genesisParams = MainnetGenesisParams()
-			default:
-				return fmt.Errorf("please choose 'mainnet' or 'testnet'")
+			if err = refuseExportedGenesis(appState, cdc); err != nil {
+				return err
 			}
 
-			// get genesis params
-			chainID := args[1]
+			chainID := args[0]
 
 			// run Prepare Genesis
-			appState, genDoc, err = PrepareGenesis(clientCtx, appState, genDoc, genesisParams, chainID)
+			appState, genDoc, err = PrepareGenesis(clientCtx, appState, genDoc, DefaultGenesisParams(), chainID)
 			if err != nil {
 				return err
 			}
@@ -103,6 +98,19 @@ Example:
 	flags.AddQueryFlagsToCmd(cmd)
 
 	return cmd
+}
+
+// refuseExportedGenesis returns an error when the staking genesis has exported true: the staking ExportGenesis
+// sets the flag, so the genesis is one of aura export, which is imported as it is (prepare-genesis would reset
+// its params, its genesis_time and its consensus params). initial_height is no sign of it: genesis init
+// --initial-height writes a fresh genesis with a height above 1. An export without the staking module is not
+// recognized.
+func refuseExportedGenesis(appState map[string]json.RawMessage, cdc codec.Codec) error {
+	if !stakingtypes.GetGenesisStateFromAppState(cdc, appState).Exported {
+		return nil
+	}
+
+	return errors.New("genesis.json is an exported genesis (staking exported): prepare-genesis prepares a fresh genesis only; import an exported genesis as `aura export` wrote it")
 }
 
 func PrepareGenesis(clientCtx client.Context, appState map[string]json.RawMessage, genDoc *genutiltypes.AppGenesis, genesisParams GenesisParams, chainID string) (map[string]json.RawMessage, *genutiltypes.AppGenesis, error) {
@@ -159,9 +167,7 @@ func PrepareGenesis(clientCtx client.Context, appState map[string]json.RawMessag
 
 	// gov module genesis
 	govGenState := govtypesv1.DefaultGenesisState()
-	govGenState.DepositParams = genesisParams.GovParams.DepositParams
-	govGenState.TallyParams = genesisParams.GovParams.TallyParams
-	govGenState.VotingParams = genesisParams.GovParams.VotingParams
+	govGenState.Params = &genesisParams.GovParams
 	govGenStateBz, err := cdc.MarshalJSON(govGenState)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to marshal gov genesis state: %w", err)
@@ -216,13 +222,15 @@ type GenesisParams struct {
 // which the ante refuses above it.
 const BlockMaxGas int64 = 120_000_000
 
-func MainnetGenesisParams() GenesisParams {
+// DefaultGenesisParams returns the params of a fresh genesis: the genesis time is the time of the call, and the
+// expedited voting period of gov is half of the voting period (v1 validation requires it to be shorter).
+func DefaultGenesisParams() GenesisParams {
 	genParams := GenesisParams{}
 
 	genParams.ConsensusParams = tmtypes.DefaultConsensusParams()
 	genParams.ConsensusParams.Block.MaxGas = BlockMaxGas
 
-	genParams.GenesisTime = time.Date(2021, 6, 18, 17, 0, 0, 0, time.UTC) // Jun 18, 2021 - 17:00 UTC
+	genParams.GenesisTime = time.Now()
 
 	genParams.NativeCoinMetadatas = []banktypes.Metadata{
 		{
@@ -248,16 +256,16 @@ func MainnetGenesisParams() GenesisParams {
 			Description: "Aura Compute Token",
 			DenomUnits: []*banktypes.DenomUnit{
 				{
-					Denom:    sdkutil.DenomAct,
-					Exponent: 6,
+					Denom:    sdkutil.DenomUact,
+					Exponent: 0,
 				},
 				{
 					Denom:    sdkutil.DenomMact,
 					Exponent: 3,
 				},
 				{
-					Denom:    sdkutil.DenomUact,
-					Exponent: 0,
+					Denom:    sdkutil.DenomAct,
+					Exponent: 6,
 				},
 			},
 			Base:    sdkutil.DenomUact,
@@ -273,18 +281,29 @@ func MainnetGenesisParams() GenesisParams {
 	genParams.StakingParams.BondDenom = genParams.NativeCoinMetadatas[0].Base
 	genParams.StakingParams.MinCommissionRate = sdkmath.LegacyMustNewDecFromStr("0.05")
 
+	genParams.MintParams = minttypes.DefaultParams()
+	genParams.MintParams.MintDenom = genParams.NativeCoinMetadatas[0].Base
+
 	genParams.DistributionParams = distributiontypes.DefaultParams()
 	genParams.DistributionParams.CommunityTax = sdkmath.LegacyMustNewDecFromStr("0")
 	genParams.DistributionParams.WithdrawAddrEnabled = true
 
 	genParams.GovParams = govtypesv1.DefaultParams()
-	genParams.GovParams.DepositParams.MaxDepositPeriod = time.Hour * 24 * 14 // 2 weeks
-	genParams.GovParams.DepositParams.MinDeposit = sdk.NewCoins(sdk.NewCoin(
+	maxDepositPeriod := time.Hour * 24 * 14 // 2 weeks
+	votingPeriod := time.Second * 300       // 300 seconds
+	genParams.GovParams.MaxDepositPeriod = &maxDepositPeriod
+	genParams.GovParams.VotingPeriod = &votingPeriod
+	genParams.GovParams.MinDeposit = sdk.NewCoins(sdk.NewCoin(
 		genParams.NativeCoinMetadatas[0].Base,
-		sdkmath.NewInt(2_500_000_000),
+		sdkmath.NewInt(1000000), // 1 AKT
 	))
-	genParams.GovParams.TallyParams.Quorum = sdkmath.LegacyMustNewDecFromStr("0.2") // 20%
-	genParams.GovParams.VotingParams.VotingPeriod = time.Hour * 24 * 3              // 3 days
+
+	// The expedited voting period derives from the voting period (half of it): v1 validation requires it to be
+	// shorter, so a change of the one must not leave the other behind. The rest of the expedited params keep the
+	// SDK defaults (the expedited deposit is 50 AKT, in the bond denom that sdkutil sets to uakt).
+	expeditedVotingPeriod := votingPeriod / 2
+	genParams.GovParams.ExpeditedVotingPeriod = &expeditedVotingPeriod
+	genParams.GovParams.Quorum = sdkmath.LegacyMustNewDecFromStr("0.0000000001").String() // 0.00000001%
 
 	genParams.CrisisConstantFee = sdk.NewCoin(
 		genParams.NativeCoinMetadatas[0].Base,
@@ -297,23 +316,6 @@ func MainnetGenesisParams() GenesisParams {
 	genParams.SlashingParams.DowntimeJailDuration = time.Minute                                // 1 minute jail period
 	genParams.SlashingParams.SlashFractionDoubleSign = sdkmath.LegacyMustNewDecFromStr("0.05") // 5% double sign slashing
 	genParams.SlashingParams.SlashFractionDowntime = sdkmath.LegacyZeroDec()                   // 0% liveness slashing
-
-	return genParams
-}
-
-func TestnetGenesisParams() GenesisParams {
-	genParams := MainnetGenesisParams()
-
-	genParams.GenesisTime = time.Now()
-
-	genParams.StakingParams.UnbondingTime = time.Hour * 24 * 7 * 2 // 2 weeks
-
-	genParams.GovParams.DepositParams.MinDeposit = sdk.NewCoins(sdk.NewCoin(
-		genParams.NativeCoinMetadatas[0].Base,
-		sdkmath.NewInt(1000000), // 1 AKT
-	))
-	genParams.GovParams.TallyParams.Quorum = sdkmath.LegacyMustNewDecFromStr("0.0000000001") // 0.00000001%
-	genParams.GovParams.VotingParams.VotingPeriod = time.Second * 300                        // 300 seconds
 
 	return genParams
 }
