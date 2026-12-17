@@ -39,12 +39,14 @@ type gasShape struct {
 	depth    uint64 // budgets on the path of the subject, 1 to 4 (BU-11)
 	gateways int    // gateways on the attachment, 1 to 16 (BU-13)
 	rules    int    // own rules of the root, so counters per budget, 1 to 4 (BU-8, BU-10)
-	fullFeeG bool   // the feegrant has a spend limit and an expiry, so each use writes it
+	fullFeeG bool   // the periodic feegrant has an expiry as well, so each use writes it with the expiry
+	resets   bool   // the transaction crosses PeriodReset of the feegrant, so the allowance resets inside it
 }
 
 var (
 	gasLight = gasShape{name: "light", depth: 1, gateways: 1, rules: 1}
 	gasHeavy = gasShape{name: "heavy", depth: 4, gateways: 16, rules: 4, fullFeeG: true}
+	gasReset = gasShape{name: "reset", depth: 4, gateways: 16, rules: 4, fullFeeG: true, resets: true}
 )
 
 // gasRig is an app with a provider that owns a gateway, a service key with authz grants of the provider,
@@ -77,9 +79,17 @@ func newGasRig(t *testing.T, shape gasShape, open, expiring bool) *gasRig {
 	// every budget of the path has `rules` counters.
 	c.budgetPath(c.acme, shape, r.subject, r.gateway)
 
+	// The expiry of the grants of the heavy shapes (MS-95); the light shape has none.
+	var expires *time.Time
+
+	if shape.fullFeeG {
+		at := r.blockAt.Add(30 * 24 * time.Hour)
+		expires = &at
+	}
+
 	// The grants: the service key acts for the active key of the provider on the two messages of tranches.
 	for _, msg := range []sdk.Msg{&budgetv1.MsgDrawBudget{}, &budgetv1.MsgSettleTranche{}} {
-		require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), r.serviceAddr(), r.provider.addr, authz.NewGenericAuthorization(sdk.MsgTypeURL(msg)), nil))
+		require.NoError(t, c.app.Keepers.Cosmos.Authz.SaveGrant(c.ctx(), r.serviceAddr(), r.provider.addr, authz.NewGenericAuthorization(sdk.MsgTypeURL(msg)), expires))
 	}
 
 	// The fee: the payer grants fees to the service key and to the active key of the provider, for the
@@ -87,19 +97,38 @@ func newGasRig(t *testing.T, shape gasShape, open, expiring bool) *gasRig {
 	require.NoError(t, fund(c.ctx(), c.app, sdk.AccAddress(r.payer.PubKey().Address()), uact(1_000_000)))
 	require.NoError(t, fund(c.ctx(), c.app, r.provider.addr, uact(1_000)))
 
-	allowed := []string{sdk.MsgTypeURL(&authz.MsgExec{}), sdk.MsgTypeURL(&budgetv1.MsgDrawBudget{}), sdk.MsgTypeURL(&budgetv1.MsgSettleTranche{})}
+	require.True(t, r.blockAt.Equal(c.ctx().BlockTime()), "the grants are measured against the time of the block, %s", c.ctx().BlockTime())
 
-	for _, grantee := range []sdk.AccAddress{r.serviceAddr(), r.provider.addr} {
-		basic := &feegrant.BasicAllowance{}
+	// The feegrant of the tranche-key is the shape of the server key of XS-17: an AllowedMsgAllowance for MsgExec
+	// only that wraps a PeriodicAllowance of 24 hours with an empty basic spend limit and the expiry of the grants
+	// (MS-95). The provider signs the rows D itself, so its grant also allows the two messages of tranches.
+	grants := []struct {
+		grantee sdk.AccAddress
+		allowed []string
+	}{
+		{r.serviceAddr(), []string{sdk.MsgTypeURL(&authz.MsgExec{})}},
+		{r.provider.addr, []string{sdk.MsgTypeURL(&authz.MsgExec{}), sdk.MsgTypeURL(&budgetv1.MsgDrawBudget{}), sdk.MsgTypeURL(&budgetv1.MsgSettleTranche{})}},
+	}
 
-		if shape.fullFeeG {
-			expires := r.blockAt.Add(24 * time.Hour)
-			basic = &feegrant.BasicAllowance{SpendLimit: uact(1_000_000), Expiration: &expires}
+	for _, grant := range grants {
+		periodic := &feegrant.PeriodicAllowance{
+			Period: 24 * time.Hour, PeriodSpendLimit: uact(1_000_000), PeriodCanSpend: uact(1_000_000), PeriodReset: r.blockAt.Add(12 * time.Hour),
 		}
 
-		allowance, err := feegrant.NewAllowedMsgAllowance(basic, allowed)
+		if shape.fullFeeG {
+			periodic.Basic.Expiration = expires
+		}
+
+		if shape.resets {
+			// The amount left is below the fee and the reset is before the block: the transaction passes only
+			// after the allowance resets inside it.
+			periodic.PeriodCanSpend = uact(gasFee - 1)
+			periodic.PeriodReset = r.blockAt.Add(-time.Hour)
+		}
+
+		allowance, err := feegrant.NewAllowedMsgAllowance(periodic, grant.allowed)
 		require.NoError(t, err)
-		require.NoError(t, c.app.Keepers.Cosmos.FeeGrant.GrantAllowance(c.ctx(), r.payerAddr(), grantee, allowance))
+		require.NoError(t, c.app.Keepers.Cosmos.FeeGrant.GrantAllowance(c.ctx(), r.payerAddr(), grant.grantee, allowance))
 	}
 
 	if open {
@@ -297,7 +326,7 @@ func TestBudgetTrancheGas_Table(t *testing.T) {
 			order = append(order, tc.row)
 		}
 
-		for _, shape := range []gasShape{gasLight, gasHeavy} {
+		for _, shape := range []gasShape{gasLight, gasHeavy, gasReset} {
 			r := newGasRig(t, shape, tc.open, tc.expiring)
 
 			var msgGas uint64
@@ -324,13 +353,13 @@ func TestBudgetTrancheGas_Table(t *testing.T) {
 
 	var table strings.Builder
 
-	fmt.Fprintf(&table, "\n%-62s %9s %9s %9s %9s %9s\n", "case", "light", "heavy", "limit", "msg light", "msg heavy")
+	fmt.Fprintf(&table, "\n%-62s %9s %9s %9s %9s %9s %9s\n", "case", "light", "heavy", "reset", "limit", "msg light", "msg heavy")
 
 	for _, row := range order {
-		light, heavy := results[row]["light"], results[row]["heavy"]
-		limit := gasLimitOf(max(light.tx, heavy.tx))
+		light, heavy, reset := results[row]["light"], results[row]["heavy"], results[row]["reset"]
+		limit := gasLimitOf(max(light.tx, heavy.tx, reset.tx))
 
-		fmt.Fprintf(&table, "%-62s %9d %9d %9d %9d %9d\n", row, light.tx, heavy.tx, limit, light.msg, heavy.msg)
+		fmt.Fprintf(&table, "%-62s %9d %9d %9d %9d %9d %9d\n", row, light.tx, heavy.tx, reset.tx, limit, light.msg, heavy.msg)
 	}
 
 	table.WriteString(gasSplit(results))
@@ -338,7 +367,7 @@ func TestBudgetTrancheGas_Table(t *testing.T) {
 
 	for _, row := range order {
 		limit, ok := gasLimits[row]
-		require.True(t, ok, "row %q has no limit; the heaviest measured would give %d", row, gasLimitOf(max(results[row]["light"].tx, results[row]["heavy"].tx)))
+		require.True(t, ok, "row %q has no limit; the heaviest measured would give %d", row, gasLimitOf(max(results[row]["light"].tx, results[row]["heavy"].tx, results[row]["reset"].tx)))
 
 		for shape, m := range results[row] {
 			require.Less(t, m.tx, limit, "row %q, shape %s: the gas reached the limit of BU-47", row, shape)
@@ -361,17 +390,20 @@ func gasSplit(results map[string]map[string]measured) string {
 		d3 := results["D3 Settle direct (refund), fee paid by the signer"][shape]
 		c := results["C  Exec{Settle, Draw}, renewal (heavier of refund and overrun)"][shape]
 
-		base := d1.tx - d1.msg                       // the transaction with one message, minus the message
-		feegrant := d2.tx - d1.tx                    // the fee_granter against the signer paying
-		execFixed := a.tx - d2.tx                    // MsgExec and the service key against the direct signature, both with fee_granter
-		baseSettle := d3.tx - d3.msg                 // the same base measured on Settle
-		predicted := (a.tx - a.msg) + a.msg + b1.msg // the base of Exec{Draw}, the draw and the settle
+		// In float64, so that a difference of rows never wraps (gas stays far below 2^53). There is no line for
+		// "MsgExec + service key" alone: the rows A and D2 run under different grant lists (MsgExec only for the
+		// service key, MsgExec and the two messages of tranches for the provider), so their difference is not the
+		// cost of MsgExec.
+		base := float64(d1.tx) - float64(d1.msg)       // the transaction with one message, minus the message
+		feegrant := float64(d2.tx) - float64(d1.tx)    // the fee_granter against the signer paying, both under the grant list of the provider
+		baseSettle := float64(d3.tx) - float64(d3.msg) // the same base measured on Settle
+		predicted := float64(a.tx) + float64(b1.msg)   // Exec{Draw} and the settle
 
-		fmt.Fprintf(&out, "%s: base(signature, size, ante) %d (from Settle %d); feegrant %d (+%d%% of the base); MsgExec + service key %d; draw %d; settle %d\n",
-			shape, base, baseSettle, feegrant, 100*feegrant/max(base, 1), execFixed, a.msg, b1.msg)
+		fmt.Fprintf(&out, "%s: base(signature, size, ante) %.0f (from Settle %.0f); feegrant %.0f (+%.0f%% of the base); draw %d; settle %d\n",
+			shape, base, baseSettle, feegrant, 100*feegrant/math.Max(base, 1), a.msg, b1.msg)
 		fmt.Fprintf(&out, "%s: Exec{} with no message (base + feegrant + MsgExec) %d\n", shape, e.tx)
-		fmt.Fprintf(&out, "%s: renewal measured %d, predicted base+exec+draw+settle %d, deviation %.1f%%\n",
-			shape, c.tx, predicted, 100*(float64(c.tx)-float64(predicted))/float64(predicted))
+		fmt.Fprintf(&out, "%s: renewal measured %d, predicted base+exec+draw+settle %.0f, deviation %.1f%%\n",
+			shape, c.tx, predicted, 100*(float64(c.tx)-predicted)/predicted)
 	}
 
 	return out.String()
